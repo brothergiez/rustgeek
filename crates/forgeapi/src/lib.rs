@@ -53,9 +53,11 @@
 //! transport drives.
 
 mod app;
+mod group;
 mod kernel;
 
 pub use app::{ForgeApp, RouteBuilder};
+pub use group::RouteGroup;
 pub use kernel::ForgeService;
 
 pub use forgeapi_context as context;

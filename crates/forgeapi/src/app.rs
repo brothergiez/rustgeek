@@ -11,6 +11,7 @@ use forgeapi_middleware::{BoxMiddleware, Middleware};
 use forgeapi_router::{RouteError, RouteId, RouteInfo, Router};
 use tokio::net::{TcpListener, ToSocketAddrs};
 
+use crate::group::{RouteGroup, join_paths};
 use crate::kernel::{ForgeService, KernelParts};
 
 /// Default time a request may take to produce a response: 30 seconds.
@@ -66,6 +67,8 @@ macro_rules! method_routes {
         )*
     };
 }
+
+pub(crate) use method_routes;
 
 impl ForgeApp {
     /// Creates an application with default settings.
@@ -156,6 +159,27 @@ impl ForgeApp {
         self
     }
 
+    /// Registers a group of routes sharing a path prefix and middleware.
+    ///
+    /// ```
+    /// use forgeapi::prelude::*;
+    ///
+    /// let mut app = ForgeApp::new();
+    /// app.group("/api", |api| {
+    ///     api.middleware(from_fn(|ctx, next: Next| async move { next.run(ctx).await }));
+    ///     api.get("/health", || async { "OK" });
+    /// });
+    /// ```
+    pub fn group<F>(&mut self, prefix: &str, configure: F) -> &mut Self
+    where
+        F: FnOnce(&mut RouteGroup<'_>),
+    {
+        let mut group = RouteGroup::new(self, join_paths("", prefix));
+        configure(&mut group);
+        group.finish();
+        self
+    }
+
     /// Adds global middleware, which runs for every request, including requests
     /// that match no route.
     ///
@@ -220,6 +244,14 @@ impl ForgeApp {
         self.router.url_for(name, params)
     }
 
+    pub(crate) fn endpoint_count(&self) -> usize {
+        self.endpoints.len()
+    }
+
+    pub(crate) fn endpoint_mut(&mut self, index: usize) -> &mut RouteEndpoint {
+        &mut self.endpoints[index]
+    }
+
     /// Finalizes the application into a [`ForgeService`].
     pub fn into_service(self) -> ForgeService {
         ForgeService::new(KernelParts {
@@ -269,7 +301,7 @@ impl ForgeApp {
     }
 }
 
-const ANY_METHODS: [Method; 6] = [
+pub(crate) const ANY_METHODS: [Method; 6] = [
     Method::GET,
     Method::POST,
     Method::PUT,
