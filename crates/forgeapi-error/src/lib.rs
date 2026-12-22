@@ -52,7 +52,8 @@ pub struct ForgeError {
     status: StatusCode,
     code: Cow<'static, str>,
     message: Cow<'static, str>,
-    details: Option<serde_json::Value>,
+    // Boxed so the size of `ForgeError` does not depend on serde_json features.
+    details: Option<Box<serde_json::Value>>,
     source: Option<BoxError>,
 }
 
@@ -172,7 +173,7 @@ impl ForgeError {
     /// Attaches structured details, rendered under the `errors` key.
     #[must_use]
     pub fn with_details(mut self, details: impl Serialize) -> Self {
-        self.details = serde_json::to_value(details).ok();
+        self.details = serde_json::to_value(details).ok().map(Box::new);
         self
     }
 
@@ -220,7 +221,7 @@ impl ForgeError {
 
     /// Structured details attached to this error.
     pub fn details(&self) -> Option<&serde_json::Value> {
-        self.details.as_ref()
+        self.details.as_deref()
     }
 
     /// Returns `true` for `5xx` errors.
@@ -242,7 +243,7 @@ impl ForgeError {
             errors: if self.is_server_error() {
                 None
             } else {
-                self.details.as_ref()
+                self.details.as_deref()
             },
         }
     }
