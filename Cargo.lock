@@ -135,6 +135,7 @@ dependencies = [
  "forgeapi-core",
  "tokio",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
