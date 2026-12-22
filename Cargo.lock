@@ -61,6 +61,7 @@ dependencies = [
  "forgeapi-core",
  "forgeapi-error",
  "forgeapi-http",
+ "forgeapi-middleware",
  "forgeapi-router",
  "forgeapi-serializer",
  "serde",

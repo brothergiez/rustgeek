@@ -44,6 +44,7 @@
 //! | [`router`] | `forgeapi-router` | routing engine |
 //! | [`context`] | `forgeapi-context` | request context |
 //! | [`controller`] | `forgeapi-controller` | handlers and extractors |
+//! | [`middleware`] | `forgeapi-middleware` | middleware engine |
 //! | [`serializer`] | `forgeapi-serializer` | JSON |
 //! | [`server`] | `forgeapi-http` | HTTP transport |
 //!
@@ -61,13 +62,14 @@ pub use forgeapi_context as context;
 pub use forgeapi_controller as controller;
 pub use forgeapi_error as error;
 pub use forgeapi_http as server;
+pub use forgeapi_middleware as middleware;
 pub use forgeapi_router as router;
 pub use forgeapi_serializer as serializer;
 
 pub use forgeapi_core::{
-    AppState, Body, BoxError, BoxFuture, Bytes, Extensions, ForgeError, ForgeResult, HeaderMap,
-    HeaderName, HeaderValue, Html, IntoResponse, Method, PathParams, RemoteAddr, Request, Response,
-    Service, StatusCode, Uri, Version, header, http, lifecycle,
+    AppState, Body, BoxError, BoxFuture, Bytes, ErrorInfo, Extensions, ForgeError, ForgeResult,
+    HeaderMap, HeaderName, HeaderValue, Html, IntoResponse, MatchedRoute, Method, PathParams,
+    RemoteAddr, Request, Response, Service, StatusCode, Uri, Version, header, http, lifecycle,
 };
 
 pub use serde;
@@ -86,6 +88,7 @@ pub mod prelude {
         Body, Bytes, ForgeError, ForgeResult, HeaderMap, Html, IntoResponse, Method, Request,
         Response, StatusCode, Uri,
     };
+    pub use forgeapi_middleware::{Middleware, Next, from_fn};
     pub use forgeapi_serializer::json;
     pub use serde::{Deserialize, Serialize};
 }

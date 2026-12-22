@@ -7,30 +7,39 @@ use forgeapi_controller::{BoxedHandler, Handler};
 use forgeapi_core::lifecycle::shutdown_signal;
 use forgeapi_core::{AppState, ForgeResult, Method};
 use forgeapi_http::{Server, ServerConfig};
+use forgeapi_middleware::{BoxMiddleware, Middleware};
 use forgeapi_router::{RouteError, RouteId, RouteInfo, Router};
 use tokio::net::{TcpListener, ToSocketAddrs};
 
-use crate::kernel::{ForgeService, Kernel};
+use crate::kernel::{ForgeService, KernelParts};
 
-/// Default time a handler may take to produce a response: 30 seconds.
+/// Default time a request may take to produce a response: 30 seconds.
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The ForgeApi application.
 ///
-/// `ForgeApp` collects routes, shared state and configuration. Once configured,
-/// call [`ForgeApp::listen`] to serve it over HTTP, or [`ForgeApp::into_service`]
-/// to drive it directly (for example in tests).
+/// `ForgeApp` collects routes, middleware, shared state and configuration. Once
+/// configured, call [`ForgeApp::listen`] to serve it over HTTP, or
+/// [`ForgeApp::into_service`] to drive it directly (for example in tests).
 ///
 /// Route registration methods panic when a route is malformed or conflicts with an
 /// existing route, so configuration mistakes surface immediately at startup. Use
 /// [`ForgeApp::try_route`] to handle these errors instead.
 pub struct ForgeApp {
-    router: Router<BoxedHandler>,
+    router: Router<usize>,
+    endpoints: Vec<RouteEndpoint>,
+    middleware: Vec<BoxMiddleware>,
     state: AppState,
     fallback: Option<BoxedHandler>,
     body_limit: usize,
     request_timeout: Option<Duration>,
     server: ServerConfig,
+}
+
+/// A registered route handler together with its route-level middleware.
+pub(crate) struct RouteEndpoint {
+    pub(crate) handler: BoxedHandler,
+    pub(crate) middleware: Vec<BoxMiddleware>,
 }
 
 impl Default for ForgeApp {
@@ -63,6 +72,8 @@ impl ForgeApp {
     pub fn new() -> Self {
         Self {
             router: Router::new(),
+            endpoints: Vec::new(),
+            middleware: Vec::new(),
             state: AppState::new(),
             fallback: None,
             body_limit: DEFAULT_BODY_LIMIT,
@@ -115,11 +126,15 @@ impl ForgeApp {
         H: Handler<Args>,
         Args: 'static,
     {
-        let id = self
-            .router
-            .insert(method, path, BoxedHandler::new(handler))?;
+        let index = self.endpoints.len();
+        let id = self.router.insert(method, path, index)?;
+        self.endpoints.push(RouteEndpoint {
+            handler: BoxedHandler::new(handler),
+            middleware: Vec::new(),
+        });
         Ok(RouteBuilder {
             router: &mut self.router,
+            endpoint: &mut self.endpoints[index],
             id,
         })
     }
@@ -135,16 +150,19 @@ impl ForgeApp {
         H: Handler<Args>,
         Args: 'static,
     {
-        for method in [
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::PATCH,
-            Method::DELETE,
-            Method::OPTIONS,
-        ] {
+        for method in ANY_METHODS {
             self.route(method, path, handler.clone());
         }
+        self
+    }
+
+    /// Adds global middleware, which runs for every request, including requests
+    /// that match no route.
+    ///
+    /// Middleware runs in registration order: the first registered middleware is
+    /// the outermost layer.
+    pub fn middleware(&mut self, middleware: impl Middleware) -> &mut Self {
+        self.middleware.push(Arc::new(middleware));
         self
     }
 
@@ -178,8 +196,9 @@ impl ForgeApp {
         self
     }
 
-    /// Sets the maximum time a handler may take, or `None` to disable the timeout.
-    /// Defaults to 30 seconds. Timed-out requests receive `408 Request Timeout`.
+    /// Sets the maximum time a request may take, including middleware, or `None`
+    /// to disable the timeout. Defaults to 30 seconds. Timed-out requests receive
+    /// `408 Request Timeout`.
     pub fn request_timeout(&mut self, timeout: Option<Duration>) -> &mut Self {
         self.request_timeout = timeout;
         self
@@ -203,8 +222,10 @@ impl ForgeApp {
 
     /// Finalizes the application into a [`ForgeService`].
     pub fn into_service(self) -> ForgeService {
-        ForgeService::new(Kernel {
+        ForgeService::new(KernelParts {
             router: self.router,
+            endpoints: self.endpoints,
+            middleware: self.middleware,
             state: Arc::new(self.state),
             fallback: self.fallback,
             body_limit: self.body_limit,
@@ -248,10 +269,20 @@ impl ForgeApp {
     }
 }
 
+const ANY_METHODS: [Method; 6] = [
+    Method::GET,
+    Method::POST,
+    Method::PUT,
+    Method::PATCH,
+    Method::DELETE,
+    Method::OPTIONS,
+];
+
 impl std::fmt::Debug for ForgeApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ForgeApp")
             .field("routes", &self.router.len())
+            .field("middleware", &self.middleware.len())
             .field("state", &self.state)
             .field("body_limit", &self.body_limit)
             .field("request_timeout", &self.request_timeout)
@@ -260,9 +291,9 @@ impl std::fmt::Debug for ForgeApp {
 }
 
 /// Returned by route registration methods to configure the new route.
-#[derive(Debug)]
 pub struct RouteBuilder<'a> {
-    router: &'a mut Router<BoxedHandler>,
+    router: &'a mut Router<usize>,
+    endpoint: &'a mut RouteEndpoint,
     id: RouteId,
 }
 
@@ -279,8 +310,25 @@ impl RouteBuilder<'_> {
         self
     }
 
+    /// Adds middleware that only runs for this route.
+    ///
+    /// Route middleware runs inside global and group middleware, in registration
+    /// order.
+    pub fn middleware(self, middleware: impl Middleware) -> Self {
+        self.endpoint.middleware.push(Arc::new(middleware));
+        self
+    }
+
     /// The identifier of the route in the router.
     pub fn id(&self) -> RouteId {
         self.id
+    }
+}
+
+impl std::fmt::Debug for RouteBuilder<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RouteBuilder")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
     }
 }

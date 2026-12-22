@@ -5,10 +5,13 @@ use forgeapi_context::RequestContext;
 use forgeapi_controller::BoxedHandler;
 use forgeapi_core::lifecycle::{catch_unwind_future, panic_message};
 use forgeapi_core::{
-    AppState, BoxFuture, ForgeError, HeaderValue, IntoResponse, Method, PathParams, Request,
+    AppState, BoxFuture, ForgeError, HeaderValue, IntoResponse, MatchedRoute, Method, Request,
     Response, Service, StatusCode, header,
 };
+use forgeapi_middleware::{BoxMiddleware, Endpoint, Pipeline};
 use forgeapi_router::{Lookup, RouteInfo, Router};
+
+use crate::app::RouteEndpoint;
 
 /// A finalized, immutable ForgeApi application.
 ///
@@ -20,18 +23,60 @@ pub struct ForgeService {
     kernel: Arc<Kernel>,
 }
 
-pub(crate) struct Kernel {
-    pub(crate) router: Router<BoxedHandler>,
+pub(crate) struct KernelParts {
+    pub(crate) router: Router<usize>,
+    pub(crate) endpoints: Vec<RouteEndpoint>,
+    pub(crate) middleware: Vec<BoxMiddleware>,
     pub(crate) state: Arc<AppState>,
     pub(crate) fallback: Option<BoxedHandler>,
     pub(crate) body_limit: usize,
     pub(crate) request_timeout: Option<Duration>,
 }
 
+struct Kernel {
+    pipeline: Pipeline,
+    routing: Arc<RoutingEndpoint>,
+    state: Arc<AppState>,
+    body_limit: usize,
+    request_timeout: Option<Duration>,
+}
+
+/// The innermost layer of the global pipeline: resolves the route and runs its
+/// route-level pipeline.
+struct RoutingEndpoint {
+    router: Router<usize>,
+    routes: Vec<Pipeline>,
+    fallback: Option<Pipeline>,
+}
+
+fn handler_endpoint(handler: BoxedHandler) -> Arc<dyn Endpoint> {
+    Arc::new(move |ctx: RequestContext| handler.call(ctx))
+}
+
 impl ForgeService {
-    pub(crate) fn new(kernel: Kernel) -> Self {
+    pub(crate) fn new(parts: KernelParts) -> Self {
+        let routes = parts
+            .endpoints
+            .into_iter()
+            .map(|endpoint| Pipeline::new(endpoint.middleware, handler_endpoint(endpoint.handler)))
+            .collect();
+        let fallback = parts
+            .fallback
+            .map(|handler| Pipeline::new(Vec::new(), handler_endpoint(handler)));
+        let routing = Arc::new(RoutingEndpoint {
+            router: parts.router,
+            routes,
+            fallback,
+        });
+
         Self {
-            kernel: Arc::new(kernel),
+            kernel: Arc::new(Kernel {
+                pipeline: Pipeline::new(parts.middleware, routing.clone()),
+                routing,
+                state: parts.state,
+                body_limit: parts.body_limit,
+                request_timeout: parts.request_timeout,
+            }),
         }
     }
 
@@ -57,12 +102,12 @@ impl ForgeService {
 
     /// Iterates over the registered routes.
     pub fn routes(&self) -> impl ExactSizeIterator<Item = &RouteInfo> {
-        self.kernel.router.routes()
+        self.kernel.routing.router.routes()
     }
 
     /// Number of registered routes.
     pub fn route_count(&self) -> usize {
-        self.kernel.router.len()
+        self.kernel.routing.router.len()
     }
 
     /// The shared application state.
@@ -80,47 +125,19 @@ impl Service for ForgeService {
 impl std::fmt::Debug for ForgeService {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ForgeService")
-            .field("routes", &self.kernel.router.len())
+            .field("routes", &self.route_count())
+            .field("middleware", &self.kernel.pipeline.len())
             .finish_non_exhaustive()
     }
 }
 
 impl Kernel {
     async fn dispatch(self: Arc<Self>, request: Request) -> Response {
-        let method = request.method().clone();
-
-        let (handler, params, route) = match self.router.lookup(&method, request.uri().path()) {
-            Lookup::Found(found) => (
-                found.value.clone(),
-                found.params,
-                Some(found.route.shared_pattern()),
-            ),
-            Lookup::MethodNotAllowed { allowed } if method == Method::OPTIONS => {
-                return options_response(&allowed);
-            }
-            Lookup::MethodNotAllowed { allowed } => {
-                return method_not_allowed(&method, &allowed);
-            }
-            Lookup::NotFound => match &self.fallback {
-                Some(fallback) => (fallback.clone(), PathParams::new(), None),
-                None => {
-                    return ForgeError::not_found(format!(
-                        "No route matches {method} {}",
-                        request.uri().path()
-                    ))
-                    .into_response();
-                }
-            },
-        };
-
         let mut ctx = RequestContext::new(request, self.state.clone());
-        ctx.set_params(params);
         ctx.set_body_limit(self.body_limit);
-        if let Some(route) = route {
-            ctx.set_route(route);
-        }
 
-        let call = catch_unwind_future(handler.call(ctx));
+        let pipeline = self.pipeline.clone();
+        let call = catch_unwind_future(async move { pipeline.call(ctx).await });
         let outcome = match self.request_timeout {
             Some(timeout) => match tokio::time::timeout(timeout, call).await {
                 Ok(outcome) => outcome,
@@ -140,6 +157,37 @@ impl Kernel {
             tracing::error!(panic = panic_message(&*payload), "request handler panicked");
             ForgeError::internal("request handler panicked").into_response()
         })
+    }
+}
+
+impl Endpoint for RoutingEndpoint {
+    fn call(&self, mut ctx: RequestContext) -> BoxFuture<'static, Response> {
+        let method = ctx.method().clone();
+
+        let response = match self.router.lookup(&method, ctx.path()) {
+            Lookup::Found(found) => {
+                let pipeline = self.routes[*found.value].clone();
+                let route = found.route.shared_pattern();
+                ctx.set_params(found.params);
+                ctx.set_route(route.clone());
+                return Box::pin(async move {
+                    let mut response = pipeline.call(ctx).await;
+                    response.extensions_mut().insert(MatchedRoute(route));
+                    response
+                });
+            }
+            Lookup::MethodNotAllowed { allowed } if method == Method::OPTIONS => {
+                options_response(&allowed)
+            }
+            Lookup::MethodNotAllowed { allowed } => method_not_allowed(&method, &allowed),
+            Lookup::NotFound => match &self.fallback {
+                Some(fallback) => return fallback.call(ctx),
+                None => ForgeError::not_found(format!("No route matches {method} {}", ctx.path()))
+                    .into_response(),
+            },
+        };
+
+        Box::pin(std::future::ready(response))
     }
 }
 

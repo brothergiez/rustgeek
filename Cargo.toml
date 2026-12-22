@@ -20,6 +20,7 @@ forgeapi-context = { path = "crates/forgeapi-context", version = "0.1.0" }
 forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.1.0" }
 forgeapi-error = { path = "crates/forgeapi-error", version = "0.1.0" }
 forgeapi-http = { path = "crates/forgeapi-http", version = "0.1.0" }
+forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.1.0" }
 forgeapi-router = { path = "crates/forgeapi-router", version = "0.1.0" }
 forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.1.0" }
 
