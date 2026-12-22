@@ -98,9 +98,7 @@ impl Body {
         match self.kind {
             Kind::Empty => Ok(Bytes::new()),
             Kind::Full(data) => Ok(data.unwrap_or_default()),
-            Kind::Streaming { inner, .. } => {
-                Ok(inner.into_inner().collect().await?.to_bytes())
-            }
+            Kind::Streaming { inner, .. } => Ok(inner.into_inner().collect().await?.to_bytes()),
         }
     }
 
@@ -128,8 +126,9 @@ impl Body {
                 match Limited::new(inner.into_inner(), limit).collect().await {
                     Ok(collected) => Ok(collected.to_bytes()),
                     Err(err) if err.is::<LengthLimitError>() => Err(too_large()),
-                    Err(err) => Err(ForgeError::bad_request("Failed to read request body")
-                        .with_source(err)),
+                    Err(err) => {
+                        Err(ForgeError::bad_request("Failed to read request body").with_source(err))
+                    }
                 }
             }
         }
@@ -275,7 +274,10 @@ mod tests {
 
     #[tokio::test]
     async fn collect_limited_rejects_large_bodies() {
-        let err = Body::from("0123456789").collect_limited(4).await.unwrap_err();
+        let err = Body::from("0123456789")
+            .collect_limited(4)
+            .await
+            .unwrap_err();
         assert_eq!(err.status(), http::StatusCode::PAYLOAD_TOO_LARGE);
 
         let streaming = Body::new(Full::new(Bytes::from_static(b"0123456789")));

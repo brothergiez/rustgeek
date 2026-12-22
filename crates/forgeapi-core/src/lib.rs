@@ -30,8 +30,7 @@ pub use state::AppState;
 pub use bytes::Bytes;
 pub use forgeapi_error::{BoxError, ForgeError, ForgeResult};
 pub use http::{
-    self, Extensions, HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri, Version,
-    header,
+    self, Extensions, HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri, Version, header,
 };
 
 /// An HTTP request with a ForgeApi [`Body`].

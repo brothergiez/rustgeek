@@ -316,7 +316,13 @@ impl fmt::Debug for ForgeError {
 
 impl fmt::Display for ForgeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} {}: {}", self.status.as_u16(), self.code, self.message)?;
+        write!(
+            f,
+            "{} {}: {}",
+            self.status.as_u16(),
+            self.code,
+            self.message
+        )?;
         if let Some(source) = &self.source {
             write!(f, " (caused by: {source})")?;
         }
@@ -391,8 +397,15 @@ mod tests {
         let body = body_json(&err);
         assert_eq!(body["message"], "Internal Server Error");
         assert!(body.get("errors").is_none());
-        assert!(!String::from_utf8(err.to_json()).unwrap().contains("hunter2"));
-        assert!(err.to_string().contains("hunter2"), "Display keeps detail for logs");
+        assert!(
+            !String::from_utf8(err.to_json())
+                .unwrap()
+                .contains("hunter2")
+        );
+        assert!(
+            err.to_string().contains("hunter2"),
+            "Display keeps detail for logs"
+        );
     }
 
     #[test]
