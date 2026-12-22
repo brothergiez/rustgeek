@@ -109,6 +109,7 @@ dependencies = [
  "forgeapi-context",
  "forgeapi-core",
  "forgeapi-serializer",
+ "forgeapi-validation",
  "serde",
  "tokio",
 ]

@@ -24,6 +24,7 @@ forgeapi-http = { path = "crates/forgeapi-http", version = "0.2.0" }
 forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.2.0" }
 forgeapi-router = { path = "crates/forgeapi-router", version = "0.2.0" }
 forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.2.0" }
+forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.2.0" }
 
 # Infrastructure
 bytes = "1"

@@ -15,6 +15,7 @@ categories.workspace = true
 forgeapi-context.workspace = true
 forgeapi-core.workspace = true
 forgeapi-serializer.workspace = true
+forgeapi-validation.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
