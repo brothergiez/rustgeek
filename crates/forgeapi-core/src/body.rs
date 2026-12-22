@@ -3,12 +3,12 @@ use std::fmt;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-use bytes::Bytes;
+use bytes::{Bytes, BytesMut};
 use forgeapi_error::{BoxError, ForgeError};
 use futures_core::Stream;
 use http_body::{Frame, SizeHint};
+use http_body_util::BodyExt;
 use http_body_util::combinators::UnsyncBoxBody;
-use http_body_util::{BodyExt, LengthLimitError, Limited};
 use pin_project_lite::pin_project;
 use sync_wrapper::SyncWrapper;
 
@@ -98,7 +98,12 @@ impl Body {
         match self.kind {
             Kind::Empty => Ok(Bytes::new()),
             Kind::Full(data) => Ok(data.unwrap_or_default()),
-            Kind::Streaming { inner, .. } => Ok(inner.into_inner().collect().await?.to_bytes()),
+            Kind::Streaming { inner, .. } => read_frames(inner.into_inner(), usize::MAX)
+                .await
+                .map_err(|err| match err {
+                    ReadError::Body(err) => err,
+                    ReadError::TooLarge => "body exceeds the maximum buffer size".into(),
+                }),
         }
     }
 
@@ -122,17 +127,55 @@ impl Body {
         match self.kind {
             Kind::Empty => Ok(Bytes::new()),
             Kind::Full(data) => Ok(data.unwrap_or_default()),
-            Kind::Streaming { inner, .. } => {
-                match Limited::new(inner.into_inner(), limit).collect().await {
-                    Ok(collected) => Ok(collected.to_bytes()),
-                    Err(err) if err.is::<LengthLimitError>() => Err(too_large()),
-                    Err(err) => {
-                        Err(ForgeError::bad_request("Failed to read request body").with_source(err))
-                    }
+            Kind::Streaming { inner, .. } => match read_frames(inner.into_inner(), limit).await {
+                Ok(bytes) => Ok(bytes),
+                Err(ReadError::TooLarge) => Err(too_large()),
+                Err(ReadError::Body(err)) => {
+                    Err(ForgeError::bad_request("Failed to read request body").with_source(err))
                 }
+            },
+        }
+    }
+}
+
+enum ReadError {
+    TooLarge,
+    Body(BoxError),
+}
+
+/// Reads every data frame of `body`, failing once more than `limit` bytes arrive.
+///
+/// Implemented by hand rather than with `http_body_util::Limited` so the returned
+/// future stays provably `Send` inside `async fn` extractors.
+async fn read_frames(
+    mut body: UnsyncBoxBody<Bytes, BoxError>,
+    limit: usize,
+) -> Result<Bytes, ReadError> {
+    let mut first: Option<Bytes> = None;
+    let mut buffer = BytesMut::new();
+    let mut total = 0usize;
+
+    while let Some(frame) = body.frame().await {
+        let frame = frame.map_err(ReadError::Body)?;
+        let Ok(data) = frame.into_data() else {
+            continue;
+        };
+        total = total.saturating_add(data.len());
+        if total > limit {
+            return Err(ReadError::TooLarge);
+        }
+        match first.take() {
+            None if buffer.is_empty() => first = Some(data),
+            previous => {
+                if let Some(previous) = previous {
+                    buffer.extend_from_slice(&previous);
+                }
+                buffer.extend_from_slice(&data);
             }
         }
     }
+
+    Ok(first.unwrap_or_else(|| buffer.freeze()))
 }
 
 impl Default for Body {
@@ -289,6 +332,33 @@ mod tests {
     async fn collect_limited_accepts_bodies_within_limit() {
         let body = Body::new(Full::new(Bytes::from_static(b"abc")));
         assert_eq!(body.collect_limited(3).await.unwrap(), "abc");
+    }
+
+    struct Chunks(Vec<&'static str>);
+
+    impl Stream for Chunks {
+        type Item = Result<&'static str, std::io::Error>;
+
+        fn poll_next(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+            Poll::Ready(if self.0.is_empty() {
+                None
+            } else {
+                Some(Ok(self.0.remove(0)))
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn concatenates_streamed_chunks() {
+        let body = Body::from_stream(Chunks(vec!["ab", "cd", "ef"]));
+        assert_eq!(body.collect_limited(6).await.unwrap(), "abcdef");
+
+        let body = Body::from_stream(Chunks(vec!["ab", "cd", "ef"]));
+        let err = body.collect_limited(5).await.unwrap_err();
+        assert_eq!(err.status(), http::StatusCode::PAYLOAD_TOO_LARGE);
+
+        let body = Body::from_stream(Chunks(vec!["only"]));
+        assert_eq!(body.collect().await.unwrap(), "only");
     }
 
     #[test]
