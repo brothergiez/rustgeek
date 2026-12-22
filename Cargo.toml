@@ -36,6 +36,7 @@ http-body = "1"
 http-body-util = "0.1"
 hyper = "1"
 hyper-util = "0.1"
+mongodb = "3"
 mysql_async = { version = "0.36", default-features = false, features = ["minimal-rust"] }
 percent-encoding = "2"
 pin-project-lite = "0.2"
