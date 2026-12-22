@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "examples/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
@@ -14,16 +14,16 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 
 [workspace.dependencies]
 # Internal crates
-forgeapi = { path = "crates/forgeapi", version = "0.1.0" }
-forgeapi-core = { path = "crates/forgeapi-core", version = "0.1.0" }
-forgeapi-config = { path = "crates/forgeapi-config", version = "0.1.0", default-features = false }
-forgeapi-context = { path = "crates/forgeapi-context", version = "0.1.0" }
-forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.1.0" }
-forgeapi-error = { path = "crates/forgeapi-error", version = "0.1.0" }
-forgeapi-http = { path = "crates/forgeapi-http", version = "0.1.0" }
-forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.1.0" }
-forgeapi-router = { path = "crates/forgeapi-router", version = "0.1.0" }
-forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.1.0" }
+forgeapi = { path = "crates/forgeapi", version = "0.2.0" }
+forgeapi-core = { path = "crates/forgeapi-core", version = "0.2.0" }
+forgeapi-config = { path = "crates/forgeapi-config", version = "0.2.0", default-features = false }
+forgeapi-context = { path = "crates/forgeapi-context", version = "0.2.0" }
+forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.2.0" }
+forgeapi-error = { path = "crates/forgeapi-error", version = "0.2.0" }
+forgeapi-http = { path = "crates/forgeapi-http", version = "0.2.0" }
+forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.2.0" }
+forgeapi-router = { path = "crates/forgeapi-router", version = "0.2.0" }
+forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.2.0" }
 
 # Infrastructure
 bytes = "1"

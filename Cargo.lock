@@ -31,12 +31,12 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "crud-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi",
  "serde",
  "tokio",
- "tracing-subscriber",
+ "tracing",
 ]
 
 [[package]]
@@ -63,7 +63,7 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
 name = "forgeapi"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-config",
  "forgeapi-context",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-error",
  "serde",
@@ -94,7 +94,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-context"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-controller"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -115,7 +115,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "forgeapi-error",
@@ -131,7 +131,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-error"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "http",
  "serde",
@@ -140,7 +140,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-http"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-core",
  "hyper",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-middleware"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-router"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-core",
  "percent-encoding",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-serializer"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -234,7 +234,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "hello-world"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "forgeapi",
  "serde",
