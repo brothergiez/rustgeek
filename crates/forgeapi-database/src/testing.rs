@@ -24,6 +24,18 @@ impl MockState {
         Arc::new(Self::default())
     }
 
+    pub(crate) fn push_rows(&self, rows: Vec<Row>) {
+        self.results.lock().unwrap().push_back(Ok(rows));
+    }
+
+    pub(crate) fn push_error(&self, error: DbError) {
+        self.results.lock().unwrap().push_back(Err(error));
+    }
+
+    pub(crate) fn log(&self) -> Vec<String> {
+        self.log.lock().unwrap().clone()
+    }
+
     fn record(&self, entry: String) {
         self.log.lock().unwrap().push(entry);
     }

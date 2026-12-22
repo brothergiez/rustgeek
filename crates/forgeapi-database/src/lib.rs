@@ -23,6 +23,7 @@
 //! ```
 
 mod builder;
+mod database;
 mod de;
 mod dialect;
 pub mod driver;
@@ -36,6 +37,7 @@ mod testing;
 mod value;
 
 pub use builder::{Delete, Insert, Order, Select, Update};
+pub use database::{Database, Query, Transaction};
 pub use dialect::Dialect;
 pub use driver::ExecResult;
 pub use error::{ConstraintKind, DbError};
