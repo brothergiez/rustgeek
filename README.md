@@ -41,6 +41,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Validation](#validation)
 - [Dependency injection](#dependency-injection)
 - [Controllers](#controllers)
+- [Databases](#databases)
 - [Configuration](#configuration)
 - [Logging](#logging)
 - [Testing](#testing)
@@ -70,6 +71,9 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Controllers**: injectable route groups for a layered architecture of
   controllers, services and repositories.
 - **Centralized error handling**: one hook that shapes every error response.
+- **Databases**: SQL-first access to PostgreSQL and MySQL with native drivers,
+  connection pooling, a query builder, transactions and versioned migrations,
+  plus a MongoDB adapter. Constraint violations become `409`/`404` responses.
 - **Layered configuration**: TOML, YAML, JSON, `.env` files and environment
   variables, with profiles, validation, `${VAR}` secret injection and redacted secrets.
 - **Structured logging**: `tracing` spans per request, in pretty, compact or JSON format.
@@ -598,6 +602,207 @@ Service     ─ business rules, domain errors
 Repository  ─ data access behind a trait, swappable implementations
 ```
 
+## Databases
+
+ForgeApi is SQL-first: you write SQL, or build it with a small query builder, and
+rows decode into your own `serde` types. Drivers are native (`tokio-postgres` and
+`mysql_async`), pooling and transactions are ForgeApi's own, and the core framework
+never depends on them. Enable what you need:
+
+```toml
+[dependencies]
+forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["postgres"] }
+# or "mysql", or "mongodb" for the MongoDB adapter
+```
+
+### Connecting
+
+The `[database]` section configures the pool. The URL is a secret and never
+appears in logs:
+
+```toml
+[database]
+url = "${DATABASE_URL}"        # postgres://… or mysql://…
+max_connections = 10
+min_connections = 1
+acquire_timeout = 30           # seconds
+idle_timeout = 600             # seconds, 0 keeps idle connections
+max_lifetime = 1800            # seconds, 0 never recycles connections
+slow_query_threshold = 1000    # milliseconds, slower queries are logged as warnings
+```
+
+```rust
+use forgeapi::database::{self, Database, DatabaseSettings};
+
+let settings: DatabaseSettings = config.get_or_default("database")?;
+let db = database::connect(&settings).await?; // driver chosen by the URL scheme
+
+app.services().instance(db); // inject Arc<Database> into services and handlers
+```
+
+`Database` is cheap to clone. Connections are checked before reuse, recycled
+after `max_lifetime`, and a request waiting longer than `acquire_timeout` fails
+with `503 Service Unavailable`.
+
+### Queries
+
+Statements use the database's placeholders (`$1` for PostgreSQL, `?` for MySQL).
+Rows decode by column name into any `Deserialize` type, by position into tuples,
+or into a scalar:
+
+```rust
+#[derive(Deserialize, Serialize)]
+struct User {
+    id: i64,
+    email: String,
+    created_at: String,
+}
+
+let user: User = db
+    .query("SELECT id, email, created_at FROM users WHERE id = $1")
+    .bind(id)
+    .fetch_one()          // DbError::NotFound when there is no row
+    .await?;
+
+let users: Vec<User> = db.query("SELECT * FROM users").fetch_all().await?;
+let maybe: Option<User> = db.query("…").bind(id).fetch_optional().await?;
+let count: i64 = db.query("SELECT count(*) FROM users").fetch_one().await?;
+
+let result = db.sql("UPDATE users SET active = false WHERE last_seen < $1")
+    .bind("2026-01-01")
+    .execute()
+    .await?;
+println!("{} rows deactivated", result.rows_affected());
+```
+
+Values are bound, never interpolated. With PostgreSQL, a string binds to `uuid`,
+`numeric`, `date`, `timestamptz`, `inet` or enum parameters, and those types decode
+to their canonical text form (`2026-12-22T14:00:26.5Z`); `json`/`jsonb` columns
+decode into nested structs and arrays into `Vec`s.
+
+### Query builder
+
+The builder renders parameterized SQL for the pool's dialect and quotes
+identifiers:
+
+```rust
+use forgeapi::database::{Delete, Insert, Order, Select, Update, col};
+
+let page: Vec<User> = db
+    .query(
+        Select::from("users")
+            .columns(["id", "email", "created_at"])
+            .filter(col("active").eq(true).and(col("email").like("%@example.com")))
+            .order_by("created_at", Order::Desc)
+            .limit(20)
+            .offset(40),
+    )
+    .fetch_all()
+    .await?;
+
+let user: User = db
+    .query(Insert::into("users").value("email", email).returning(["id", "email", "created_at"]))
+    .fetch_one()
+    .await?;
+
+db.sql(Update::table("users").set("email", new_email).set_raw("updated_at", "now()")
+        .filter(col("id").eq(id)))
+    .execute()
+    .await?;
+
+db.sql(Delete::from("sessions").filter(col("expires_at").lt("2026-12-22")))
+    .execute()
+    .await?;
+```
+
+Conditions combine with `and`, `or`, `not`, `Expr::all` and `Expr::any`, and
+include `ne`, `lt`, `lte`, `gt`, `gte`, `like`, `is_null`, `is_in`, `between`
+and raw fragments (`Expr::raw("? = ANY(tags)", [tag.into()])`). `UPDATE` and
+`DELETE` refuse to run without a filter unless you call `.all_rows()`.
+
+### Transactions
+
+```rust
+let order_id: i64 = db
+    .transaction(|tx| Box::pin(async move {
+        let id: i64 = tx
+            .query("INSERT INTO orders (user_id) VALUES ($1) RETURNING id")
+            .bind(user_id)
+            .fetch_one()
+            .await?;
+        tx.sql("DELETE FROM cart_items WHERE user_id = $1").bind(user_id).execute().await?;
+        Ok::<_, DbError>(id)
+    }))
+    .await?;
+```
+
+The closure commits on `Ok` and rolls back on `Err`. `db.begin()` returns a
+`Transaction` with explicit `commit()` and `rollback()`; dropping it without
+committing rolls back.
+
+### Errors
+
+`DbError` converts into `ForgeError`, so `?` works in handlers. Database
+messages stay in the logs; clients get a stable error:
+
+| `DbError` | Response |
+|---|---|
+| `NotFound` (from `fetch_one`) | `404 NOT_FOUND` |
+| Unique violation | `409 CONFLICT` |
+| Foreign key violation | `409 CONFLICT` |
+| Pool timed out or closed | `503 DATABASE_UNAVAILABLE` |
+| Anything else | `500 DATABASE_ERROR`, message hidden |
+
+Inspect errors to answer more precisely, for example
+`if error.is_unique_violation() { … }` or `error.constraint_kind()`.
+
+### Migrations
+
+Migrations are versioned SQL files:
+
+```text
+migrations/
+├── 20261222090000_create_users.up.sql
+├── 20261222090000_create_users.down.sql
+└── 20261222093000_add_user_roles.up.sql
+```
+
+```rust
+use forgeapi::database::Migrator;
+
+let migrator = Migrator::from_dir("migrations")?;
+migrator.run(&db).await?;               // apply pending migrations
+migrator.rollback(&db, 1).await?;       // revert the latest one
+for status in migrator.status(&db).await? {
+    println!("{} {} {}", status.version(), status.name(), status.state());
+}
+Migrator::create("migrations", "add_user_roles")?; // new timestamped up/down pair
+```
+
+Applied migrations are recorded with a checksum in `forge_migrations`, so an
+edited or deleted migration stops the run instead of drifting silently. A
+database lock prevents two instances from migrating at once. On PostgreSQL each
+migration runs in a transaction (opt out with a `-- forge:no-transaction` line,
+for example for `CREATE INDEX CONCURRENTLY`); MySQL commits DDL implicitly.
+Migrations can also be embedded with `Migration::new(version, name, include_str!(…))`.
+
+### MongoDB
+
+The `mongodb` feature wraps the official driver with the same conventions:
+
+```rust
+use forgeapi::database::mongodb::{Mongo, bson::doc};
+
+let mongo = Mongo::connect(settings.url.expose(), settings.pool_options()).await?;
+let users = mongo.collection::<User>("users");
+
+users.insert_one(&user).await?;                         // duplicate key → 409
+let ana = users.get(doc! { "email": "ana@example.com" }).await?; // missing → 404
+let page = users.find(doc! {}).sort(doc! { "name": 1 }).limit(20).fetch_all().await?;
+```
+
+See [`tasks-api`](examples/tasks-api) for a complete database-driven API.
+
 ## Configuration
 
 ForgeApi loads layered configuration with `forgeapi::config`. `Config::load()` reads
@@ -750,6 +955,10 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`forgeapi-config`](crates/forgeapi-config) | Layered configuration management |
 | [`forgeapi-serializer`](crates/forgeapi-serializer) | JSON serialization |
 | [`forgeapi-http`](crates/forgeapi-http) | Hyper-based HTTP transport |
+| [`forgeapi-database`](crates/forgeapi-database) | SQL layer: pool, queries, query builder, transactions, migrations |
+| [`forgeapi-postgres`](crates/forgeapi-postgres) | PostgreSQL driver (`postgres` feature) |
+| [`forgeapi-mysql`](crates/forgeapi-mysql) | MySQL driver (`mysql` feature) |
+| [`forgeapi-mongodb`](crates/forgeapi-mongodb) | MongoDB adapter (`mongodb` feature) |
 
 ```mermaid
 flowchart TD
@@ -758,6 +967,13 @@ flowchart TD
     Facade --> Controller[forgeapi-controller]
     Facade --> Middleware[forgeapi-middleware]
     Facade --> Config[forgeapi-config]
+    Facade -. optional .-> Postgres[forgeapi-postgres]
+    Facade -. optional .-> MySQL[forgeapi-mysql]
+    Facade -. optional .-> Mongo[forgeapi-mongodb]
+    Postgres --> Database[forgeapi-database]
+    MySQL --> Database
+    Mongo --> Database
+    Database --> Error
     Middleware --> Context
     Config --> Error
     Controller --> Context[forgeapi-context]
@@ -812,6 +1028,7 @@ each crate is tested independently.
 | [`hello-world`](examples/hello-world) | The v0.1.0 milestone API | `cargo run -p hello-world` |
 | [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
 | [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers, dependency injection, validated DTOs, domain errors and a centralized error handler | `cargo run -p layered-api` |
+| [`tasks-api`](examples/tasks-api) | Projects and tasks in PostgreSQL: migrations, the query builder and raw SQL, a transaction, constraint errors as `404`/`409`, a health check and docker-compose | `docker compose -f examples/tasks-api/docker-compose.yml up -d && cargo run -p tasks-api` |
 
 ## Roadmap
 
@@ -836,7 +1053,26 @@ cargo fmt --all                                               # format
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
-The minimum supported Rust version is **1.85** (Rust 2024 edition).
+The database integration tests run against real servers when their URLs are set;
+otherwise they are skipped:
+
+```bash
+docker run -d --name forge-pg -e POSTGRES_PASSWORD=forge -p 55432:5432 postgres:17-alpine
+docker run -d --name forge-mysql -e MYSQL_ROOT_PASSWORD=forge -e MYSQL_DATABASE=forge_test \
+    -p 53306:3306 mysql:8.4
+docker run -d --name forge-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
+docker exec forge-mongo mongosh --eval 'rs.initiate()'
+
+export FORGEAPI_TEST_POSTGRES_URL=postgres://postgres:forge@localhost:55432/postgres
+export FORGEAPI_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test
+export FORGEAPI_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true'
+cargo test --workspace --all-features
+```
+
+The minimum supported Rust version is **1.85** (Rust 2024 edition). `Cargo.lock`
+tracks the newest dependencies; on Rust 1.85 run `cargo update`, and with the
+`mysql` feature also `cargo update -p mysql_async --precise 0.36.2`
+(`mysql_async` 0.37 needs Rust 1.88).
 
 ## Contributing
 
