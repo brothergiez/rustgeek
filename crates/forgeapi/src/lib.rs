@@ -40,6 +40,7 @@
 //! | Module | Crate | Responsibility |
 //! |---|---|---|
 //! | [`error`] | `forgeapi-error` | `ForgeError`, `ForgeResult` |
+//! | [`config`] | `forgeapi-config` | layered configuration |
 //! | root items | `forgeapi-core` | bodies, responses, state, lifecycle |
 //! | [`router`] | `forgeapi-router` | routing engine |
 //! | [`context`] | `forgeapi-context` | request context |
@@ -55,11 +56,13 @@
 mod app;
 mod group;
 mod kernel;
+pub mod settings;
 
 pub use app::{ForgeApp, RouteBuilder};
 pub use group::RouteGroup;
 pub use kernel::ForgeService;
 
+pub use forgeapi_config as config;
 pub use forgeapi_context as context;
 pub use forgeapi_controller as controller;
 pub use forgeapi_error as error;
@@ -84,7 +87,8 @@ pub use serde_json;
 /// ```
 pub mod prelude {
     pub use crate::{ForgeApp, ForgeService};
-    pub use forgeapi_context::RequestContext;
+    pub use forgeapi_config::{Config, Secret};
+    pub use forgeapi_context::{RequestContext, RequestId};
     pub use forgeapi_controller::{Extension, FromContext, Json, Path, Query, State};
     pub use forgeapi_core::{
         Body, Bytes, ForgeError, ForgeResult, HeaderMap, Html, IntoResponse, Method, Request,

@@ -2,6 +2,7 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
+use forgeapi_config::{Config, ConfigError};
 use forgeapi_context::DEFAULT_BODY_LIMIT;
 use forgeapi_controller::{BoxedHandler, Handler};
 use forgeapi_core::lifecycle::shutdown_signal;
@@ -13,6 +14,7 @@ use tokio::net::{TcpListener, ToSocketAddrs};
 
 use crate::group::{RouteGroup, join_paths};
 use crate::kernel::{ForgeService, KernelParts};
+use crate::settings::ServerSettings;
 
 /// Default time a request may take to produce a response: 30 seconds.
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -20,8 +22,8 @@ pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// The ForgeApi application.
 ///
 /// `ForgeApp` collects routes, middleware, shared state and configuration. Once
-/// configured, call [`ForgeApp::listen`] to serve it over HTTP, or
-/// [`ForgeApp::into_service`] to drive it directly (for example in tests).
+/// configured, call [`ForgeApp::run`] or [`ForgeApp::listen`] to serve it over
+/// HTTP, or [`ForgeApp::into_service`] to drive it directly (for example in tests).
 ///
 /// Route registration methods panic when a route is malformed or conflicts with an
 /// existing route, so configuration mistakes surface immediately at startup. Use
@@ -35,6 +37,8 @@ pub struct ForgeApp {
     body_limit: usize,
     request_timeout: Option<Duration>,
     server: ServerConfig,
+    settings: ServerSettings,
+    config: Option<Arc<Config>>,
 }
 
 /// A registered route handler together with its route-level middleware.
@@ -82,7 +86,50 @@ impl ForgeApp {
             body_limit: DEFAULT_BODY_LIMIT,
             request_timeout: Some(DEFAULT_REQUEST_TIMEOUT),
             server: ServerConfig::default(),
+            settings: ServerSettings::default(),
+            config: None,
         }
+    }
+
+    /// Creates an application configured from `config`.
+    ///
+    /// The `[server]` section, described by [`ServerSettings`], sets the address
+    /// used by [`ForgeApp::run`], the request timeout, the body limit and the
+    /// transport settings. The configuration itself is registered as shared state,
+    /// so handlers can read it with `State<Config>`.
+    ///
+    /// ```no_run
+    /// use forgeapi::prelude::*;
+    ///
+    /// #[tokio::main]
+    /// async fn main() -> ForgeResult<()> {
+    ///     let mut app = ForgeApp::from_config(Config::load()?)?;
+    ///     app.get("/health", || async { "OK" });
+    ///     app.run().await
+    /// }
+    /// ```
+    pub fn from_config(config: Config) -> Result<Self, ConfigError> {
+        let settings: ServerSettings = config.get_or_default("server")?;
+        let config = Arc::new(config);
+
+        let mut app = Self::new();
+        app.body_limit = settings.body_limit;
+        app.request_timeout = settings.request_timeout();
+        app.server = settings.server_config();
+        app.settings = settings;
+        app.state.insert_arc(Arc::clone(&config));
+        app.config = Some(config);
+        Ok(app)
+    }
+
+    /// The configuration the application was created from, if any.
+    pub fn config(&self) -> Option<&Config> {
+        self.config.as_deref()
+    }
+
+    /// The server settings, which default to `127.0.0.1:3000` without configuration.
+    pub fn server_settings(&self) -> &ServerSettings {
+        &self.settings
     }
 
     method_routes! {
@@ -265,6 +312,13 @@ impl ForgeApp {
         })
     }
 
+    /// Serves the application on the configured address, `127.0.0.1:3000` by
+    /// default, until `Ctrl+C` or `SIGTERM`.
+    pub async fn run(self) -> ForgeResult<()> {
+        let address = self.settings.address();
+        self.listen(address).await
+    }
+
     /// Binds to `addr` and serves the application until `Ctrl+C` or `SIGTERM`.
     pub async fn listen(self, addr: impl ToSocketAddrs) -> ForgeResult<()> {
         self.listen_with_shutdown(addr, shutdown_signal()).await
@@ -318,6 +372,7 @@ impl std::fmt::Debug for ForgeApp {
             .field("state", &self.state)
             .field("body_limit", &self.body_limit)
             .field("request_timeout", &self.request_timeout)
+            .field("address", &self.settings.address())
             .finish_non_exhaustive()
     }
 }
