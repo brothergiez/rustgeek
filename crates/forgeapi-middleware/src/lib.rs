@@ -25,5 +25,7 @@
 //! ```
 
 mod pipeline;
+mod request_id;
 
 pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
+pub use request_id::{REQUEST_ID_HEADER, RequestIdMiddleware, generate_request_id};
