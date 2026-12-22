@@ -19,7 +19,7 @@ logging = ["dep:tracing-subscriber"]
 yaml = ["forgeapi-config/yaml"]
 
 [dependencies]
-forgeapi-config = { workspace = true, default-features = false }
+forgeapi-config.workspace = true
 forgeapi-context.workspace = true
 forgeapi-controller.workspace = true
 forgeapi-core.workspace = true

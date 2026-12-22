@@ -16,7 +16,7 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 # Internal crates
 forgeapi = { path = "crates/forgeapi", version = "0.1.0" }
 forgeapi-core = { path = "crates/forgeapi-core", version = "0.1.0" }
-forgeapi-config = { path = "crates/forgeapi-config", version = "0.1.0" }
+forgeapi-config = { path = "crates/forgeapi-config", version = "0.1.0", default-features = false }
 forgeapi-context = { path = "crates/forgeapi-context", version = "0.1.0" }
 forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.1.0" }
 forgeapi-error = { path = "crates/forgeapi-error", version = "0.1.0" }
