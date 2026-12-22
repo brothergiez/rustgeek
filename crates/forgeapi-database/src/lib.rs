@@ -22,11 +22,19 @@
 //! # Ok::<(), forgeapi_database::DbError>(())
 //! ```
 
+mod builder;
 mod de;
+mod dialect;
 mod error;
+mod expr;
 mod row;
+mod statement;
 mod value;
 
+pub use builder::{Delete, Insert, Order, Select, Update};
+pub use dialect::Dialect;
 pub use error::{ConstraintKind, DbError};
+pub use expr::{Column, Expr, col};
 pub use row::{FromRow, Row};
+pub use statement::{Statement, ToStatement};
 pub use value::{Json, Value};
