@@ -31,7 +31,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "crud-api"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -63,7 +63,7 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
 name = "forgeapi"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-config",
  "forgeapi-context",
@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-config"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-error",
  "serde",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-context"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-controller"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -120,7 +120,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bytes",
  "forgeapi-error",
@@ -137,14 +137,14 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-di"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-error",
 ]
 
 [[package]]
 name = "forgeapi-error"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "http",
  "serde",
@@ -153,7 +153,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-http"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-core",
  "hyper",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-middleware"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-router"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-core",
  "percent-encoding",
@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-serializer"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-validation"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi-error",
  "serde",
@@ -255,7 +255,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "hello-world"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -361,7 +361,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "layered-api"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forgeapi",
  "serde",

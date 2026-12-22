@@ -7,6 +7,43 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+The *Application layer* milestone.
+
+### Added
+
+- `forgeapi-validation`: the `Validate` trait and a fluent `Validator` with
+  `required`, length, numeric range, `email`, `url`, `one_of`, `matches`, `custom`
+  and nested rules, per-element collection rules, cross-field checks and custom
+  messages. Failures render as `422 VALIDATION_ERROR` with per-field messages.
+- `Valid<E>` extractor, which validates `Json`, `Query` and `Path` payloads before
+  the handler runs.
+- `forgeapi-di`: a typed dependency injection container with singleton, scoped and
+  transient lifetimes, trait-object bindings, optional and fallible dependencies, the
+  `Injectable` trait, and startup validation of missing dependencies, cycles and
+  singletons capturing request-scoped services.
+- `Inject<T>` extractor and per-request scopes shared by every resolution within a
+  request.
+- Controllers: the `Controller` trait groups routes under a prefix with shared and
+  per-route middleware, and is constructed per request through the container.
+- `ForgeApp::services`, `ForgeApp::controller` and `ForgeApp::try_into_service`; the
+  configuration loaded by `ForgeApp::from_config` is injectable.
+- `ForgeApp::error_handler` and `ErrorResponse`: one hook that every error response
+  passes through, including `404`, `405`, timeouts, panics and middleware errors.
+- `ErrorInfo` carries the error details and exposes the sanitized
+  `public_message`.
+- `DEPENDENCY_ERROR` code for unregistered services and failing factories.
+- `layered-api` example: repositories, services and controllers wired by dependency
+  injection, with validated DTOs, domain errors and a centralized error handler.
+- `forgeapi::di` and `forgeapi::validation` modules, and the corresponding prelude
+  items.
+
+### Changed
+
+- `ErrorInfo` implements `PartialEq` but no longer `Eq`.
+- The `crud-api` example validates requests with `Valid`.
+
 ## [0.2.0] - 2026-12-22
 
 The *Core developer experience* milestone.
@@ -66,6 +103,7 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/brothergiez/forge-api/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/brothergiez/forge-api/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/brothergiez/forge-api/releases/tag/v0.1.0
