@@ -8,8 +8,9 @@ use http::StatusCode;
 /// Every error response carries this value in its extensions, so middleware can
 /// intercept and inspect errors after the handler ran. The message is the
 /// application message, which may contain internal details for server errors; it
-/// is meant for logs, never for clients.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// is meant for logs, never for clients. Use [`ErrorInfo::public_message`] for the
+/// client-facing message.
+#[derive(Debug, Clone, PartialEq)]
 pub struct ErrorInfo {
     /// HTTP status of the error.
     pub status: StatusCode,
@@ -17,6 +18,22 @@ pub struct ErrorInfo {
     pub code: String,
     /// Application message, not sanitized.
     pub message: String,
+    /// Structured details, such as per-field validation messages.
+    pub details: Option<serde_json::Value>,
+}
+
+impl ErrorInfo {
+    /// The message exposed to clients: the canonical reason phrase for server
+    /// errors, the application message otherwise.
+    pub fn public_message(&self) -> &str {
+        if self.status.is_server_error() {
+            self.status
+                .canonical_reason()
+                .unwrap_or("Internal Server Error")
+        } else {
+            &self.message
+        }
+    }
 }
 
 /// The pattern of the route that handled a request, for example `/users/:id`.

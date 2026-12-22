@@ -156,6 +156,7 @@ impl IntoResponse for ForgeError {
             status: self.status(),
             code: self.code().to_owned(),
             message: self.message().to_owned(),
+            details: self.details().cloned(),
         });
         response
     }
@@ -213,6 +214,23 @@ mod tests {
         let info = response.extensions().get::<ErrorInfo>().unwrap();
         assert_eq!(info.code, "NOT_FOUND");
         assert_eq!(info.message, "missing");
+        assert_eq!(info.public_message(), "missing");
+        assert_eq!(info.details, None);
+    }
+
+    #[test]
+    fn error_info_keeps_details_and_hides_server_messages() {
+        let details = serde_json::json!({ "name": ["Required"] });
+        let response = ForgeError::new(StatusCode::UNPROCESSABLE_ENTITY, "INVALID", "bad")
+            .with_details(details.clone())
+            .into_response();
+        let info = response.extensions().get::<ErrorInfo>().unwrap();
+        assert_eq!(info.details, Some(details));
+
+        let response = ForgeError::internal("database password leaked").into_response();
+        let info = response.extensions().get::<ErrorInfo>().unwrap();
+        assert_eq!(info.message, "database password leaked");
+        assert_eq!(info.public_message(), "Internal Server Error");
     }
 
     #[test]

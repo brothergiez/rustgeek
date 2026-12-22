@@ -129,6 +129,7 @@ dependencies = [
  "http-body",
  "http-body-util",
  "pin-project-lite",
+ "serde_json",
  "sync_wrapper",
  "tokio",
  "tracing",
