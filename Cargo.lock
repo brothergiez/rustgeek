@@ -131,6 +131,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-di"
+version = "0.2.0"
+dependencies = [
+ "forgeapi-error",
+]
+
+[[package]]
 name = "forgeapi-error"
 version = "0.2.0"
 dependencies = [
