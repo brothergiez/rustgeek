@@ -24,8 +24,8 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v0.1.0`, the *Foundation* milestone. The public API is still evolving
-> and will stabilize at `v1.0.0`. See the [roadmap](#roadmap).
+> **Status:** `v0.2.0`, the *Core developer experience* milestone. The public API is
+> still evolving and will stabilize at `v1.0.0`. See the [roadmap](#roadmap).
 
 ## Table of contents
 
@@ -36,7 +36,10 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Responses](#responses)
 - [Error handling](#error-handling)
 - [Application state](#application-state)
+- [Middleware](#middleware)
+- [Route groups](#route-groups)
 - [Configuration](#configuration)
+- [Logging](#logging)
 - [Testing](#testing)
 - [Architecture](#architecture)
 - [Examples](#examples)
@@ -54,6 +57,12 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
   raw bodies and custom extractors.
 - **Consistent errors**: one `ForgeError` type, a stable JSON error format, and
   sanitized server errors that never leak internals.
+- **Middleware engine**: a deterministic onion of global, group and route
+  middleware, with built-in request IDs, structured logging and security headers.
+- **Route groups**: shared prefixes and middleware, nestable to any depth.
+- **Layered configuration**: TOML, YAML, JSON, `.env` files and environment
+  variables, with profiles, validation, `${VAR}` secret injection and redacted secrets.
+- **Structured logging**: `tracing` spans per request, in pretty, compact or JSON format.
 - **Production safeguards**: request body limits, request timeouts, panic
   isolation, connection limits, header read timeouts and graceful shutdown.
 - **HTTP/1.1 and HTTP/2** through Hyper, with automatic `HEAD` and `OPTIONS` handling.
@@ -204,6 +213,7 @@ async fn list_posts(
 | `Extension<T>` | a request-scoped extension | `500` when missing |
 | `String` / `Bytes` / `Body` | the raw body | `413`, `400` |
 | `HeaderMap`, `Method`, `Uri`, `Version`, `PathParams` | request metadata | never fails |
+| `RequestId` | the id assigned by `RequestIdMiddleware` | `500` when missing |
 | `Option<T>` | any extractor, `None` on failure | never fails |
 | `Result<T, ForgeError>` | any extractor, with the error | never fails |
 
@@ -301,7 +311,152 @@ app.get("/greet", |State(config): State<AppConfig>| async move {
 });
 ```
 
+## Middleware
+
+Middleware wraps request handling like an onion: it runs code before the request
+reaches the inner layers, can answer early with its own response, and can inspect or
+change the response on the way out. Write middleware as a closure with `from_fn`, or
+implement the `Middleware` trait for reusable components.
+
+```rust
+use std::time::Instant;
+
+app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
+    let started = Instant::now();
+    let mut response = next.run(ctx).await;
+    let elapsed = started.elapsed().as_millis().to_string();
+    response.headers_mut().insert("x-response-time-ms", elapsed.parse().unwrap());
+    response
+}));
+
+app.get("/admin", admin_dashboard).middleware(require_admin()); // route-level
+```
+
+Middleware runs in a deterministic order: global, then group (outer to inner), then
+route middleware, in registration order at each level. Global middleware also runs
+for unmatched routes, so it sees `404` and `405` responses too. Inside middleware,
+`MatchedRoute` and `ErrorInfo` in the response extensions describe the matched route
+pattern and the error behind an error response.
+
+### Built-in middleware
+
+```rust
+use forgeapi::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
+
+app.middleware(RequestIdMiddleware::new())          // x-request-id in and out
+    .middleware(Logger::new().skip_path("/health")) // one structured event per request
+    .middleware(SecurityHeaders::new());            // nosniff, frame denial, CSP, ...
+```
+
+| Middleware | Behaviour |
+|---|---|
+| `RequestIdMiddleware` | Reuses a well-formed incoming `x-request-id` or generates a UUID v4, exposes it through the `RequestId` extractor and echoes it in the response. |
+| `Logger` | Runs each request in a `tracing` span with method, path and request ID, then logs status, route, latency, client address and error code: `ERROR` for `5xx`, `WARN` for `4xx`, `INFO` otherwise. |
+| `SecurityHeaders` | Adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy` and cross-origin policies without overriding handler headers; HSTS is opt-in. |
+
+## Route groups
+
+Groups share a path prefix and middleware, and nest to any depth:
+
+```rust
+app.group("/api/v1", |api| {
+    api.middleware(rate_limit());
+    api.get("/status", status);
+
+    api.group("/users", |users| {
+        users.get("/", list_users);
+        users.get("/:id<uint>", get_user);
+
+        users.group("", |writes| {
+            writes.middleware(require_api_key());
+            writes.post("/", create_user);
+            writes.delete("/:id<uint>", delete_user);
+        });
+    });
+});
+```
+
+Group middleware only runs for the group's routes, and always runs outside route
+middleware, wherever it is registered inside the closure.
+
 ## Configuration
+
+ForgeApi loads layered configuration with `forgeapi::config`. `Config::load()` reads
+the conventional sources, from lowest to highest precedence:
+
+1. `forge.toml`, `forge.yaml`, `forge.yml` or `forge.json`,
+2. the active profile's overlay, such as `forge.production.toml`,
+3. environment variables prefixed with `FORGE_`, using `__` for nesting:
+   `FORGE_SERVER__PORT=8080` sets `server.port`.
+
+The profile comes from `FORGE_PROFILE` and defaults to `development`. A `.env` file is
+read too, without modifying the process environment.
+
+```toml
+# forge.toml
+[server]
+host = "0.0.0.0"
+port = 3000
+request_timeout = 30   # seconds, 0 disables
+body_limit = 2097152   # bytes
+
+[database]
+url = "${DATABASE_URL}"                # required environment variable
+max_connections = "${DB_POOL:-20}"     # with a default
+
+[logging]
+level = "info"
+format = "json"
+```
+
+```rust
+#[derive(Debug, Deserialize)]
+struct DatabaseSettings {
+    url: Secret<String>, // prints as [REDACTED]
+    max_connections: u32,
+}
+
+#[tokio::main]
+async fn main() -> ForgeResult<()> {
+    let config = Config::load()?;
+    forgeapi::logging::init_from_config(&config)?;
+    let database: DatabaseSettings = config.get("database")?;
+
+    let mut app = ForgeApp::from_config(config)?; // applies [server]
+    app.get("/health", || async { "OK" });
+    app.run().await                               // binds server.host:server.port
+}
+```
+
+Values from the environment are strings, so typed reads convert them: `"8080"` reads as
+a `u16`, `"true"` as a `bool` and `"a,b"` as a `Vec<String>`. Handlers can read the
+configuration with `State<Config>`.
+
+Use `Config::builder()` for full control over sources, defaults, overrides, required
+keys and validation:
+
+```rust
+use forgeapi::config::{Config, ConfigError};
+
+let config = Config::builder()
+    .defaults(AppSettings::default())
+    .file("config/app.toml")
+    .optional_file("config/app.{profile}.yaml")
+    .env_file(".env")
+    .env_prefix("APP")
+    .set("server.port", 8080)
+    .require("database.url")
+    .validate(|config| match config.get::<u32>("database.max_connections")? {
+        0 => Err(ConfigError::validation("database.max_connections must be positive")),
+        _ => Ok(()),
+    })
+    .build()?;
+```
+
+Configuration errors name the file, line, key or variable at fault but never include
+values. `Config`'s `Debug` output lists keys only, so secrets never reach logs.
+
+### Programmatic settings
 
 ```rust
 use std::time::Duration;
@@ -320,6 +475,22 @@ app.body_limit(10 * 1024 * 1024)                       // default: 2 MiB
 // Custom shutdown trigger or an existing listener:
 app.listen_with_shutdown("0.0.0.0:8080", my_shutdown_signal()).await?;
 ```
+
+## Logging
+
+ForgeApi logs through [`tracing`](https://docs.rs/tracing).
+`forgeapi::logging::init_from_config` installs a subscriber configured by the
+`[logging]` section: `level` accepts any `tracing` filter such as
+`info,my_app=debug`, `RUST_LOG` takes precedence, and `format` is `pretty`, `compact`
+or `json`. Combined with `Logger` and `RequestIdMiddleware`, every log line emitted
+while handling a request carries its request ID:
+
+```json
+{"timestamp":"2026-12-22T13:36:25.613Z","level":"INFO","message":"request completed","status":201,"route":"/api/v1/users","latency_ms":0.5,"remote_addr":"127.0.0.1:51701","error_code":"-","target":"forgeapi_middleware::logger","span":{"method":"POST","path":"/api/v1/users","request_id":"fa6dac75-a2da-46f8-89be-4397962d2667","name":"request"}}
+```
+
+The `logging` and `yaml` features are enabled by default and can be disabled with
+`default-features = false`.
 
 ## Testing
 
@@ -353,6 +524,8 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`forgeapi-router`](crates/forgeapi-router) | Trie-based routing engine |
 | [`forgeapi-context`](crates/forgeapi-context) | Request-scoped `RequestContext` |
 | [`forgeapi-controller`](crates/forgeapi-controller) | Handler abstraction and extractors |
+| [`forgeapi-middleware`](crates/forgeapi-middleware) | Middleware engine and built-in middleware |
+| [`forgeapi-config`](crates/forgeapi-config) | Layered configuration management |
 | [`forgeapi-serializer`](crates/forgeapi-serializer) | JSON serialization |
 | [`forgeapi-http`](crates/forgeapi-http) | Hyper-based HTTP transport |
 
@@ -361,6 +534,10 @@ flowchart TD
     Facade[forgeapi] --> HTTP[forgeapi-http]
     Facade --> Router[forgeapi-router]
     Facade --> Controller[forgeapi-controller]
+    Facade --> Middleware[forgeapi-middleware]
+    Facade --> Config[forgeapi-config]
+    Middleware --> Context
+    Config --> Error
     Controller --> Context[forgeapi-context]
     Controller --> Serializer[forgeapi-serializer]
     HTTP --> Core[forgeapi-core]
@@ -377,15 +554,21 @@ sequenceDiagram
     participant Client
     participant Transport as forgeapi-http
     participant Kernel as ForgeApp kernel
+    participant Global as Global middleware
     participant Router
+    participant Route as Group + route middleware
     participant Handler
 
     Client->>Transport: HTTP request
     Transport->>Kernel: Request + RemoteAddr
-    Kernel->>Router: lookup(method, path)
-    Router-->>Kernel: handler + path params (or 404 / 405)
-    Kernel->>Handler: RequestContext (timeout + panic isolation)
-    Handler-->>Kernel: IntoResponse
+    Kernel->>Global: RequestContext (timeout + panic isolation)
+    Global->>Router: lookup(method, path)
+    Router-->>Global: 404 / 405 when nothing matches
+    Router->>Route: matched endpoint + path params
+    Route->>Handler: RequestContext
+    Handler-->>Route: IntoResponse
+    Route-->>Global: Response
+    Global-->>Kernel: Response
     Kernel-->>Transport: Response
     Transport-->>Client: HTTP response
 ```
@@ -398,15 +581,15 @@ each crate is tested independently.
 | Example | Description | Run |
 |---|---|---|
 | [`hello-world`](examples/hello-world) | The v0.1.0 milestone API | `cargo run -p hello-world` |
-| [`crud-api`](examples/crud-api) | In-memory users CRUD with validation errors | `cargo run -p crud-api` |
+| [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
 
 ## Roadmap
 
 | Version | Milestone | Highlights | Status |
 |---|---|---|---|
 | `v0.1.0` | Foundation | Workspace, kernel, HTTP transport, routing, context, handlers, JSON, errors | ✅ Done |
-| `v0.2.0` | Core developer experience | Middleware engine, route groups, configuration, structured logging, request ID | 🚧 Next |
-| `v0.3.0` | Application layer | Controllers, dependency injection, request validation | Planned |
+| `v0.2.0` | Core developer experience | Middleware engine, route groups, configuration, structured logging, request ID | ✅ Done |
+| `v0.3.0` | Application layer | Controllers, dependency injection, request validation | 🚧 Next |
 | `v0.4.0` | Database | PostgreSQL adapter, pooling, transactions, query builder, migrations | Planned |
 | `v0.5.0` | Security | JWT, Argon2id passwords, guards, RBAC, CORS, rate limiting | Planned |
 | `v0.6.0` | Developer tooling | `forge` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | Planned |

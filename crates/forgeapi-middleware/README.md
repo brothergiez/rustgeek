@@ -19,4 +19,12 @@ let timing = from_fn(|ctx, next: Next| async move {
 });
 ```
 
+Built-in middleware:
+
+| Middleware | Behaviour |
+|---|---|
+| `RequestIdMiddleware` | Assigns or propagates `x-request-id` |
+| `Logger` | Structured request logging with `tracing` |
+| `SecurityHeaders` | Secure default response headers |
+
 Most applications should depend on the [`forgeapi`](../forgeapi) facade instead.
