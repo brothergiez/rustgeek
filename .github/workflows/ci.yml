@@ -33,7 +33,20 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  features:
+    name: Feature combinations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check -p forgeapi --no-default-features
+      - run: cargo check -p forgeapi --no-default-features --features database
+      - run: cargo check -p forgeapi --no-default-features --features postgres
+      - run: cargo check -p forgeapi --no-default-features --features mysql
+      - run: cargo check -p forgeapi --no-default-features --features mongodb
 
   test:
     name: Tests (${{ matrix.os }})
@@ -57,7 +70,58 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.85
       - uses: Swatinem/rust-cache@v2
-      - run: cargo +1.85 check --workspace --all-targets
+      # Cargo.lock tracks the newest dependencies; resolve the newest ones that
+      # still build on 1.85. mysql_async 0.37 needs 1.88 without declaring it.
+      - run: cargo +1.85 update
+      - run: cargo +1.85 update -p mysql_async --precise 0.36.2
+      - run: cargo +1.85 check --workspace --all-targets --all-features
+
+  databases:
+    name: Database integration
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: forge
+          POSTGRES_DB: forge_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: forge
+          MYSQL_DATABASE: forge_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pforge"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      FORGEAPI_TEST_POSTGRES_URL: postgres://postgres:forge@localhost:5432/forge_test
+      FORGEAPI_TEST_MYSQL_URL: mysql://root:forge@127.0.0.1:3306/forge_test
+      FORGEAPI_TEST_MONGODB_URL: mongodb://localhost:27017/forge_test?directConnection=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Service containers cannot take arguments, and transactions need a
+      # replica set.
+      - name: Start a MongoDB replica set
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          for _ in $(seq 1 30); do
+            docker exec mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 })' && break
+            sleep 2
+          done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate()'
+          for _ in $(seq 1 30); do
+            docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break
+            sleep 2
+          done
+      - run: cargo test --workspace --all-features
 
   security:
     name: Security audit
@@ -76,4 +140,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo doc --workspace --no-deps
+      - run: cargo doc --workspace --all-features --no-deps
