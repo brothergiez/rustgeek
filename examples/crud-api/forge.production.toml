@@ -1,0 +1,12 @@
+# Production overrides, loaded when FORGE_PROFILE=production.
+
+[server]
+host = "0.0.0.0"
+
+[logging]
+level = "info"
+format = "json"
+
+[api]
+# No default: startup fails unless API_KEY is set.
+key = "${API_KEY}"

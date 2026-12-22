@@ -11,7 +11,7 @@ publish = false
 forgeapi.workspace = true
 serde = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
-tracing-subscriber.workspace = true
+tracing.workspace = true
 
 [lints]
 workspace = true

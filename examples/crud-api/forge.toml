@@ -1,0 +1,24 @@
+# Configuration for the crud-api example.
+#
+# Every key can be overridden with an environment variable, for example
+# FORGE_SERVER__PORT=8080, and FORGE_PROFILE=production additionally loads
+# forge.production.toml.
+
+[server]
+host = "127.0.0.1"
+port = 3000
+request_timeout = 30
+body_limit = 65536
+
+[logging]
+level = "info,crud_api=debug"
+format = "pretty"
+
+[users]
+default_page_size = 20
+max_page_size = 100
+
+[api]
+# Required for write requests. Injected from the environment; the default is
+# for local development only.
+key = "${API_KEY:-dev-secret}"
