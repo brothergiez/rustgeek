@@ -136,6 +136,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-database"
+version = "0.3.0"
+dependencies = [
+ "forgeapi-error",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "forgeapi-di"
 version = "0.3.0"
 dependencies = [
