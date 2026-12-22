@@ -38,6 +38,9 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Application state](#application-state)
 - [Middleware](#middleware)
 - [Route groups](#route-groups)
+- [Validation](#validation)
+- [Dependency injection](#dependency-injection)
+- [Controllers](#controllers)
 - [Configuration](#configuration)
 - [Logging](#logging)
 - [Testing](#testing)
@@ -60,6 +63,13 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Middleware engine**: a deterministic onion of global, group and route
   middleware, with built-in request IDs, structured logging and security headers.
 - **Route groups**: shared prefixes and middleware, nestable to any depth.
+- **Request validation**: declarative rules with per-field error messages,
+  enforced by the `Valid` extractor before your handler runs.
+- **Dependency injection**: singleton, transient and request-scoped services,
+  trait-object bindings and a dependency graph validated at startup.
+- **Controllers**: injectable route groups for a layered architecture of
+  controllers, services and repositories.
+- **Centralized error handling**: one hook that shapes every error response.
 - **Layered configuration**: TOML, YAML, JSON, `.env` files and environment
   variables, with profiles, validation, `${VAR}` secret injection and redacted secrets.
 - **Structured logging**: `tracing` spans per request, in pretty, compact or JSON format.
@@ -214,6 +224,8 @@ async fn list_posts(
 | `String` / `Bytes` / `Body` | the raw body | `413`, `400` |
 | `HeaderMap`, `Method`, `Uri`, `Version`, `PathParams` | request metadata | never fails |
 | `RequestId` | the id assigned by `RequestIdMiddleware` | `500` when missing |
+| `Valid<E>` | `Json`, `Query` or `Path`, then validates it | `422` with field errors |
+| `Inject<T>` | a service from the container | `500` when not registered |
 | `Option<T>` | any extractor, `None` on failure | never fails |
 | `Result<T, ForgeError>` | any extractor, with the error | never fails |
 
@@ -292,7 +304,45 @@ are caught and turned into `500 Internal Server Error` responses.
 | Body over the limit | `413` | `PAYLOAD_TOO_LARGE` |
 | Body without a JSON content type | `415` | `UNSUPPORTED_MEDIA_TYPE` |
 | JSON with the wrong shape | `422` | `VALIDATION_ERROR` |
+| Failed validation rules | `422` | `VALIDATION_ERROR` |
+| Unregistered or failing service | `500` | `DEPENDENCY_ERROR` |
 | Panic or internal failure | `500` | `INTERNAL_SERVER_ERROR` |
+
+### Centralized error handling
+
+Map your own error types into `ForgeError` with `From`, so `?` works everywhere:
+
+```rust
+impl From<OrderError> for ForgeError {
+    fn from(error: OrderError) -> Self {
+        match error {
+            OrderError::NotFound(id) => ForgeError::not_found(format!("Order {id} not found")),
+            OrderError::AlreadyPaid => ForgeError::conflict("The order is already paid"),
+        }
+    }
+}
+```
+
+Then shape every error response in one place. The error handler sees errors from
+handlers, extractors and middleware, as well as `404`, `405`, timeouts and panics,
+after all middleware has run:
+
+```rust
+app.error_handler(|error: ErrorResponse| {
+    let body = json!({
+        "status": error.status().as_u16(),
+        "code": error.code(),
+        "message": error.message(),   // sanitized for 5xx
+        "errors": error.details(),
+        "path": error.path(),
+        "request_id": error.request_id(),
+    });
+    error.render(Json(body)) // keeps the status and headers
+});
+```
+
+The handler can also return the `ErrorResponse` unchanged, for example after reporting
+the error, or build an entirely different response.
 
 ## Application state
 
@@ -378,6 +428,175 @@ app.group("/api/v1", |api| {
 
 Group middleware only runs for the group's routes, and always runs outside route
 middleware, wherever it is registered inside the closure.
+
+## Validation
+
+Implement `Validate` for a payload and extract it through `Valid`. Invalid requests
+are rejected with `422 Unprocessable Entity` before the handler runs, with every
+failed rule reported per field:
+
+```rust
+#[derive(Deserialize)]
+struct CreateUser {
+    name: String,
+    email: String,
+    age: u8,
+    website: Option<String>,
+    tags: Vec<String>,
+}
+
+impl Validate for CreateUser {
+    fn validate(&self) -> Result<(), ValidationErrors> {
+        let mut v = Validator::new();
+        v.field("name", &self.name).required().length(3, 50);
+        v.field("email", &self.email).required().email();
+        v.field("age", &self.age).range(18, 120);
+        v.field("website", &self.website).url(); // skipped when absent
+        v.field("tags", &self.tags).max_length(5);
+        v.each("tags", &self.tags, |tag| {
+            tag.required().max_length(20);
+        });
+        v.finish()
+    }
+}
+
+async fn create_user(Valid(Json(input)): Valid<Json<CreateUser>>) -> ForgeResult<Json<User>> {
+    // `input` is guaranteed to be valid here.
+}
+```
+
+| Rule | Applies to | Default message |
+|---|---|---|
+| `required()` | strings, collections, `Option` | `This field is required` |
+| `length(min, max)`, `min_length`, `max_length` | strings (characters), collections (items) | `Must contain at least 3 characters` |
+| `range(min, max)`, `min`, `max` | integers and floats | `Must be at least 18` |
+| `email()`, `url()` | strings | `Invalid email format`, `Invalid URL` |
+| `one_of(&[..])` | strings | `Must be one of: draft, published` |
+| `matches(predicate, message)` | strings | your message |
+| `custom(check)` | any value | your message |
+| `nested()`, `Validator::nested` | nested `Validate` types | errors as `address.city` |
+
+`message("...")` replaces the message of the preceding rule, and `Validator::check`
+expresses cross-field rules such as password confirmation. Rules on an absent
+`Option` are skipped, which makes partial updates straightforward. `Valid` works with
+`Json`, `Query` and `Path`.
+
+## Dependency injection
+
+Register services on the application's container. Factories declare their
+dependencies as arguments, and the container builds them in the right order:
+
+```rust
+use std::sync::Arc;
+
+let mut app = ForgeApp::new();
+app.services()
+    .instance_arc::<dyn UserRepository>(Arc::new(PostgresUsers::new(pool)))
+    .singleton(|users: Arc<dyn UserRepository>| Arc::new(UserService::new(users)))
+    .scoped(|()| Arc::new(RequestClock::now()))
+    .transient(|clock: Arc<RequestClock>| Arc::new(AuditEntry::new(clock)));
+
+app.get("/users/:id", |users: Inject<UserService>, Path(id): Path<u64>| async move {
+    users.find(id).map(Json)
+});
+```
+
+| Lifetime | Instances |
+|---|---|
+| `Singleton` | one for the whole application, created at startup |
+| `Scoped` | one per request, shared by everything resolved during that request |
+| `Transient` | a new one every time it is resolved |
+
+Types can also describe their own dependencies with `Injectable` and be registered
+with `add`:
+
+```rust
+struct UserService {
+    users: Arc<dyn UserRepository>,
+    mailer: Arc<Mailer>,
+}
+
+impl Injectable for UserService {
+    type Dependencies = (Arc<dyn UserRepository>, Arc<Mailer>);
+
+    fn inject((users, mailer): Self::Dependencies) -> Self {
+        Self { users, mailer }
+    }
+}
+
+app.services().add::<UserService>(Lifetime::Singleton);
+```
+
+The container is validated when the application starts: missing dependencies,
+circular dependencies (reported with the full cycle) and singletons that would capture
+request-scoped services fail fast with a descriptive error. Use `Option<Arc<T>>` for
+optional dependencies and `try_register` for fallible factories. With
+`ForgeApp::from_config`, the `Config` itself is injectable, so typed settings can be
+registered as services.
+
+## Controllers
+
+A controller groups related routes under a prefix. It is constructed per request by
+the container, so it receives its services through `Injectable`, and its handlers are
+methods taking `self: Arc<Self>` followed by ordinary extractors:
+
+```rust
+struct UserController {
+    users: Arc<UserService>,
+}
+
+impl Injectable for UserController {
+    type Dependencies = Arc<UserService>;
+
+    fn inject(users: Arc<UserService>) -> Self {
+        Self { users }
+    }
+}
+
+impl Controller for UserController {
+    const PREFIX: &'static str = "/api/v1/users";
+
+    fn routes(routes: &mut ControllerRoutes<Self>) {
+        routes.middleware(Logger::new()); // controller-wide
+        routes.get("/", Self::index).name("users.index");
+        routes.get("/:id<uint>", Self::show).name("users.show");
+        routes
+            .post("/", Self::store)
+            .name("users.store")
+            .middleware(require_api_key()); // route-specific
+    }
+}
+
+impl UserController {
+    async fn index(self: Arc<Self>) -> Json<Vec<User>> {
+        Json(self.users.list())
+    }
+
+    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<User>> {
+        Ok(Json(self.users.get(id)?))
+    }
+
+    async fn store(
+        self: Arc<Self>,
+        Valid(Json(input)): Valid<Json<CreateUser>>,
+    ) -> ForgeResult<(StatusCode, Json<User>)> {
+        Ok((StatusCode::CREATED, Json(self.users.create(input)?)))
+    }
+}
+
+app.controller::<UserController>();
+```
+
+Together with services and repositories this gives the layered architecture of the
+[`layered-api`](examples/layered-api) example:
+
+```text
+Controller  ─ HTTP: routing, extraction, validation, status codes
+    │
+Service     ─ business rules, domain errors
+    │
+Repository  ─ data access behind a trait, swappable implementations
+```
 
 ## Configuration
 
@@ -495,7 +714,8 @@ The `logging` and `yaml` features are enabled by default and can be disabled wit
 ## Testing
 
 A finalized application is a `ForgeService`, which can process requests in-process
-without a TCP listener:
+without a TCP listener. Register in-memory or fake implementations of your services
+to test controllers in isolation:
 
 ```rust
 #[tokio::test]
@@ -523,8 +743,10 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`forgeapi-error`](crates/forgeapi-error) | `ForgeError`, `ForgeResult` and the JSON error format |
 | [`forgeapi-router`](crates/forgeapi-router) | Trie-based routing engine |
 | [`forgeapi-context`](crates/forgeapi-context) | Request-scoped `RequestContext` |
-| [`forgeapi-controller`](crates/forgeapi-controller) | Handler abstraction and extractors |
+| [`forgeapi-controller`](crates/forgeapi-controller) | Handlers, extractors and controllers |
 | [`forgeapi-middleware`](crates/forgeapi-middleware) | Middleware engine and built-in middleware |
+| [`forgeapi-di`](crates/forgeapi-di) | Dependency injection container |
+| [`forgeapi-validation`](crates/forgeapi-validation) | Request validation rules |
 | [`forgeapi-config`](crates/forgeapi-config) | Layered configuration management |
 | [`forgeapi-serializer`](crates/forgeapi-serializer) | JSON serialization |
 | [`forgeapi-http`](crates/forgeapi-http) | Hyper-based HTTP transport |
@@ -540,6 +762,11 @@ flowchart TD
     Config --> Error
     Controller --> Context[forgeapi-context]
     Controller --> Serializer[forgeapi-serializer]
+    Controller --> Middleware
+    Controller --> DI[forgeapi-di]
+    Controller --> Validation[forgeapi-validation]
+    DI --> Error
+    Validation --> Error
     HTTP --> Core[forgeapi-core]
     Router --> Core
     Context --> Core
@@ -556,7 +783,7 @@ sequenceDiagram
     participant Kernel as ForgeApp kernel
     participant Global as Global middleware
     participant Router
-    participant Route as Group + route middleware
+    participant Route as Controller, group + route middleware
     participant Handler
 
     Client->>Transport: HTTP request
@@ -566,9 +793,11 @@ sequenceDiagram
     Router-->>Global: 404 / 405 when nothing matches
     Router->>Route: matched endpoint + path params
     Route->>Handler: RequestContext
+    Note over Handler: extractors run, services are resolved<br/>from the request scope, payloads validated
     Handler-->>Route: IntoResponse
     Route-->>Global: Response
     Global-->>Kernel: Response
+    Note over Kernel: error responses pass through<br/>the error handler
     Kernel-->>Transport: Response
     Transport-->>Client: HTTP response
 ```
@@ -581,7 +810,8 @@ each crate is tested independently.
 | Example | Description | Run |
 |---|---|---|
 | [`hello-world`](examples/hello-world) | The v0.1.0 milestone API | `cargo run -p hello-world` |
-| [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
+| [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
+| [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers, dependency injection, validated DTOs, domain errors and a centralized error handler | `cargo run -p layered-api` |
 
 ## Roadmap
 
