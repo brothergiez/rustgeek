@@ -5,7 +5,7 @@ use bytes::Bytes;
 use forgeapi_error::ForgeError;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
 
-use crate::Body;
+use crate::{Body, ErrorInfo};
 
 /// An HTTP response with a ForgeApi [`Body`].
 pub type Response<B = Body> = http::Response<B>;
@@ -152,6 +152,11 @@ impl IntoResponse for ForgeError {
 
         let mut response = with_content_type(self.to_json(), APPLICATION_JSON);
         *response.status_mut() = self.status();
+        response.extensions_mut().insert(ErrorInfo {
+            status: self.status(),
+            code: self.code().to_owned(),
+            message: self.message().to_owned(),
+        });
         response
     }
 }
@@ -204,6 +209,10 @@ mod tests {
         let response = ForgeError::not_found("missing").into_response();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert_eq!(response.headers()[header::CONTENT_TYPE], APPLICATION_JSON);
+
+        let info = response.extensions().get::<ErrorInfo>().unwrap();
+        assert_eq!(info.code, "NOT_FOUND");
+        assert_eq!(info.message, "missing");
     }
 
     #[test]
