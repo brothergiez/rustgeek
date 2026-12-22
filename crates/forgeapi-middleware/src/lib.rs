@@ -1,6 +1,7 @@
 //! Middleware engine for ForgeApi.
 //!
-//! A [`Middleware`] receives the [`RequestContext`] and a [`Next`] handle to the rest
+//! A [`Middleware`] receives the [`RequestContext`](forgeapi_context::RequestContext)
+//! and a [`Next`] handle to the rest
 //! of the pipeline. It can:
 //!
 //! - run code before the request continues (authentication, request ids, ...),
