@@ -20,9 +20,13 @@
 //! Extractors run in argument order. Extractors that consume the request body
 //! ([`Json`], `Bytes`, `String`, `Body`) must come last, and only one of them may be
 //! used per handler.
+//!
+//! Services registered in the dependency injection container can be injected
+//! into any handler with [`Inject`].
 
 mod extract;
 mod handler;
+mod inject;
 mod path;
 mod valid;
 
@@ -30,5 +34,6 @@ pub use extract::{Extension, FromContext, Path, Query, State};
 pub use forgeapi_context::RequestId;
 pub use forgeapi_serializer::Json;
 pub use handler::{BoxedHandler, Handler};
+pub use inject::{Inject, request_scope};
 pub use path::PathDeserializer;
 pub use valid::{Valid, ValidatedExtractor};

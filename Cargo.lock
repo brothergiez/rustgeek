@@ -108,6 +108,7 @@ version = "0.2.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
+ "forgeapi-di",
  "forgeapi-serializer",
  "forgeapi-validation",
  "serde",
