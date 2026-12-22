@@ -50,12 +50,15 @@
 //! | [`validation`] | `forgeapi-validation` | request validation |
 //! | [`serializer`] | `forgeapi-serializer` | JSON |
 //! | [`server`] | `forgeapi-http` | HTTP transport |
+//! | `database` | `forgeapi-database`, `-postgres`, `-mysql`, `-mongodb` | databases (opt-in features) |
 //!
 //! [`ForgeApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
 //! [`ForgeService`] that the transport drives.
 
 mod app;
+#[cfg(feature = "database")]
+pub mod database;
 mod error_handler;
 mod group;
 mod kernel;

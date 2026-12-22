@@ -18,5 +18,16 @@ async fn main() -> ForgeResult<()> {
 }
 ```
 
+## Features
+
+| Feature | Default | Enables |
+|---|---|---|
+| `logging` | yes | `forgeapi::logging`, built on `tracing-subscriber` |
+| `yaml` | yes | YAML configuration files |
+| `database` | no | `forgeapi::database`: query builder, transactions, migrations |
+| `postgres` | no | the PostgreSQL driver (implies `database`) |
+| `mysql` | no | the MySQL driver (implies `database`) |
+| `mongodb` | no | the MongoDB adapter (implies `database`) |
+
 See the [repository README](https://github.com/brothergiez/forge-api#readme) for the full
 documentation.
