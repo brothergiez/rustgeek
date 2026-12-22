@@ -127,6 +127,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-middleware"
+version = "0.1.0"
+dependencies = [
+ "forgeapi-context",
+ "forgeapi-core",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "forgeapi-router"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,22 @@
+# forgeapi-middleware
+
+The middleware engine of the [ForgeApi](https://github.com/brothergiez/forge-api)
+framework.
+
+Middleware wraps request handling in a deterministic "onion": each middleware runs
+code before the request reaches the next layer, can short-circuit with its own
+response, and can inspect or modify the response on the way back out.
+
+```rust,ignore
+use forgeapi_middleware::{Next, from_fn};
+
+let timing = from_fn(|ctx, next: Next| async move {
+    let started = std::time::Instant::now();
+    let mut response = next.run(ctx).await;
+    let elapsed = started.elapsed().as_millis().to_string();
+    response.headers_mut().insert("x-response-time-ms", elapsed.parse().unwrap());
+    response
+});
+```
+
+Most applications should depend on the [`forgeapi`](../forgeapi) facade instead.

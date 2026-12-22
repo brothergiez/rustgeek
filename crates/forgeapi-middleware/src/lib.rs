@@ -1,0 +1,29 @@
+//! Middleware engine for ForgeApi.
+//!
+//! A [`Middleware`] receives the [`RequestContext`] and a [`Next`] handle to the rest
+//! of the pipeline. It can:
+//!
+//! - run code before the request continues (authentication, request ids, ...),
+//! - short-circuit by returning a response without calling [`Next::run`],
+//! - inspect or modify the response after the inner layers ran (logging, headers),
+//! - intercept errors through the [`ErrorInfo`](forgeapi_core::ErrorInfo) response
+//!   extension.
+//!
+//! Middleware executes in a deterministic order: the first registered middleware is
+//! the outermost layer, so it runs first on the way in and last on the way out.
+//!
+//! ```
+//! use forgeapi_core::{IntoResponse, StatusCode};
+//! use forgeapi_middleware::{Next, from_fn};
+//!
+//! let maintenance = from_fn(|ctx, next: Next| async move {
+//!     if ctx.header("x-maintenance").is_some() {
+//!         return StatusCode::SERVICE_UNAVAILABLE.into_response();
+//!     }
+//!     next.run(ctx).await
+//! });
+//! ```
+
+mod pipeline;
+
+pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
