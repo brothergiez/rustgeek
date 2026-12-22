@@ -12,6 +12,12 @@
 //! Middleware executes in a deterministic order: the first registered middleware is
 //! the outermost layer, so it runs first on the way in and last on the way out.
 //!
+//! Built-in middleware:
+//!
+//! - [`RequestIdMiddleware`]: assigns and propagates request ids.
+//! - [`Logger`]: structured request logging with `tracing`.
+//! - [`SecurityHeaders`]: secure default response headers.
+//!
 //! ```
 //! use forgeapi_core::{IntoResponse, StatusCode};
 //! use forgeapi_middleware::{Next, from_fn};
@@ -27,7 +33,9 @@
 mod logger;
 mod pipeline;
 mod request_id;
+mod security;
 
 pub use logger::Logger;
 pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
 pub use request_id::{REQUEST_ID_HEADER, RequestIdMiddleware, generate_request_id};
+pub use security::SecurityHeaders;
