@@ -84,7 +84,7 @@ pub mod prelude {
     pub use forgeapi_controller::{Extension, FromContext, Json, Path, Query, State};
     pub use forgeapi_core::{
         Body, Bytes, ForgeError, ForgeResult, HeaderMap, Html, IntoResponse, Method, Request,
-        Response, StatusCode,
+        Response, StatusCode, Uri,
     };
     pub use forgeapi_serializer::json;
     pub use serde::{Deserialize, Serialize};

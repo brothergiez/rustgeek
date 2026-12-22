@@ -216,7 +216,7 @@ async fn duplicate_routes_panic_at_registration() {
 #[tokio::test]
 async fn fallback_handles_unmatched_requests() {
     let mut app = ForgeApp::new();
-    app.fallback(|uri: forgeapi::Uri| async move {
+    app.fallback(|uri: Uri| async move {
         (StatusCode::NOT_FOUND, format!("nothing at {}", uri.path()))
     });
     let service = app.into_service();
