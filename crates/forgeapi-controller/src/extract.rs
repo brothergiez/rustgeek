@@ -3,7 +3,7 @@ use std::future::Future;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
-use forgeapi_context::RequestContext;
+use forgeapi_context::{RequestContext, RequestId};
 use forgeapi_core::{
     Body, Bytes, ForgeError, ForgeResult, HeaderMap, Method, PathParams, Uri, Version,
 };
@@ -146,6 +146,20 @@ impl<T: Clone + Send + Sync + 'static> FromContext for Extension<T> {
     }
 }
 
+/// Extracts the id assigned by the request id middleware.
+///
+/// Fails with `500 Internal Server Error` when no id was assigned; use
+/// `Option<RequestId>` when the middleware is optional.
+impl FromContext for RequestId {
+    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+        ctx.request_id().cloned().ok_or_else(|| {
+            ForgeError::internal(
+                "no request id assigned; register `RequestIdMiddleware` before this handler",
+            )
+        })
+    }
+}
+
 /// Decodes a JSON body.
 ///
 /// Requires a JSON `Content-Type` (`415` otherwise), respects the body limit
@@ -268,6 +282,16 @@ mod tests {
             .await
             .unwrap();
         assert!(value.is_none());
+    }
+
+    #[tokio::test]
+    async fn extracts_request_ids() {
+        let mut ctx = json_request("application/json", "");
+        assert!(RequestId::from_context(&mut ctx).await.is_err());
+
+        ctx.extensions_mut().insert(RequestId::new("abc"));
+        let id = RequestId::from_context(&mut ctx).await.unwrap();
+        assert_eq!(id.as_str(), "abc");
     }
 
     #[tokio::test]

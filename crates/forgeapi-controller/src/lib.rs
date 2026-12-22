@@ -26,6 +26,7 @@ mod handler;
 mod path;
 
 pub use extract::{Extension, FromContext, Path, Query, State};
+pub use forgeapi_context::RequestId;
 pub use forgeapi_serializer::Json;
 pub use handler::{BoxedHandler, Handler};
 pub use path::PathDeserializer;
