@@ -1,0 +1,286 @@
+use std::future::Future;
+use std::sync::Arc;
+use std::time::Duration;
+
+use forgeapi_context::DEFAULT_BODY_LIMIT;
+use forgeapi_controller::{BoxedHandler, Handler};
+use forgeapi_core::lifecycle::shutdown_signal;
+use forgeapi_core::{AppState, ForgeResult, Method};
+use forgeapi_http::{Server, ServerConfig};
+use forgeapi_router::{RouteError, RouteId, RouteInfo, Router};
+use tokio::net::{TcpListener, ToSocketAddrs};
+
+use crate::kernel::{ForgeService, Kernel};
+
+/// Default time a handler may take to produce a response: 30 seconds.
+pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// The ForgeApi application.
+///
+/// `ForgeApp` collects routes, shared state and configuration. Once configured,
+/// call [`ForgeApp::listen`] to serve it over HTTP, or [`ForgeApp::into_service`]
+/// to drive it directly (for example in tests).
+///
+/// Route registration methods panic when a route is malformed or conflicts with an
+/// existing route, so configuration mistakes surface immediately at startup. Use
+/// [`ForgeApp::try_route`] to handle these errors instead.
+pub struct ForgeApp {
+    router: Router<BoxedHandler>,
+    state: AppState,
+    fallback: Option<BoxedHandler>,
+    body_limit: usize,
+    request_timeout: Option<Duration>,
+    server: ServerConfig,
+}
+
+impl Default for ForgeApp {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+macro_rules! method_routes {
+    ($($(#[$doc:meta])* $name:ident => $method:ident;)*) => {
+        $(
+            $(#[$doc])*
+            ///
+            /// # Panics
+            ///
+            /// Panics when the path is malformed or the route is already registered.
+            pub fn $name<H, Args>(&mut self, path: &str, handler: H) -> RouteBuilder<'_>
+            where
+                H: Handler<Args>,
+                Args: 'static,
+            {
+                self.route(Method::$method, path, handler)
+            }
+        )*
+    };
+}
+
+impl ForgeApp {
+    /// Creates an application with default settings.
+    pub fn new() -> Self {
+        Self {
+            router: Router::new(),
+            state: AppState::new(),
+            fallback: None,
+            body_limit: DEFAULT_BODY_LIMIT,
+            request_timeout: Some(DEFAULT_REQUEST_TIMEOUT),
+            server: ServerConfig::default(),
+        }
+    }
+
+    method_routes! {
+        /// Registers a `GET` route. `HEAD` requests are served by the same handler.
+        get => GET;
+        /// Registers a `POST` route.
+        post => POST;
+        /// Registers a `PUT` route.
+        put => PUT;
+        /// Registers a `PATCH` route.
+        patch => PATCH;
+        /// Registers a `DELETE` route.
+        delete => DELETE;
+        /// Registers an `OPTIONS` route, overriding the automatic `OPTIONS` response.
+        options => OPTIONS;
+        /// Registers a `HEAD` route, overriding the automatic fallback to `GET`.
+        head => HEAD;
+    }
+
+    /// Registers a route for an arbitrary method.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the path is malformed or the route is already registered.
+    pub fn route<H, Args>(&mut self, method: Method, path: &str, handler: H) -> RouteBuilder<'_>
+    where
+        H: Handler<Args>,
+        Args: 'static,
+    {
+        match self.try_route(method, path, handler) {
+            Ok(builder) => builder,
+            Err(err) => panic!("ForgeApi: {err}"),
+        }
+    }
+
+    /// Registers a route, returning an error instead of panicking.
+    pub fn try_route<H, Args>(
+        &mut self,
+        method: Method,
+        path: &str,
+        handler: H,
+    ) -> Result<RouteBuilder<'_>, RouteError>
+    where
+        H: Handler<Args>,
+        Args: 'static,
+    {
+        let id = self
+            .router
+            .insert(method, path, BoxedHandler::new(handler))?;
+        Ok(RouteBuilder {
+            router: &mut self.router,
+            id,
+        })
+    }
+
+    /// Registers the same handler for `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and
+    /// `OPTIONS`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the path is malformed or any of the routes is already registered.
+    pub fn any<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
+    where
+        H: Handler<Args>,
+        Args: 'static,
+    {
+        for method in [
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ] {
+            self.route(method, path, handler.clone());
+        }
+        self
+    }
+
+    /// Sets the handler used when no route matches. Defaults to a JSON
+    /// `404 Not Found` response.
+    pub fn fallback<H, Args>(&mut self, handler: H) -> &mut Self
+    where
+        H: Handler<Args>,
+        Args: 'static,
+    {
+        self.fallback = Some(BoxedHandler::new(handler));
+        self
+    }
+
+    /// Registers shared application state, available through the
+    /// [`State`](forgeapi_controller::State) extractor.
+    pub fn state<T: Send + Sync + 'static>(&mut self, value: T) -> &mut Self {
+        self.state.insert(value);
+        self
+    }
+
+    /// Registers already shared application state.
+    pub fn state_arc<T: Send + Sync + 'static>(&mut self, value: Arc<T>) -> &mut Self {
+        self.state.insert_arc(value);
+        self
+    }
+
+    /// Sets the maximum size of a buffered request body. Defaults to 2 MiB.
+    pub fn body_limit(&mut self, bytes: usize) -> &mut Self {
+        self.body_limit = bytes;
+        self
+    }
+
+    /// Sets the maximum time a handler may take, or `None` to disable the timeout.
+    /// Defaults to 30 seconds. Timed-out requests receive `408 Request Timeout`.
+    pub fn request_timeout(&mut self, timeout: Option<Duration>) -> &mut Self {
+        self.request_timeout = timeout;
+        self
+    }
+
+    /// Replaces the HTTP transport configuration.
+    pub fn server_config(&mut self, config: ServerConfig) -> &mut Self {
+        self.server = config;
+        self
+    }
+
+    /// Iterates over the registered routes in registration order.
+    pub fn routes(&self) -> impl ExactSizeIterator<Item = &RouteInfo> {
+        self.router.routes()
+    }
+
+    /// Builds the URL of a named route.
+    pub fn url_for(&self, name: &str, params: &[(&str, &str)]) -> Result<String, RouteError> {
+        self.router.url_for(name, params)
+    }
+
+    /// Finalizes the application into a [`ForgeService`].
+    pub fn into_service(self) -> ForgeService {
+        ForgeService::new(Kernel {
+            router: self.router,
+            state: Arc::new(self.state),
+            fallback: self.fallback,
+            body_limit: self.body_limit,
+            request_timeout: self.request_timeout,
+        })
+    }
+
+    /// Binds to `addr` and serves the application until `Ctrl+C` or `SIGTERM`.
+    pub async fn listen(self, addr: impl ToSocketAddrs) -> ForgeResult<()> {
+        self.listen_with_shutdown(addr, shutdown_signal()).await
+    }
+
+    /// Binds to `addr` and serves the application until `signal` resolves.
+    pub async fn listen_with_shutdown<F>(
+        self,
+        addr: impl ToSocketAddrs,
+        signal: F,
+    ) -> ForgeResult<()>
+    where
+        F: Future<Output = ()> + Send,
+    {
+        let listener = TcpListener::bind(addr).await?;
+        self.serve(listener, signal).await
+    }
+
+    /// Serves the application on an existing listener until `signal` resolves.
+    pub async fn serve<F>(self, listener: TcpListener, signal: F) -> ForgeResult<()>
+    where
+        F: Future<Output = ()> + Send,
+    {
+        let config = self.server.clone();
+        let service = self.into_service();
+        tracing::info!(
+            routes = service.route_count(),
+            "starting ForgeApi application"
+        );
+        Server::from_listener(listener, config)
+            .serve_with_shutdown(service, signal)
+            .await?;
+        Ok(())
+    }
+}
+
+impl std::fmt::Debug for ForgeApp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ForgeApp")
+            .field("routes", &self.router.len())
+            .field("state", &self.state)
+            .field("body_limit", &self.body_limit)
+            .field("request_timeout", &self.request_timeout)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Returned by route registration methods to configure the new route.
+#[derive(Debug)]
+pub struct RouteBuilder<'a> {
+    router: &'a mut Router<BoxedHandler>,
+    id: RouteId,
+}
+
+impl RouteBuilder<'_> {
+    /// Names the route so its URL can be generated with [`ForgeApp::url_for`].
+    ///
+    /// # Panics
+    ///
+    /// Panics when another route already uses `name`.
+    pub fn name(self, name: impl Into<String>) -> Self {
+        if let Err(err) = self.router.set_name(self.id, name) {
+            panic!("ForgeApi: {err}");
+        }
+        self
+    }
+
+    /// The identifier of the route in the router.
+    pub fn id(&self) -> RouteId {
+        self.id
+    }
+}

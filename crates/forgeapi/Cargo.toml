@@ -1,0 +1,32 @@
+[package]
+name = "forgeapi"
+description = "A native, modular, async-first REST API framework for Rust"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+forgeapi-context.workspace = true
+forgeapi-controller.workspace = true
+forgeapi-core.workspace = true
+forgeapi-error.workspace = true
+forgeapi-http.workspace = true
+forgeapi-router.workspace = true
+forgeapi-serializer.workspace = true
+
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["net", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
+
+[lints]
+workspace = true

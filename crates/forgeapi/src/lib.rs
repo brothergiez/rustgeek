@@ -1,0 +1,91 @@
+//! # ForgeApi
+//!
+//! A native, modular, async-first REST API framework for Rust.
+//!
+//! ```no_run
+//! use forgeapi::prelude::*;
+//!
+//! #[derive(Serialize)]
+//! struct HelloResponse {
+//!     message: String,
+//! }
+//!
+//! async fn health() -> &'static str {
+//!     "ForgeApi is running"
+//! }
+//!
+//! async fn hello(Path(name): Path<String>) -> ForgeResult<Json<HelloResponse>> {
+//!     Ok(Json(HelloResponse {
+//!         message: format!("Hello, {}!", name),
+//!     }))
+//! }
+//!
+//! #[tokio::main]
+//! async fn main() -> ForgeResult<()> {
+//!     let mut app = ForgeApp::new();
+//!
+//!     app.get("/health", health);
+//!     app.get("/hello/:name", hello);
+//!
+//!     app.listen("127.0.0.1:3000").await?;
+//!
+//!     Ok(())
+//! }
+//! ```
+//!
+//! # Architecture
+//!
+//! The facade assembles independent crates, each re-exported as a module:
+//!
+//! | Module | Crate | Responsibility |
+//! |---|---|---|
+//! | [`error`] | `forgeapi-error` | `ForgeError`, `ForgeResult` |
+//! | root items | `forgeapi-core` | bodies, responses, state, lifecycle |
+//! | [`router`] | `forgeapi-router` | routing engine |
+//! | [`context`] | `forgeapi-context` | request context |
+//! | [`controller`] | `forgeapi-controller` | handlers and extractors |
+//! | [`serializer`] | `forgeapi-serializer` | JSON |
+//! | [`server`] | `forgeapi-http` | HTTP transport |
+//!
+//! [`ForgeApp`] is the application kernel: it owns the route table, the shared
+//! state and the configuration, and turns into a [`ForgeService`] that the
+//! transport drives.
+
+mod app;
+mod kernel;
+
+pub use app::{ForgeApp, RouteBuilder};
+pub use kernel::ForgeService;
+
+pub use forgeapi_context as context;
+pub use forgeapi_controller as controller;
+pub use forgeapi_error as error;
+pub use forgeapi_http as server;
+pub use forgeapi_router as router;
+pub use forgeapi_serializer as serializer;
+
+pub use forgeapi_core::{
+    AppState, Body, BoxError, BoxFuture, Bytes, Extensions, ForgeError, ForgeResult, HeaderMap,
+    HeaderName, HeaderValue, Html, IntoResponse, Method, PathParams, RemoteAddr, Request, Response,
+    Service, StatusCode, Uri, Version, header, http, lifecycle,
+};
+
+pub use serde;
+pub use serde_json;
+
+/// The most commonly used ForgeApi items.
+///
+/// ```
+/// use forgeapi::prelude::*;
+/// ```
+pub mod prelude {
+    pub use crate::{ForgeApp, ForgeService};
+    pub use forgeapi_context::RequestContext;
+    pub use forgeapi_controller::{Extension, FromContext, Json, Path, Query, State};
+    pub use forgeapi_core::{
+        Body, Bytes, ForgeError, ForgeResult, HeaderMap, Html, IntoResponse, Method, Request,
+        Response, StatusCode,
+    };
+    pub use forgeapi_serializer::json;
+    pub use serde::{Deserialize, Serialize};
+}
