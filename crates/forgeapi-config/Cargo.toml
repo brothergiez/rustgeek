@@ -11,10 +11,17 @@ repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
+[features]
+default = ["yaml"]
+## Support for YAML configuration files.
+yaml = ["dep:serde_norway"]
+
 [dependencies]
 forgeapi-error.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+serde_norway = { workspace = true, optional = true }
+toml.workspace = true
 
 [dev-dependencies]
 serde = { workspace = true, features = ["derive"] }

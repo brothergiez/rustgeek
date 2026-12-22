@@ -14,6 +14,7 @@
 mod builder;
 mod de;
 mod error;
+mod format;
 mod secret;
 mod value;
 
@@ -24,6 +25,7 @@ use serde_json::Value;
 
 pub use builder::ConfigBuilder;
 pub use error::ConfigError;
+pub use format::Format;
 pub use secret::Secret;
 
 /// The profile used when none is configured.
