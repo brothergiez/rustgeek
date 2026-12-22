@@ -71,6 +71,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-config"
+version = "0.1.0"
+dependencies = [
+ "forgeapi-error",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "forgeapi-context"
 version = "0.1.0"
 dependencies = [
