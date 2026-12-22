@@ -4,6 +4,25 @@
 //! `server.port`. Values are read with [`Config::get`] or deserialized wholesale
 //! into settings structs with [`Config::extract`].
 //!
+//! Configurations are assembled by a [`ConfigBuilder`] from defaults, TOML, YAML
+//! and JSON files, `.env` files, environment variables and overrides, with
+//! per-profile files and `${VAR}` secret injection. [`Config::load`] uses the
+//! conventional sources:
+//!
+//! ```toml
+//! # forge.toml
+//! [server]
+//! host = "0.0.0.0"
+//! port = 3000
+//!
+//! [database]
+//! url = "${DATABASE_URL}"
+//! ```
+//!
+//! Any key can then be overridden from the environment, such as
+//! `FORGE_SERVER__PORT=8080`, and `FORGE_PROFILE=production` additionally loads
+//! `forge.production.toml`.
+//!
 //! Extraction is lenient about scalar types, because environment variables and
 //! `${VAR}` interpolation always produce strings: `"3000"` deserializes into a
 //! `u16`, `"true"` into a `bool`, and `"a,b"` into a `Vec<String>`.
@@ -13,6 +32,7 @@
 
 mod builder;
 mod de;
+mod env;
 mod error;
 mod format;
 mod secret;
@@ -23,7 +43,7 @@ use std::fmt;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-pub use builder::ConfigBuilder;
+pub use builder::{ConfigBuilder, DEFAULT_ENV_PREFIX};
 pub use error::ConfigError;
 pub use format::Format;
 pub use secret::Secret;
@@ -53,6 +73,12 @@ impl Config {
     /// Starts building a configuration from layered sources.
     pub fn builder() -> ConfigBuilder {
         ConfigBuilder::new()
+    }
+
+    /// Loads configuration from the conventional sources described in
+    /// [`ConfigBuilder::standard_sources`].
+    pub fn load() -> Result<Self, ConfigError> {
+        ConfigBuilder::new().standard_sources().build()
     }
 
     pub(crate) fn from_parts(profile: String, root: Value) -> Self {

@@ -1,11 +1,18 @@
+use std::collections::HashMap;
 use std::io;
 use std::path::PathBuf;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+use crate::env::{env_layer, interpolate, parse_dotenv};
 use crate::value::{insert, merge, segments};
 use crate::{Config, ConfigError, DEFAULT_PROFILE, Format};
+
+/// The environment variable prefix used by [`ConfigBuilder::standard_sources`].
+pub const DEFAULT_ENV_PREFIX: &str = "FORGE";
+
+const CONFIG_EXTENSIONS: [&str; 4] = ["toml", "yaml", "yml", "json"];
 
 type Validator = Box<dyn Fn(&Config) -> Result<(), ConfigError> + Send + Sync>;
 
@@ -20,11 +27,27 @@ enum Layer {
 /// Sources are merged with the following precedence, lowest first:
 ///
 /// 1. defaults, files and inline sources, in the order they were added,
-/// 2. overrides set with [`ConfigBuilder::set`].
+/// 2. environment variables, when enabled with [`ConfigBuilder::env_prefix`],
+/// 3. overrides set with [`ConfigBuilder::set`].
 ///
 /// Tables merge key by key; any other value, including arrays, replaces the value
 /// from lower layers. File paths may contain a `{profile}` placeholder, which is
 /// replaced with the active profile.
+///
+/// # Profiles
+///
+/// The active profile is the one set with [`ConfigBuilder::profile`], otherwise
+/// the `{PREFIX}_PROFILE` environment variable (`FORGE_PROFILE` by default),
+/// otherwise `development`.
+///
+/// # Secret injection
+///
+/// String values in files and inline sources may reference environment
+/// variables as `${NAME}` or `${NAME:-default}`, so secrets such as database
+/// passwords stay out of configuration files. `$${` produces a literal `${`.
+/// Variables from `.env` files loaded with [`ConfigBuilder::env_file`] are
+/// visible too; the process environment takes precedence over them. `.env`
+/// files never modify the process environment.
 ///
 /// ```
 /// use forgeapi_config::Config;
@@ -43,6 +66,9 @@ enum Layer {
 pub struct ConfigBuilder {
     profile: Option<String>,
     layers: Vec<Layer>,
+    env_prefix: Option<String>,
+    env_files: Vec<String>,
+    env_vars: Option<HashMap<String, String>>,
     overrides: Vec<(String, Result<Value, ConfigError>)>,
     required: Vec<String>,
     validators: Vec<Validator>,
@@ -54,9 +80,60 @@ impl ConfigBuilder {
         Self::default()
     }
 
-    /// Selects the active profile. Defaults to `development`.
+    /// Adds the conventional ForgeApi sources:
+    ///
+    /// 1. the optional `.env` file,
+    /// 2. the optional `forge.toml`, `forge.yaml`, `forge.yml` and `forge.json` files,
+    /// 3. the optional `forge.{profile}.*` files with the same extensions,
+    /// 4. environment variables prefixed with `FORGE_`.
+    pub fn standard_sources(mut self) -> Self {
+        for extension in CONFIG_EXTENSIONS {
+            self = self.optional_file(format!("forge.{extension}"));
+        }
+        for extension in CONFIG_EXTENSIONS {
+            self = self.optional_file(format!("forge.{{profile}}.{extension}"));
+        }
+        self.env_file(".env").env_prefix(DEFAULT_ENV_PREFIX)
+    }
+
+    /// Selects the active profile, overriding the profile environment variable.
     pub fn profile(mut self, profile: impl Into<String>) -> Self {
         self.profile = Some(profile.into());
+        self
+    }
+
+    /// Reads environment variables named `{prefix}_{KEY}` as configuration.
+    ///
+    /// Double underscores separate nesting levels and names are lowercased, so
+    /// with the prefix `FORGE`, `FORGE_DATABASE__MAX_CONNECTIONS` sets
+    /// `database.max_connections`. The prefix also selects the profile variable,
+    /// `{prefix}_PROFILE`.
+    pub fn env_prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.env_prefix = Some(prefix.into());
+        self
+    }
+
+    /// Loads variables from a `.env` file, if it exists, for environment
+    /// configuration and `${VAR}` interpolation. The process environment takes
+    /// precedence, and the process environment is never modified.
+    pub fn env_file(mut self, path: impl Into<String>) -> Self {
+        self.env_files.push(path.into());
+        self
+    }
+
+    /// Replaces the process environment with the given variables, which is useful
+    /// for tests and embedding.
+    pub fn env_vars<I, K, V>(mut self, vars: I) -> Self
+    where
+        I: IntoIterator<Item = (K, V)>,
+        K: Into<String>,
+        V: Into<String>,
+    {
+        let vars = vars
+            .into_iter()
+            .map(|(k, v)| (k.into(), v.into()))
+            .collect();
+        self.env_vars = Some(vars);
         self
     }
 
@@ -152,9 +229,14 @@ impl ConfigBuilder {
 
     /// Assembles and validates the configuration.
     pub fn build(self) -> Result<Config, ConfigError> {
+        let vars = environment(&self.env_files, self.env_vars)?;
+        let prefix = self.env_prefix.as_deref().unwrap_or(DEFAULT_ENV_PREFIX);
+        let profile_var = format!("{prefix}_PROFILE");
         let profile = self
             .profile
-            .filter(|profile| !profile.trim().is_empty())
+            .or_else(|| vars.get(&profile_var).cloned())
+            .map(|profile| profile.trim().to_owned())
+            .filter(|profile| !profile.is_empty())
             .unwrap_or_else(|| DEFAULT_PROFILE.to_owned());
 
         let mut root = Value::Object(Map::new());
@@ -163,13 +245,23 @@ impl ConfigBuilder {
                 Layer::Value(value) => value?,
                 Layer::File { path, required } => {
                     match load_file(&path.replace("{profile}", &profile), required)? {
-                        Some(value) => value,
+                        Some(mut value) => {
+                            interpolate(&mut value, "", &vars)?;
+                            value
+                        }
                         None => continue,
                     }
                 }
-                Layer::Source { format, content } => format.parse(&content, "<inline>")?,
+                Layer::Source { format, content } => {
+                    let mut value = format.parse(&content, "<inline>")?;
+                    interpolate(&mut value, "", &vars)?;
+                    value
+                }
             };
             merge(&mut root, value);
+        }
+        if self.env_prefix.is_some() {
+            merge(&mut root, env_layer(&vars, prefix, &profile_var));
         }
         for (key, value) in self.overrides {
             insert(&mut root, segments(&key), value?);
@@ -184,6 +276,35 @@ impl ConfigBuilder {
         }
         Ok(config)
     }
+}
+
+/// Collects `.env` variables overlaid with the process environment, or the
+/// explicit replacement variables.
+fn environment(
+    env_files: &[String],
+    explicit: Option<HashMap<String, String>>,
+) -> Result<HashMap<String, String>, ConfigError> {
+    let mut vars = HashMap::new();
+    for path in env_files {
+        let content = match std::fs::read_to_string(path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(source) => {
+                return Err(ConfigError::Io {
+                    path: path.into(),
+                    source,
+                });
+            }
+        };
+        vars.extend(parse_dotenv(&content, path)?);
+    }
+    match explicit {
+        Some(explicit) => vars.extend(explicit),
+        None => vars.extend(std::env::vars_os().filter_map(|(name, value)| {
+            Some((name.into_string().ok()?, value.into_string().ok()?))
+        })),
+    }
+    Ok(vars)
 }
 
 fn load_file(path: &str, required: bool) -> Result<Option<Value>, ConfigError> {
@@ -351,6 +472,94 @@ mod tests {
             .unwrap();
         assert_eq!(config.get::<u16>("server.port").unwrap(), 2);
         assert_eq!(config.get::<String>("server.host").unwrap(), "b");
+    }
+
+    #[test]
+    fn layers_environment_over_files_and_under_overrides() {
+        let config = ConfigBuilder::new()
+            .source(
+                Format::Toml,
+                "[server]\nport = 3000\nhost = \"a\"\nworkers = 1",
+            )
+            .env_prefix("APP")
+            .env_vars([
+                ("APP_SERVER__PORT", "8080"),
+                ("APP_SERVER__HOST", "b"),
+                ("FORGE_SERVER__PORT", "1"),
+            ])
+            .set("server.host", "c")
+            .build()
+            .unwrap();
+        assert_eq!(config.get::<u16>("server.port").unwrap(), 8080);
+        assert_eq!(config.get::<String>("server.host").unwrap(), "c");
+        assert_eq!(config.get::<u8>("server.workers").unwrap(), 1);
+    }
+
+    #[test]
+    fn ignores_environment_without_prefix() {
+        let config = ConfigBuilder::new()
+            .env_vars([("FORGE_SERVER__PORT", "1")])
+            .build()
+            .unwrap();
+        assert!(!config.contains("server.port"));
+    }
+
+    #[test]
+    fn resolves_profiles_from_the_environment() {
+        let vars = [("FORGE_PROFILE", "staging")];
+        let config = ConfigBuilder::new().env_vars(vars).build().unwrap();
+        assert_eq!(config.profile(), "staging");
+
+        let config = ConfigBuilder::new()
+            .env_vars(vars)
+            .profile("test")
+            .build()
+            .unwrap();
+        assert_eq!(config.profile(), "test");
+
+        let config = ConfigBuilder::new()
+            .env_prefix("APP")
+            .env_vars([("APP_PROFILE", "production")])
+            .build()
+            .unwrap();
+        assert_eq!(config.profile(), "production");
+        assert!(!config.contains("profile"));
+    }
+
+    #[test]
+    fn injects_secrets_from_env_files_and_variables() {
+        let dir = TempDir::new("dotenv");
+        let env_file = dir.write(
+            ".env",
+            "DATABASE_PASSWORD=from-file\nDATABASE_HOST=file-host\nFORGE_PROFILE=production\n",
+        );
+        let config = ConfigBuilder::new()
+            .env_file(&env_file)
+            .env_file(dir.path("missing.env"))
+            .env_vars([("DATABASE_HOST", "process-host")])
+            .source(
+                Format::Toml,
+                "[database]\nurl = \"postgres://app:${DATABASE_PASSWORD}@${DATABASE_HOST}/${DB:-app}\"",
+            )
+            .build()
+            .unwrap();
+        assert_eq!(
+            config.get::<String>("database.url").unwrap(),
+            "postgres://app:from-file@process-host/app"
+        );
+        assert_eq!(config.profile(), "production");
+    }
+
+    #[test]
+    fn fails_on_unresolved_references() {
+        let error = ConfigBuilder::new()
+            .env_vars(Vec::<(String, String)>::new())
+            .source(Format::Toml, "[database]\nurl = \"${DATABASE_URL}\"")
+            .build()
+            .unwrap_err();
+        assert!(
+            matches!(error, ConfigError::Interpolation { ref key, .. } if key == "database.url")
+        );
     }
 
     #[test]
