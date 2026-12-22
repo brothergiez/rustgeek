@@ -1,0 +1,23 @@
+# Configuration for the tasks-api example.
+#
+# Every key can be overridden with an environment variable, for example
+# FORGE_SERVER__PORT=8080 or FORGE_DATABASE__MAX_CONNECTIONS=20.
+
+[server]
+host = "127.0.0.1"
+port = 3000
+request_timeout = 30
+body_limit = 65536
+
+[logging]
+level = "info,tasks_api=debug"
+format = "pretty"
+
+[database]
+# Matches docker-compose.yml. Set DATABASE_URL in production.
+url = "${DATABASE_URL:-postgres://forge:forge@localhost:5432/forge}"
+max_connections = 10
+min_connections = 1
+acquire_timeout = 5
+# Queries slower than this many milliseconds are logged as warnings.
+slow_query_threshold = 250

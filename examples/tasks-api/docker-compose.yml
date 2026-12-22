@@ -1,0 +1,18 @@
+# PostgreSQL for the tasks-api example:
+#
+#   docker compose -f examples/tasks-api/docker-compose.yml up -d
+#   cargo run -p tasks-api
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: forge
+      POSTGRES_PASSWORD: forge
+      POSTGRES_DB: forge
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "forge"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
