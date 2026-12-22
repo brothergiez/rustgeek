@@ -25,16 +25,22 @@
 mod builder;
 mod de;
 mod dialect;
+pub mod driver;
 mod error;
 mod expr;
+mod pool;
 mod row;
 mod statement;
+#[cfg(test)]
+mod testing;
 mod value;
 
 pub use builder::{Delete, Insert, Order, Select, Update};
 pub use dialect::Dialect;
+pub use driver::ExecResult;
 pub use error::{ConstraintKind, DbError};
 pub use expr::{Column, Expr, col};
+pub use pool::{Pool, PoolOptions, PooledConnection};
 pub use row::{FromRow, Row};
 pub use statement::{Statement, ToStatement};
 pub use value::{Json, Value};
