@@ -7,6 +7,54 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+The *Database* milestone.
+
+### Added
+
+- `forgeapi-database`: the driver-agnostic SQL layer.
+  - `Database` with `query`/`sql` builders (`bind`, `fetch_one`, `fetch_all`,
+    `fetch_optional`, `execute`), batches, pings and slow query logging.
+  - `Pool` and `PoolOptions`: bounded connection pooling with acquire timeouts,
+    health checks before reuse, idle timeouts, maximum lifetimes and warm-up.
+  - Transactions through `Database::transaction` (commit on `Ok`, rollback on
+    `Err`) or `Database::begin`; dropped transactions roll back.
+  - A query builder (`Select`, `Insert`, `Update`, `Delete`, `col`, `Expr`) with
+    joins, grouping, ordering, pagination, `RETURNING`, quoted identifiers and
+    dialect-specific placeholders. Unfiltered updates and deletes are refused.
+  - `Row` and `FromRow`: rows decode into any `serde::Deserialize` type by column
+    name, into tuples by position, or into scalars.
+  - Migrations: versioned SQL files or embedded migrations, checksums that detect
+    edited or missing migrations, database locks, per-migration transactions,
+    rollback, status and timestamped templates.
+  - `DbError`, mapped to `404 NOT_FOUND`, `409 CONFLICT` (unique and foreign key
+    violations), `503 DATABASE_UNAVAILABLE` and sanitized `500 DATABASE_ERROR`.
+  - The `Driver` and `Connection` traits for database drivers.
+- `forgeapi-postgres`: a PostgreSQL driver on `tokio-postgres`, with
+  per-connection statement caching, re-preparation after schema changes, text
+  binding for typed parameters (uuid, numeric, dates, enums) and decoding of
+  numeric, uuid, date/time, interval, inet, JSON and array columns.
+- `forgeapi-mysql`: a MySQL driver on `mysql_async`, with decoding of `DECIMAL`,
+  date/time, `JSON`, `BIT` and binary columns and `last_insert_id`.
+- `forgeapi-mongodb`: a MongoDB adapter with typed collections, a `find` builder,
+  transactions and error mapping (duplicate keys become `409`).
+- `forgeapi` features `database`, `postgres`, `mysql` and `mongodb` (off by
+  default), the `forgeapi::database` module, `DatabaseSettings` for the
+  `[database]` configuration section and `database::connect`, which picks the
+  driver from the URL scheme.
+- `tasks-api` example: a PostgreSQL-backed REST API with migrations, the query
+  builder, a transaction, constraint errors and a docker-compose file.
+- CI runs the database integration tests against PostgreSQL, MySQL and MongoDB,
+  and checks the `forgeapi` feature combinations.
+
+### Changed
+
+- `ForgeError` stores its details boxed, so its size no longer depends on
+  `serde_json` features.
+- `Cargo.lock` tracks the newest dependency releases. On Rust 1.85, regenerate it
+  with `cargo update` (and pin `mysql_async` to 0.36 with the `mysql` feature).
+
 ## [0.3.0] - 2026-12-22
 
 The *Application layer* milestone.
@@ -103,7 +151,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/brothergiez/forge-api/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/brothergiez/forge-api/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/brothergiez/forge-api/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/brothergiez/forge-api/releases/tag/v0.1.0
