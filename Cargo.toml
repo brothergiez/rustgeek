@@ -19,6 +19,7 @@ forgeapi-core = { path = "crates/forgeapi-core", version = "0.3.0" }
 forgeapi-config = { path = "crates/forgeapi-config", version = "0.3.0", default-features = false }
 forgeapi-context = { path = "crates/forgeapi-context", version = "0.3.0" }
 forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.3.0" }
+forgeapi-database = { path = "crates/forgeapi-database", version = "0.3.0" }
 forgeapi-di = { path = "crates/forgeapi-di", version = "0.3.0" }
 forgeapi-error = { path = "crates/forgeapi-error", version = "0.3.0" }
 forgeapi-http = { path = "crates/forgeapi-http", version = "0.3.0" }
@@ -43,6 +44,7 @@ serde_norway = "0.9"
 serde_urlencoded = "0.7"
 sync_wrapper = "1"
 tokio = "1"
+tokio-postgres = "0.7"
 toml = "1"
 tracing = "0.1"
 tracing-subscriber = "0.3"
