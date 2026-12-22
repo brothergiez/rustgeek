@@ -1,0 +1,31 @@
+[package]
+name = "forgeapi-core"
+description = "Core primitives of the ForgeApi framework: bodies, responses, state, services and lifecycle"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+forgeapi-error.workspace = true
+
+bytes.workspace = true
+futures-core.workspace = true
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+pin-project-lite.workspace = true
+sync_wrapper.workspace = true
+tokio = { workspace = true, features = ["signal", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+[lints]
+workspace = true
