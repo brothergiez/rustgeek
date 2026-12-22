@@ -43,10 +43,28 @@ struct CreateUser {
     email: String,
 }
 
+impl Validate for CreateUser {
+    fn validate(&self) -> Result<(), ValidationErrors> {
+        let mut v = Validator::new();
+        v.field("name", &self.name).required().min_length(3);
+        v.field("email", &self.email).required().email();
+        v.finish()
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct UpdateUser {
     name: Option<String>,
     email: Option<String>,
+}
+
+impl Validate for UpdateUser {
+    fn validate(&self) -> Result<(), ValidationErrors> {
+        let mut v = Validator::new();
+        v.field("name", &self.name).min_length(3);
+        v.field("email", &self.email).email();
+        v.finish()
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -92,21 +110,6 @@ impl UserStore {
     }
 }
 
-fn validate(name: &str, email: &str) -> ForgeResult<()> {
-    let mut errors = BTreeMap::new();
-    if name.trim().len() < 3 {
-        errors.insert("name", vec!["Must contain at least 3 characters"]);
-    }
-    if !email.contains('@') {
-        errors.insert("email", vec!["Invalid email format"]);
-    }
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(ForgeError::validation("Request validation failed").with_details(errors))
-    }
-}
-
 fn user_not_found(id: u64) -> ForgeError {
     ForgeError::not_found(format!("User {id} not found"))
 }
@@ -142,10 +145,8 @@ async fn get_user(State(store): State<UserStore>, Path(id): Path<u64>) -> ForgeR
 async fn create_user(
     State(store): State<UserStore>,
     request_id: RequestId,
-    Json(input): Json<CreateUser>,
+    Valid(Json(input)): Valid<Json<CreateUser>>,
 ) -> ForgeResult<(StatusCode, Json<User>)> {
-    validate(&input.name, &input.email)?;
-
     let id = store.next_id.fetch_add(1, Ordering::Relaxed) + 1;
     let user = User {
         id,
@@ -160,10 +161,8 @@ async fn create_user(
 async fn replace_user(
     State(store): State<UserStore>,
     Path(id): Path<u64>,
-    Json(input): Json<CreateUser>,
+    Valid(Json(input)): Valid<Json<CreateUser>>,
 ) -> ForgeResult<Json<User>> {
-    validate(&input.name, &input.email)?;
-
     let mut users = store.write();
     let user = users.get_mut(&id).ok_or_else(|| user_not_found(id))?;
     user.name = input.name;
@@ -174,17 +173,16 @@ async fn replace_user(
 async fn update_user(
     State(store): State<UserStore>,
     Path(id): Path<u64>,
-    Json(input): Json<UpdateUser>,
+    Valid(Json(input)): Valid<Json<UpdateUser>>,
 ) -> ForgeResult<Json<User>> {
     let mut users = store.write();
     let user = users.get_mut(&id).ok_or_else(|| user_not_found(id))?;
-
-    let name = input.name.unwrap_or_else(|| user.name.clone());
-    let email = input.email.unwrap_or_else(|| user.email.clone());
-    validate(&name, &email)?;
-
-    user.name = name;
-    user.email = email;
+    if let Some(name) = input.name {
+        user.name = name;
+    }
+    if let Some(email) = input.email {
+        user.email = email;
+    }
     Ok(Json(user.clone()))
 }
 
