@@ -178,6 +178,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-validation"
+version = "0.2.0"
+dependencies = [
+ "forgeapi-error",
+ "serde",
+]
+
+[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
