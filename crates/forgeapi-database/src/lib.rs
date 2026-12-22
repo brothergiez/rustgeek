@@ -29,11 +29,13 @@ mod dialect;
 pub mod driver;
 mod error;
 mod expr;
+pub mod migrate;
 mod pool;
 mod row;
 mod statement;
 #[cfg(test)]
 mod testing;
+pub mod time;
 mod value;
 
 pub use builder::{Delete, Insert, Order, Select, Update};
@@ -42,6 +44,7 @@ pub use dialect::Dialect;
 pub use driver::ExecResult;
 pub use error::{ConstraintKind, DbError};
 pub use expr::{Column, Expr, col};
+pub use migrate::{Migration, Migrator};
 pub use pool::{Pool, PoolOptions, PooledConnection};
 pub use row::{FromRow, Row};
 pub use statement::{Statement, ToStatement};

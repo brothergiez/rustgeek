@@ -17,6 +17,8 @@ pub(crate) struct MockState {
     pub(crate) fail_pings: AtomicBool,
     pub(crate) log: Mutex<Vec<String>>,
     pub(crate) results: Mutex<VecDeque<Result<Vec<Row>, DbError>>>,
+    /// Batches containing this text fail.
+    pub(crate) fail_batch: Mutex<Option<String>>,
 }
 
 impl MockState {
@@ -119,7 +121,13 @@ impl Connection for MockConnection {
     fn batch<'a>(&'a mut self, sql: &'a str) -> BoxFuture<'a, Result<(), DbError>> {
         Box::pin(async move {
             self.state.record(format!("{}: batch {sql}", self.id));
-            Ok(())
+            match self.state.fail_batch.lock().unwrap().as_deref() {
+                Some(needle) if sql.contains(needle) => Err(DbError::Query {
+                    code: Some("42601".to_owned()),
+                    message: "syntax error".to_owned(),
+                }),
+                _ => Ok(()),
+            }
         })
     }
 
