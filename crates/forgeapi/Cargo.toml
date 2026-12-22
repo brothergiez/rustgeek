@@ -11,8 +11,15 @@ repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
+[features]
+default = ["logging", "yaml"]
+## Logging setup with tracing-subscriber, in `forgeapi::logging`.
+logging = ["dep:tracing-subscriber"]
+## YAML configuration files.
+yaml = ["forgeapi-config/yaml"]
+
 [dependencies]
-forgeapi-config.workspace = true
+forgeapi-config = { workspace = true, default-features = false }
 forgeapi-context.workspace = true
 forgeapi-controller.workspace = true
 forgeapi-core.workspace = true
@@ -26,6 +33,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 tokio = { workspace = true, features = ["net", "time"] }
 tracing.workspace = true
+tracing-subscriber = { workspace = true, optional = true, features = ["env-filter", "json"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }

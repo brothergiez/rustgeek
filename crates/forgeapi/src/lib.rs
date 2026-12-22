@@ -56,6 +56,8 @@
 mod app;
 mod group;
 mod kernel;
+#[cfg(feature = "logging")]
+pub mod logging;
 pub mod settings;
 
 pub use app::{ForgeApp, RouteBuilder};
