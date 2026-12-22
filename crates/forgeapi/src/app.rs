@@ -4,9 +4,10 @@ use std::time::Duration;
 
 use forgeapi_config::{Config, ConfigError};
 use forgeapi_context::DEFAULT_BODY_LIMIT;
-use forgeapi_controller::{BoxedHandler, Handler};
+use forgeapi_controller::{BoxedHandler, Controller, ControllerRoutes, Handler};
 use forgeapi_core::lifecycle::shutdown_signal;
-use forgeapi_core::{AppState, ForgeResult, Method};
+use forgeapi_core::{AppState, ForgeError, ForgeResult, Method};
+use forgeapi_di::{ContainerBuilder, DiError, Lifetime};
 use forgeapi_http::{Server, ServerConfig};
 use forgeapi_middleware::{BoxMiddleware, Middleware};
 use forgeapi_router::{RouteError, RouteId, RouteInfo, Router};
@@ -33,6 +34,7 @@ pub struct ForgeApp {
     endpoints: Vec<RouteEndpoint>,
     middleware: Vec<BoxMiddleware>,
     state: AppState,
+    services: ContainerBuilder,
     fallback: Option<BoxedHandler>,
     body_limit: usize,
     request_timeout: Option<Duration>,
@@ -82,6 +84,7 @@ impl ForgeApp {
             endpoints: Vec::new(),
             middleware: Vec::new(),
             state: AppState::new(),
+            services: ContainerBuilder::new(),
             fallback: None,
             body_limit: DEFAULT_BODY_LIMIT,
             request_timeout: Some(DEFAULT_REQUEST_TIMEOUT),
@@ -95,8 +98,9 @@ impl ForgeApp {
     ///
     /// The `[server]` section, described by [`ServerSettings`], sets the address
     /// used by [`ForgeApp::run`], the request timeout, the body limit and the
-    /// transport settings. The configuration itself is registered as shared state,
-    /// so handlers can read it with `State<Config>`.
+    /// transport settings. The configuration itself is registered as shared state
+    /// and as a singleton service, so handlers can read it with `State<Config>` and
+    /// services can depend on `Arc<Config>`.
     ///
     /// ```no_run
     /// use forgeapi::prelude::*;
@@ -118,6 +122,7 @@ impl ForgeApp {
         app.server = settings.server_config();
         app.settings = settings;
         app.state.insert_arc(Arc::clone(&config));
+        app.services.instance_arc(Arc::clone(&config));
         app.config = Some(config);
         Ok(app)
     }
@@ -176,10 +181,19 @@ impl ForgeApp {
         H: Handler<Args>,
         Args: 'static,
     {
+        self.try_route_boxed(method, path, BoxedHandler::new(handler))
+    }
+
+    pub(crate) fn try_route_boxed(
+        &mut self,
+        method: Method,
+        path: &str,
+        handler: BoxedHandler,
+    ) -> Result<RouteBuilder<'_>, RouteError> {
         let index = self.endpoints.len();
         let id = self.router.insert(method, path, index)?;
         self.endpoints.push(RouteEndpoint {
-            handler: BoxedHandler::new(handler),
+            handler,
             middleware: Vec::new(),
         });
         Ok(RouteBuilder {
@@ -225,6 +239,65 @@ impl ForgeApp {
         configure(&mut group);
         group.finish();
         self
+    }
+
+    /// Registers a [`Controller`] and its routes under the controller prefix.
+    ///
+    /// The controller is registered as a request-scoped service, so a new instance
+    /// is injected into every request it handles. Controller middleware runs
+    /// inside global middleware and outside route middleware.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a controller route is malformed, conflicts with an existing
+    /// route, or reuses a route name.
+    pub fn controller<C: Controller>(&mut self) -> &mut Self {
+        self.services.add::<C>(Lifetime::Scoped);
+
+        let mut routes = ControllerRoutes::<C>::new();
+        C::routes(&mut routes);
+        let (middleware, routes) = routes.into_parts();
+
+        self.group(C::PREFIX, |group| {
+            for middleware in middleware {
+                group.middleware_boxed(middleware);
+            }
+            for route in routes {
+                let (method, path, handler, name, middleware) = route.into_parts();
+                let mut builder = match group.try_route_boxed(method, &path, handler) {
+                    Ok(builder) => builder,
+                    Err(err) => panic!("ForgeApi: {err}"),
+                };
+                if let Some(name) = name {
+                    builder = builder.name(name);
+                }
+                for middleware in middleware {
+                    builder = builder.middleware_boxed(middleware);
+                }
+            }
+        });
+        self
+    }
+
+    /// The dependency injection container builder.
+    ///
+    /// Services registered here can be injected into handlers with
+    /// [`Inject`](forgeapi_controller::Inject) and into controllers. The container
+    /// is built and validated when the application is finalized, so missing or
+    /// circular dependencies are reported at startup.
+    ///
+    /// ```
+    /// use std::sync::Arc;
+    /// use forgeapi::prelude::*;
+    ///
+    /// struct Greeter;
+    ///
+    /// let mut app = ForgeApp::new();
+    /// app.services().singleton(|()| Arc::new(Greeter));
+    /// app.get("/", |Inject(_greeter): Inject<Greeter>| async { "hello" });
+    /// ```
+    pub fn services(&mut self) -> &mut ContainerBuilder {
+        &mut self.services
     }
 
     /// Adds global middleware, which runs for every request, including requests
@@ -300,8 +373,24 @@ impl ForgeApp {
     }
 
     /// Finalizes the application into a [`ForgeService`].
+    ///
+    /// # Panics
+    ///
+    /// Panics when the dependency injection container is invalid; use
+    /// [`ForgeApp::try_into_service`] to handle the error instead.
     pub fn into_service(self) -> ForgeService {
-        ForgeService::new(KernelParts {
+        match self.try_into_service() {
+            Ok(service) => service,
+            Err(err) => panic!("ForgeApi: {err}"),
+        }
+    }
+
+    /// Finalizes the application into a [`ForgeService`], building and validating
+    /// the dependency injection container.
+    pub fn try_into_service(mut self) -> Result<ForgeService, DiError> {
+        let container = self.services.build()?;
+        self.state.insert(container);
+        Ok(ForgeService::new(KernelParts {
             router: self.router,
             endpoints: self.endpoints,
             middleware: self.middleware,
@@ -309,7 +398,7 @@ impl ForgeApp {
             fallback: self.fallback,
             body_limit: self.body_limit,
             request_timeout: self.request_timeout,
-        })
+        }))
     }
 
     /// Serves the application on the configured address, `127.0.0.1:3000` by
@@ -343,7 +432,7 @@ impl ForgeApp {
         F: Future<Output = ()> + Send,
     {
         let config = self.server.clone();
-        let service = self.into_service();
+        let service = self.try_into_service().map_err(ForgeError::from)?;
         tracing::info!(
             routes = service.route_count(),
             "starting ForgeApi application"
@@ -402,7 +491,11 @@ impl RouteBuilder<'_> {
     /// Route middleware runs inside global and group middleware, in registration
     /// order.
     pub fn middleware(self, middleware: impl Middleware) -> Self {
-        self.endpoint.middleware.push(Arc::new(middleware));
+        self.middleware_boxed(Arc::new(middleware))
+    }
+
+    pub(crate) fn middleware_boxed(self, middleware: BoxMiddleware) -> Self {
+        self.endpoint.middleware.push(middleware);
         self
     }
 

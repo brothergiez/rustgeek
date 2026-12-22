@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use forgeapi_controller::Handler;
+use forgeapi_controller::{BoxedHandler, Handler};
 use forgeapi_core::Method;
 use forgeapi_middleware::{BoxMiddleware, Middleware};
 use forgeapi_router::RouteError;
@@ -113,9 +113,18 @@ impl<'a> RouteGroup<'a> {
         H: Handler<Args>,
         Args: 'static,
     {
+        self.try_route_boxed(method, path, BoxedHandler::new(handler))
+    }
+
+    pub(crate) fn try_route_boxed(
+        &mut self,
+        method: Method,
+        path: &str,
+        handler: BoxedHandler,
+    ) -> Result<RouteBuilder<'_>, RouteError> {
         let path = join_paths(&self.prefix, path);
         let index = self.app.endpoint_count();
-        let builder = self.app.try_route(method, &path, handler)?;
+        let builder = self.app.try_route_boxed(method, &path, handler)?;
         self.endpoints.push(index);
         Ok(builder)
     }
@@ -139,7 +148,11 @@ impl<'a> RouteGroup<'a> {
 
     /// Adds middleware to every route of this group and its nested groups.
     pub fn middleware(&mut self, middleware: impl Middleware) -> &mut Self {
-        self.middleware.push(Arc::new(middleware));
+        self.middleware_boxed(Arc::new(middleware))
+    }
+
+    pub(crate) fn middleware_boxed(&mut self, middleware: BoxMiddleware) -> &mut Self {
+        self.middleware.push(middleware);
         self
     }
 

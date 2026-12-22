@@ -44,14 +44,16 @@
 //! | root items | `forgeapi-core` | bodies, responses, state, lifecycle |
 //! | [`router`] | `forgeapi-router` | routing engine |
 //! | [`context`] | `forgeapi-context` | request context |
-//! | [`controller`] | `forgeapi-controller` | handlers and extractors |
+//! | [`controller`] | `forgeapi-controller` | handlers, extractors and controllers |
 //! | [`middleware`] | `forgeapi-middleware` | middleware engine |
+//! | [`di`] | `forgeapi-di` | dependency injection |
+//! | [`validation`] | `forgeapi-validation` | request validation |
 //! | [`serializer`] | `forgeapi-serializer` | JSON |
 //! | [`server`] | `forgeapi-http` | HTTP transport |
 //!
 //! [`ForgeApp`] is the application kernel: it owns the route table, the shared
-//! state and the configuration, and turns into a [`ForgeService`] that the
-//! transport drives.
+//! state, the service container and the configuration, and turns into a
+//! [`ForgeService`] that the transport drives.
 
 mod app;
 mod group;
@@ -67,11 +69,13 @@ pub use kernel::ForgeService;
 pub use forgeapi_config as config;
 pub use forgeapi_context as context;
 pub use forgeapi_controller as controller;
+pub use forgeapi_di as di;
 pub use forgeapi_error as error;
 pub use forgeapi_http as server;
 pub use forgeapi_middleware as middleware;
 pub use forgeapi_router as router;
 pub use forgeapi_serializer as serializer;
+pub use forgeapi_validation as validation;
 
 pub use forgeapi_core::{
     AppState, Body, BoxError, BoxFuture, Bytes, ErrorInfo, Extensions, ForgeError, ForgeResult,
@@ -91,12 +95,17 @@ pub mod prelude {
     pub use crate::{ForgeApp, ForgeService};
     pub use forgeapi_config::{Config, Secret};
     pub use forgeapi_context::{RequestContext, RequestId};
-    pub use forgeapi_controller::{Extension, FromContext, Json, Path, Query, State};
+    pub use forgeapi_controller::{
+        Controller, ControllerRoutes, Extension, FromContext, Inject, Json, Path, Query, State,
+        Valid,
+    };
     pub use forgeapi_core::{
         Body, Bytes, ForgeError, ForgeResult, HeaderMap, Html, IntoResponse, Method, Request,
         Response, StatusCode, Uri,
     };
+    pub use forgeapi_di::{Container, Injectable, Lifetime};
     pub use forgeapi_middleware::{Middleware, Next, from_fn};
     pub use forgeapi_serializer::json;
+    pub use forgeapi_validation::{Validate, ValidationErrors, Validator};
     pub use serde::{Deserialize, Serialize};
 }

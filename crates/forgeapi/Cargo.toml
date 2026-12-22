@@ -23,11 +23,13 @@ forgeapi-config.workspace = true
 forgeapi-context.workspace = true
 forgeapi-controller.workspace = true
 forgeapi-core.workspace = true
+forgeapi-di.workspace = true
 forgeapi-error.workspace = true
 forgeapi-http.workspace = true
 forgeapi-middleware.workspace = true
 forgeapi-router.workspace = true
 forgeapi-serializer.workspace = true
+forgeapi-validation.workspace = true
 
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
