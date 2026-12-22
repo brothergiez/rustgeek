@@ -21,15 +21,18 @@
 //! ([`Json`], `Bytes`, `String`, `Body`) must come last, and only one of them may be
 //! used per handler.
 //!
-//! Services registered in the dependency injection container can be injected
+//! Handlers can also be grouped into [`Controller`]s, which are constructed per
+//! request by the dependency injection container, and services can be injected
 //! into any handler with [`Inject`].
 
+mod controller;
 mod extract;
 mod handler;
 mod inject;
 mod path;
 mod valid;
 
+pub use controller::{Controller, ControllerRoute, ControllerRoutes};
 pub use extract::{Extension, FromContext, Path, Query, State};
 pub use forgeapi_context::RequestId;
 pub use forgeapi_serializer::Json;
