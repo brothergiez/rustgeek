@@ -5,13 +5,14 @@ use forgeapi_context::RequestContext;
 use forgeapi_controller::BoxedHandler;
 use forgeapi_core::lifecycle::{catch_unwind_future, panic_message};
 use forgeapi_core::{
-    AppState, BoxFuture, ForgeError, HeaderValue, IntoResponse, MatchedRoute, Method, Request,
-    Response, Service, StatusCode, header,
+    AppState, BoxFuture, ErrorInfo, ForgeError, HeaderValue, IntoResponse, MatchedRoute, Method,
+    Request, Response, Service, StatusCode, header,
 };
 use forgeapi_middleware::{BoxMiddleware, Endpoint, Pipeline};
 use forgeapi_router::{Lookup, RouteInfo, Router};
 
 use crate::app::RouteEndpoint;
+use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 
 /// A finalized, immutable ForgeApi application.
 ///
@@ -31,6 +32,7 @@ pub(crate) struct KernelParts {
     pub(crate) fallback: Option<BoxedHandler>,
     pub(crate) body_limit: usize,
     pub(crate) request_timeout: Option<Duration>,
+    pub(crate) error_handler: Option<ErrorHandlerFn>,
 }
 
 struct Kernel {
@@ -39,6 +41,7 @@ struct Kernel {
     state: Arc<AppState>,
     body_limit: usize,
     request_timeout: Option<Duration>,
+    error_handler: Option<ErrorHandlerFn>,
 }
 
 /// The innermost layer of the global pipeline: resolves the route and runs its
@@ -76,6 +79,7 @@ impl ForgeService {
                 state: parts.state,
                 body_limit: parts.body_limit,
                 request_timeout: parts.request_timeout,
+                error_handler: parts.error_handler,
             }),
         }
     }
@@ -133,6 +137,20 @@ impl std::fmt::Debug for ForgeService {
 
 impl Kernel {
     async fn dispatch(self: Arc<Self>, request: Request) -> Response {
+        let Some(error_handler) = self.error_handler.clone() else {
+            return self.process(request).await;
+        };
+
+        let method = request.method().clone();
+        let uri = request.uri().clone();
+        let response = self.process(request).await;
+        match response.extensions().get::<ErrorInfo>().cloned() {
+            Some(info) => error_handler(ErrorResponse::new(method, uri, info, response)),
+            None => response,
+        }
+    }
+
+    async fn process(self: Arc<Self>, request: Request) -> Response {
         let mut ctx = RequestContext::new(request, self.state.clone());
         ctx.set_body_limit(self.body_limit);
 

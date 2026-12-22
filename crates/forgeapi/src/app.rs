@@ -6,13 +6,14 @@ use forgeapi_config::{Config, ConfigError};
 use forgeapi_context::DEFAULT_BODY_LIMIT;
 use forgeapi_controller::{BoxedHandler, Controller, ControllerRoutes, Handler};
 use forgeapi_core::lifecycle::shutdown_signal;
-use forgeapi_core::{AppState, ForgeError, ForgeResult, Method};
+use forgeapi_core::{AppState, ForgeError, ForgeResult, IntoResponse, Method};
 use forgeapi_di::{ContainerBuilder, DiError, Lifetime};
 use forgeapi_http::{Server, ServerConfig};
 use forgeapi_middleware::{BoxMiddleware, Middleware};
 use forgeapi_router::{RouteError, RouteId, RouteInfo, Router};
 use tokio::net::{TcpListener, ToSocketAddrs};
 
+use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 use crate::group::{RouteGroup, join_paths};
 use crate::kernel::{ForgeService, KernelParts};
 use crate::settings::ServerSettings;
@@ -36,6 +37,7 @@ pub struct ForgeApp {
     state: AppState,
     services: ContainerBuilder,
     fallback: Option<BoxedHandler>,
+    error_handler: Option<ErrorHandlerFn>,
     body_limit: usize,
     request_timeout: Option<Duration>,
     server: ServerConfig,
@@ -86,6 +88,7 @@ impl ForgeApp {
             state: AppState::new(),
             services: ContainerBuilder::new(),
             fallback: None,
+            error_handler: None,
             body_limit: DEFAULT_BODY_LIMIT,
             request_timeout: Some(DEFAULT_REQUEST_TIMEOUT),
             server: ServerConfig::default(),
@@ -321,6 +324,25 @@ impl ForgeApp {
         self
     }
 
+    /// Sets the application-wide error handler.
+    ///
+    /// Every error response passes through this handler exactly once, after all
+    /// middleware ran: errors returned by handlers, extractors and middleware,
+    /// unmatched routes and methods, timeouts and panics. Use it to give every
+    /// error a consistent shape, to add the request ID to error bodies, or to
+    /// report errors. Responses that are not errors are left untouched.
+    ///
+    /// The handler should not panic: it runs outside the panic boundary that
+    /// protects route handlers. See [`ErrorResponse`] for an example.
+    pub fn error_handler<F, R>(&mut self, handler: F) -> &mut Self
+    where
+        F: Fn(ErrorResponse) -> R + Send + Sync + 'static,
+        R: IntoResponse,
+    {
+        self.error_handler = Some(Arc::new(move |error| handler(error).into_response()));
+        self
+    }
+
     /// Registers shared application state, available through the
     /// [`State`](forgeapi_controller::State) extractor.
     pub fn state<T: Send + Sync + 'static>(&mut self, value: T) -> &mut Self {
@@ -398,6 +420,7 @@ impl ForgeApp {
             fallback: self.fallback,
             body_limit: self.body_limit,
             request_timeout: self.request_timeout,
+            error_handler: self.error_handler,
         }))
     }
 

@@ -56,6 +56,7 @@
 //! [`ForgeService`] that the transport drives.
 
 mod app;
+mod error_handler;
 mod group;
 mod kernel;
 #[cfg(feature = "logging")]
@@ -63,6 +64,7 @@ pub mod logging;
 pub mod settings;
 
 pub use app::{ForgeApp, RouteBuilder};
+pub use error_handler::ErrorResponse;
 pub use group::RouteGroup;
 pub use kernel::ForgeService;
 
@@ -92,7 +94,7 @@ pub use serde_json;
 /// use forgeapi::prelude::*;
 /// ```
 pub mod prelude {
-    pub use crate::{ForgeApp, ForgeService};
+    pub use crate::{ErrorResponse, ForgeApp, ForgeService};
     pub use forgeapi_config::{Config, Secret};
     pub use forgeapi_context::{RequestContext, RequestId};
     pub use forgeapi_controller::{
