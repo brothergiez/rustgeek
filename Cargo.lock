@@ -607,6 +607,7 @@ dependencies = [
  "forgeapi-di",
  "forgeapi-error",
  "forgeapi-http",
+ "forgeapi-macros",
  "forgeapi-middleware",
  "forgeapi-mongodb",
  "forgeapi-mysql",
@@ -731,6 +732,15 @@ dependencies = [
  "hyper-util",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "forgeapi-macros"
+version = "0.5.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

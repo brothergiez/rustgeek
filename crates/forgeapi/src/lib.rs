@@ -48,6 +48,7 @@
 //! | [`middleware`] | `forgeapi-middleware` | middleware engine |
 //! | [`di`] | `forgeapi-di` | dependency injection |
 //! | [`validation`] | `forgeapi-validation` | request validation |
+//! | root items | `forgeapi-macros` | derive and attribute macros (`macros` feature) |
 //! | [`serializer`] | `forgeapi-serializer` | JSON |
 //! | [`server`] | `forgeapi-http` | HTTP transport |
 //! | `auth` | `forgeapi-auth` | authentication and authorization (`auth` feature) |
@@ -94,6 +95,9 @@ pub use forgeapi_core::{
     RemoteAddr, Request, Response, Service, StatusCode, Uri, Version, header, http, lifecycle,
 };
 
+#[cfg(feature = "macros")]
+pub use forgeapi_macros::{Injectable, Validate};
+
 pub use serde;
 pub use serde_json;
 
@@ -115,6 +119,8 @@ pub mod prelude {
         Response, StatusCode, Uri,
     };
     pub use forgeapi_di::{Container, Injectable, Lifetime};
+    #[cfg(feature = "macros")]
+    pub use forgeapi_macros::{Injectable, Validate};
     pub use forgeapi_middleware::{Middleware, Next, from_fn};
     pub use forgeapi_serializer::json;
     pub use forgeapi_validation::{Validate, ValidationErrors, Validator};

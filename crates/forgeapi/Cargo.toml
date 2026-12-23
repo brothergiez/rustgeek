@@ -12,7 +12,9 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-default = ["logging", "yaml"]
+default = ["logging", "macros", "yaml"]
+## Derive and attribute macros, such as `#[derive(Validate)]`.
+macros = ["dep:forgeapi-macros"]
 ## Logging setup with tracing-subscriber, in `forgeapi::logging`.
 logging = ["dep:tracing-subscriber"]
 ## YAML configuration files.
@@ -40,6 +42,7 @@ forgeapi-database = { workspace = true, optional = true }
 forgeapi-di.workspace = true
 forgeapi-error.workspace = true
 forgeapi-http.workspace = true
+forgeapi-macros = { workspace = true, optional = true }
 forgeapi-middleware.workspace = true
 forgeapi-mongodb = { workspace = true, optional = true }
 forgeapi-mysql = { workspace = true, optional = true }
