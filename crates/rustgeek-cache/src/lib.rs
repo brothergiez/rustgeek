@@ -1,4 +1,4 @@
-//! Caching for ForgeApi.
+//! Caching for RustGeek.
 //!
 //! - [`CacheStore`]: the contract of a cache backend.
 //! - [`MemoryCache`]: a bounded store inside the process.

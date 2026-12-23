@@ -1,6 +1,6 @@
 [package]
 name = "hello-world"
-description = "The ForgeApi v0.1.0 milestone example"
+description = "The RustGeek v0.1.0 milestone example"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Load comparison of ForgeApi, Axum, Actix Web, Fastify and ASP.NET Core.
+# Load comparison of RustGeek, Axum, Actix Web, Fastify and ASP.NET Core.
 #
 # Needs cargo, oha (`cargo install oha`), Node.js and the .NET 9 SDK.
 # Writes one line per server and scenario, tab separated:

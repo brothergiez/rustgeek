@@ -12,7 +12,7 @@ use pin_project_lite::pin_project;
 use rustgeek_error::{BoxError, GeekError};
 use sync_wrapper::SyncWrapper;
 
-/// The body of a ForgeApi request or response.
+/// The body of a RustGeek request or response.
 ///
 /// A body is either empty, a single buffered chunk, or a boxed streaming body.
 /// Buffered bodies report an exact size so the transport can emit a

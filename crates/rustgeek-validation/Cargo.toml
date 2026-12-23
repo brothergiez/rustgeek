@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-validation"
-description = "Request validation for the ForgeApi framework"
+description = "Request validation for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

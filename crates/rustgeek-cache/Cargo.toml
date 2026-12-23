@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-cache"
-description = "Caching for the ForgeApi framework"
+description = "Caching for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

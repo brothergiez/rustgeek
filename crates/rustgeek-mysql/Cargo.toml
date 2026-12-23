@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-mysql"
-description = "MySQL driver for the ForgeApi database layer"
+description = "MySQL driver for the RustGeek database layer"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

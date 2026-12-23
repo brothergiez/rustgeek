@@ -115,4 +115,4 @@ jobs:
           ' CHANGELOG.md > notes.md
           (cd dist && sha256sum geek-* > SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "ForgeApi $version" --notes-file notes.md --verify-tag
+            --title "RustGeek $version" --notes-file notes.md --verify-tag

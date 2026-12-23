@@ -1,6 +1,6 @@
 # rustgeek-testing
 
-In-process testing for the [ForgeApi](https://github.com/brothergiez/rustgeek)
+In-process testing for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework: requests run through routing, middleware, extractors and handlers
 without opening a TCP socket.
 

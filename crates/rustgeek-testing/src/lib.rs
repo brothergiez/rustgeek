@@ -1,4 +1,4 @@
-//! In-process testing for ForgeApi applications.
+//! In-process testing for RustGeek applications.
 //!
 //! A [`TestClient`] sends requests straight into a [`Service`], so tests run the
 //! whole pipeline (routing, middleware, extractors and handlers) without opening a

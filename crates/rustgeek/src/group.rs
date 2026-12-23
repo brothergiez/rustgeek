@@ -97,7 +97,7 @@ impl<'a> RouteGroup<'a> {
     {
         match self.try_route(method, path, handler) {
             Ok(builder) => builder,
-            Err(err) => panic!("ForgeApi: {err}"),
+            Err(err) => panic!("RustGeek: {err}"),
         }
     }
 

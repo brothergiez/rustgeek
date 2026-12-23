@@ -1,4 +1,4 @@
-//! Authentication and authorization for ForgeApi.
+//! Authentication and authorization for RustGeek.
 //!
 //! - [`Authenticate`]: middleware that identifies the caller as an [`Identity`].
 //! - [`Require`]: route guards for roles, permissions and custom policies.

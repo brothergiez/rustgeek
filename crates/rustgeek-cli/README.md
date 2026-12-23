@@ -1,6 +1,6 @@
 # rustgeek-cli
 
-The `geek` command line tool of [ForgeApi](https://github.com/brothergiez/rustgeek).
+The `geek` command line tool of [RustGeek](https://github.com/brothergiez/rustgeek).
 
 ```bash
 cargo install --git https://github.com/brothergiez/rustgeek.git rustgeek-cli
@@ -11,7 +11,7 @@ geek serve
 
 | Command | What it does |
 |---|---|
-| `geek new <name>` | Creates a project; `--path <checkout>` depends on a local ForgeApi |
+| `geek new <name>` | Creates a project; `--path <checkout>` depends on a local RustGeek |
 | `geek serve`, `build`, `test`, `check` | Runs the matching cargo command; extra arguments are passed on |
 | `geek make:controller <name>` | Creates a controller and registers its routes |
 | `geek make:service <name>` | Creates a service and registers it in the container |

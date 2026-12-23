@@ -366,7 +366,7 @@ fn responses(
     )
 }
 
-/// The body of every ForgeApi error.
+/// The body of every RustGeek error.
 pub(crate) fn error_schema(components: &mut Components) -> Value {
     struct ApiError;
     components.define::<ApiError>(|_| {

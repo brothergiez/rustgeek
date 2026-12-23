@@ -2,10 +2,10 @@
 
 Two kinds of measurement:
 
-- **Request path** (Criterion, `crates/rustgeek/benches`): the time ForgeApi
+- **Request path** (Criterion, `crates/rustgeek/benches`): the time RustGeek
   itself spends on a request, in process and without sockets.
 - **Load comparison** (`benchmarks/run.sh`): throughput and latency over HTTP
-  of equivalent servers built with ForgeApi, Axum, Actix Web, Fastify and
+  of equivalent servers built with RustGeek, Axum, Actix Web, Fastify and
   ASP.NET Core.
 
 Numbers depend on the machine, and these come from a developer laptop-class
@@ -68,13 +68,13 @@ with logging off:
 
 Each scenario runs for 15 seconds after a 5 second warm-up, three times, with
 the servers taking turns. The table shows the median of the three runs. The
-ForgeApi server keeps its default safeguards: request timeout, panic isolation,
+RustGeek server keeps its default safeguards: request timeout, panic isolation,
 body limit, connection limit and read, write and idle timeouts. Node.js runs one
 worker per core; the other servers use all cores by themselves.
 
 Requests per second (lowest to highest run):
 
-| Scenario | ForgeApi | Axum | Actix Web | ASP.NET Core | Fastify |
+| Scenario | RustGeek | Axum | Actix Web | ASP.NET Core | Fastify |
 |---|---|---|---|---|---|
 | plaintext | 95,500 (89–124k) | 133,100 (101–139k) | 105,100 (78–150k) | 107,500 (78–126k) | 49,800 (38–62k) |
 | json | 112,400 (89–118k) | 118,600 (89–128k) | 107,200 (72–132k) | 99,100 (71–124k) | 49,600 (39–59k) |
@@ -83,7 +83,7 @@ Requests per second (lowest to highest run):
 
 Latency in milliseconds, median (p50) and 99th percentile (p99):
 
-| Scenario | ForgeApi | Axum | Actix Web | ASP.NET Core | Fastify |
+| Scenario | RustGeek | Axum | Actix Web | ASP.NET Core | Fastify |
 |---|---|---|---|---|---|
 | plaintext | 0.56 / 15.5 | 0.44 / 13.5 | 0.25 / 12.7 | 1.04 / 3.4 | 1.17 / 34.8 |
 | json | 0.60 / 11.1 | 0.50 / 11.0 | 0.24 / 11.6 | 1.11 / 3.7 | 1.21 / 38.2 |
@@ -95,10 +95,10 @@ All requests succeeded.
 What these numbers support:
 
 - The runs of one server differ by up to about 40% on this machine, so smaller
-  differences between ForgeApi, Axum, Actix Web and ASP.NET Core mean nothing
+  differences between RustGeek, Axum, Actix Web and ASP.NET Core mean nothing
   here.
-- ForgeApi is in the same range as the other native servers. Its median for
+- RustGeek is in the same range as the other native servers. Its median for
   `plaintext` was the lowest of them, and for `post-json` the highest.
-- Since a request costs ForgeApi a few microseconds, socket system calls
+- Since a request costs RustGeek a few microseconds, socket system calls
   dominate these measurements. A sampling profile of the `plaintext` load shows
   the same.

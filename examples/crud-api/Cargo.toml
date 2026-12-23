@@ -1,6 +1,6 @@
 [package]
 name = "crud-api"
-description = "An in-memory CRUD REST API built with ForgeApi"
+description = "An in-memory CRUD REST API built with RustGeek"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

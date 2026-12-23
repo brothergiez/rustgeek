@@ -1,6 +1,6 @@
 # rustgeek-validation
 
-Request validation for the [ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+Request validation for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 ```rust,ignore
 use rustgeek_validation::{Validate, ValidationErrors, Validator};

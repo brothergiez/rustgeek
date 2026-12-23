@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-multipart"
-description = "Multipart form uploads for the ForgeApi framework"
+description = "Multipart form uploads for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

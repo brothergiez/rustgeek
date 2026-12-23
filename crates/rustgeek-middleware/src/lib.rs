@@ -1,4 +1,4 @@
-//! Middleware engine for ForgeApi.
+//! Middleware engine for RustGeek.
 //!
 //! A [`Middleware`] receives the [`RequestContext`](rustgeek_context::RequestContext)
 //! and a [`Next`] handle to the rest

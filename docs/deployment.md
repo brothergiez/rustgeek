@@ -55,7 +55,7 @@ format = "json"
 
 ## TLS and reverse proxies
 
-Terminate TLS in a proxy or load balancer, or in ForgeApi with the `tls` feature
+Terminate TLS in a proxy or load balancer, or in RustGeek with the `tls` feature
 and `[server.tls]`.
 
 Behind a proxy:

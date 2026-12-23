@@ -1,4 +1,4 @@
-//! Typed settings for the configuration sections ForgeApi reads itself.
+//! Typed settings for the configuration sections RustGeek reads itself.
 
 use std::path::PathBuf;
 use std::time::Duration;

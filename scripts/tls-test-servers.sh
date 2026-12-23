@@ -17,7 +17,7 @@ rm -rf "$certs"
 mkdir -p "$certs"
 (
     cd "$certs"
-    openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=ForgeApi test CA" \
+    openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=RustGeek test CA" \
         -addext "basicConstraints=critical,CA:TRUE" \
         -addext "keyUsage=critical,keyCertSign" \
         -keyout ca.key -out ca.crt

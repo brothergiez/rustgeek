@@ -1,4 +1,4 @@
-//! Unified error handling for ForgeApi.
+//! Unified error handling for RustGeek.
 //!
 //! Every failure that can reach a client is represented by [`GeekError`]. An error
 //! carries:
@@ -30,13 +30,13 @@ use std::fmt;
 pub use http::StatusCode;
 use serde::Serialize;
 
-/// Convenient result alias used throughout ForgeApi.
+/// Convenient result alias used throughout RustGeek.
 pub type GeekResult<T, E = GeekError> = Result<T, E>;
 
 /// Boxed, thread-safe error used as the internal cause of a [`GeekError`].
 pub type BoxError = Box<dyn StdError + Send + Sync + 'static>;
 
-/// The unified ForgeApi error.
+/// The unified RustGeek error.
 ///
 /// Construct errors with the status-specific helpers such as [`GeekError::not_found`]
 /// or with [`GeekError::new`] for custom statuses and codes.

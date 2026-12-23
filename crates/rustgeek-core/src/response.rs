@@ -7,12 +7,12 @@ use rustgeek_error::GeekError;
 
 use crate::{Body, ErrorInfo};
 
-/// An HTTP response with a ForgeApi [`Body`].
+/// An HTTP response with a RustGeek [`Body`].
 pub type Response<B = Body> = http::Response<B>;
 
 /// Conversion of a value into an HTTP [`Response`].
 ///
-/// Every handler return type must implement `IntoResponse`. ForgeApi provides
+/// Every handler return type must implement `IntoResponse`. RustGeek provides
 /// implementations for strings (`text/plain`), byte buffers
 /// (`application/octet-stream`), [`Html`], [`StatusCode`], tuples that override the
 /// status or add headers, `Result` and [`GeekError`].

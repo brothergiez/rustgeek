@@ -80,7 +80,7 @@ impl ConfigBuilder {
         Self::default()
     }
 
-    /// Adds the conventional ForgeApi sources:
+    /// Adds the conventional RustGeek sources:
     ///
     /// 1. the optional `.env` file,
     /// 2. the optional `geek.toml`, `geek.yaml`, `geek.yml` and `geek.json` files,

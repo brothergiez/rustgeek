@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-controller"
-description = "Handler abstraction and typed request extractors for the ForgeApi framework"
+description = "Handler abstraction and typed request extractors for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

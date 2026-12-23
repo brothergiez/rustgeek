@@ -1,4 +1,4 @@
-//! Handler abstraction and typed request extraction for ForgeApi.
+//! Handler abstraction and typed request extraction for RustGeek.
 //!
 //! A handler is any async function whose arguments implement [`FromContext`] and
 //! whose output implements [`IntoResponse`](rustgeek_core::IntoResponse):

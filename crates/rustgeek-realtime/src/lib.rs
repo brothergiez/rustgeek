@@ -1,4 +1,4 @@
-//! Server-sent events and WebSockets for ForgeApi.
+//! Server-sent events and WebSockets for RustGeek.
 //!
 //! - [`Sse`]: a response streaming [`Event`]s to the browser's `EventSource`.
 //! - [`WebSocketUpgrade`]: an extractor turning a request into a [`WebSocket`].

@@ -1,6 +1,6 @@
 # rustgeek
 
-The public facade of the [ForgeApi](https://github.com/brothergiez/rustgeek) framework:
+The public facade of the [RustGeek](https://github.com/brothergiez/rustgeek) framework:
 a native, modular, async-first REST API framework for Rust.
 
 ```rust,no_run

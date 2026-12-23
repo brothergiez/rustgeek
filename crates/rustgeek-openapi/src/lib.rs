@@ -1,4 +1,4 @@
-//! OpenAPI 3.1 generation for ForgeApi.
+//! OpenAPI 3.1 generation for RustGeek.
 //!
 //! An [`OpenApi`] turns a list of routes into a document. Request and response
 //! types describe their JSON Schema through [`ApiSchema`], and routes carry an

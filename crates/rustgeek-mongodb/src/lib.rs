@@ -1,7 +1,7 @@
-//! MongoDB adapter for the ForgeApi framework.
+//! MongoDB adapter for the RustGeek framework.
 //!
 //! `rustgeek-mongodb` wraps the official [`mongodb`] driver, which pools
-//! connections itself, with the conventions of ForgeApi's SQL layer: the same
+//! connections itself, with the conventions of RustGeek's SQL layer: the same
 //! [`PoolOptions`], typed collections that report failures as [`DbError`] (so
 //! duplicate keys become `409 Conflict` and missing documents `404 Not Found`)
 //! and a transaction helper.

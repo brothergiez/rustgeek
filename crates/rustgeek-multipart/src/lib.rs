@@ -1,4 +1,4 @@
-//! `multipart/form-data` uploads for ForgeApi.
+//! `multipart/form-data` uploads for RustGeek.
 //!
 //! [`Multipart`] reads the parts of a request one after another, without
 //! buffering files that are streamed somewhere else.

@@ -1,4 +1,4 @@
-//! Request-scoped context for ForgeApi.
+//! Request-scoped context for RustGeek.
 //!
 //! [`RequestContext`] is created by the application kernel for every request and is
 //! handed, by value, to the handler pipeline. It exposes the request metadata, the

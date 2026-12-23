@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-mongodb"
-description = "MongoDB adapter for the ForgeApi framework"
+description = "MongoDB adapter for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

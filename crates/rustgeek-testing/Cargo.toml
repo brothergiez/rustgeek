@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-testing"
-description = "In-process testing utilities for the ForgeApi framework"
+description = "In-process testing utilities for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

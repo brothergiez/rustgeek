@@ -1,7 +1,7 @@
 # rustgeek-database
 
 The driver-agnostic SQL layer of the
-[ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+[RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 - `Database`: a pooled handle with `query`/`sql` builders (`bind`, `fetch_one`,
   `fetch_all`, `fetch_optional`, `execute`), batches and transactions.

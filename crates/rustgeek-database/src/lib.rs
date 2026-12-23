@@ -1,4 +1,4 @@
-//! The SQL database layer of ForgeApi.
+//! The SQL database layer of RustGeek.
 //!
 //! `rustgeek-database` is driver-agnostic: drivers such as `rustgeek-postgres` and
 //! `rustgeek-mysql` convert between their native types and [`Value`], and result

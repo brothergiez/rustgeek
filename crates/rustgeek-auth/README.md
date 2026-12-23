@@ -1,7 +1,7 @@
 # rustgeek-auth
 
 Authentication and authorization for the
-[ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+[RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 - `Authenticate`: middleware for bearer tokens and custom `Authenticator`s,
   attaching an `Identity` that handlers take as an argument.

@@ -1,6 +1,6 @@
 [package]
 name = "media-api"
-description = "Uploads, background processing and live updates with ForgeApi"
+description = "Uploads, background processing and live updates with RustGeek"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 # rustgeek-redis
 
-Redis for the [ForgeApi](https://github.com/brothergiez/rustgeek) framework: a
+Redis for the [RustGeek](https://github.com/brothergiez/rustgeek) framework: a
 `CacheStore` and a background job `QueueStore` sharing one reconnecting
 connection. Use it through the facade's `redis` feature.
 

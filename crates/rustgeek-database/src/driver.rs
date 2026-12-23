@@ -1,4 +1,4 @@
-//! The contract between ForgeApi and database drivers.
+//! The contract between RustGeek and database drivers.
 //!
 //! A driver crate implements [`Driver`], which opens [`Connection`]s. Everything
 //! else, including pooling, transactions, query building, row decoding and

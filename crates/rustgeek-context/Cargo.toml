@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-context"
-description = "Request-scoped context for the ForgeApi framework"
+description = "Request-scoped context for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

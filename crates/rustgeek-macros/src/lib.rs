@@ -1,4 +1,4 @@
-//! Procedural macros for ForgeApi.
+//! Procedural macros for RustGeek.
 //!
 //! These macros generate code that refers to `::rustgeek`, so use them through
 //! the facade crate, which re-exports them (feature `macros`, on by default).

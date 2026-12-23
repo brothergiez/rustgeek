@@ -1,6 +1,6 @@
 [package]
 name = "authentication"
-description = "A secured REST API built with ForgeApi"
+description = "A secured REST API built with RustGeek"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

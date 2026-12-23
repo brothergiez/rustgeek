@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-core"
-description = "Core primitives of the ForgeApi framework: bodies, responses, state, services and lifecycle"
+description = "Core primitives of the RustGeek framework: bodies, responses, state, services and lifecycle"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

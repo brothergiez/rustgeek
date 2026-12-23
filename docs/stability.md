@@ -1,6 +1,6 @@
 # Stability
 
-ForgeApi follows [Semantic Versioning](https://semver.org) from `1.0.0`. Code
+RustGeek follows [Semantic Versioning](https://semver.org) from `1.0.0`. Code
 written for a `1.x` release compiles and behaves the same with later `1.x`
 releases. CI compares the public API with the previous release using
 `cargo-semver-checks`.
@@ -17,10 +17,10 @@ releases. CI compares the public API with the previous release using
 ## What may change in a minor release
 
 - **Items hidden from the documentation** (`#[doc(hidden)]`). They exist for the
-  macros and for ForgeApi's own crates.
+  macros and for RustGeek's own crates.
 - **The `mongodb` feature's driver types.** `rustgeek::database::mongodb`
   re-exports the `mongodb` and `bson` crates; a new major version of either may
-  be adopted in a minor release of ForgeApi.
+  be adopted in a minor release of RustGeek.
 - **The minimum supported Rust version**, currently 1.88.
 - **Log messages** and their fields, and the text of error messages.
 - **Defaults that protect a server**, such as limits and timeouts, when a safer
@@ -45,6 +45,6 @@ release before the next major version removes it.
 
 ## Using the component crates
 
-All ForgeApi crates are released together with the same version and depend on
+All RustGeek crates are released together with the same version and depend on
 each other exactly. Prefer the `rustgeek` facade, which selects components with
 features.

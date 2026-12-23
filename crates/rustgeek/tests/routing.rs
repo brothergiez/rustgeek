@@ -1,4 +1,4 @@
-//! Routing behaviour of a full ForgeApi application, exercised without TCP.
+//! Routing behaviour of a full RustGeek application, exercised without TCP.
 
 mod common;
 
@@ -11,7 +11,7 @@ struct HelloResponse {
 }
 
 async fn health() -> &'static str {
-    "ForgeApi is running"
+    "RustGeek is running"
 }
 
 async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
@@ -29,7 +29,7 @@ async fn initial_milestone_endpoints() {
 
     let response = call(&service, Method::GET, "/health").await;
     assert_eq!(response.status, StatusCode::OK);
-    assert_eq!(response.text(), "ForgeApi is running");
+    assert_eq!(response.text(), "RustGeek is running");
 
     let response = call(&service, Method::GET, "/hello/sugianto").await;
     assert_eq!(response.status, StatusCode::OK);

@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-database"
-description = "Driver-agnostic SQL database layer for the ForgeApi framework"
+description = "Driver-agnostic SQL database layer for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

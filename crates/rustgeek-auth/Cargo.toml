@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-auth"
-description = "Authentication and authorization for the ForgeApi framework"
+description = "Authentication and authorization for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

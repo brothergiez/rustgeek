@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-error"
-description = "Unified error type and HTTP error mapping for the ForgeApi framework"
+description = "Unified error type and HTTP error mapping for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

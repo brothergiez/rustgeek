@@ -1,6 +1,6 @@
 # rustgeek-postgres
 
-The PostgreSQL driver of the [ForgeApi](https://github.com/brothergiez/rustgeek)
+The PostgreSQL driver of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework, built on [`tokio-postgres`](https://crates.io/crates/tokio-postgres).
 Pooling, transactions, the query builder and migrations come from
 [`rustgeek-database`](../rustgeek-database).
@@ -27,7 +27,7 @@ let user: User = db
 - `numeric`, `uuid`, date/time, interval and network values decode to their
   canonical text form, `json`/`jsonb` to JSON and arrays to arrays.
 - Unique, foreign key, not-null and check violations map to
-  `DbError::Constraint`, which ForgeApi turns into `409 Conflict` where relevant.
+  `DbError::Constraint`, which RustGeek turns into `409 Conflict` where relevant.
 
 ## TLS
 

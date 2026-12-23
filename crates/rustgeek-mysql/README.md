@@ -1,6 +1,6 @@
 # rustgeek-mysql
 
-The MySQL driver of the [ForgeApi](https://github.com/brothergiez/rustgeek)
+The MySQL driver of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework, built on [`mysql_async`](https://crates.io/crates/mysql_async).
 Pooling, transactions, the query builder and migrations come from
 [`rustgeek-database`](../rustgeek-database).
@@ -31,7 +31,7 @@ let id = result.last_insert_id();
   binary strings to bytes. `TINYINT(1)` decodes into `bool` fields.
 - Arrays are sent as JSON, so they can be stored in `JSON` columns.
 - Duplicate key, foreign key, not-null and check violations map to
-  `DbError::Constraint`, which ForgeApi turns into `409 Conflict` where relevant.
+  `DbError::Constraint`, which RustGeek turns into `409 Conflict` where relevant.
 - MySQL commits DDL implicitly: migrations that change the schema cannot be
   rolled back if they fail halfway.
 

@@ -1,6 +1,6 @@
-# Contributing to ForgeApi
+# Contributing to RustGeek
 
-Thank you for your interest in ForgeApi! This guide explains how to propose changes.
+Thank you for your interest in RustGeek! This guide explains how to propose changes.
 
 ## Getting started
 
@@ -56,7 +56,7 @@ A change is complete when:
 
 ## Commit messages
 
-ForgeApi follows [Conventional Commits](https://www.conventionalcommits.org):
+RustGeek follows [Conventional Commits](https://www.conventionalcommits.org):
 
 ```text
 <type>(<scope>): <summary>

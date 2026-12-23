@@ -1,4 +1,4 @@
-//! PostgreSQL driver for the ForgeApi database layer.
+//! PostgreSQL driver for the RustGeek database layer.
 //!
 //! `rustgeek-postgres` implements the [`rustgeek_database::driver`] contract on
 //! top of [`tokio_postgres`]. Pooling, transactions, query building and row

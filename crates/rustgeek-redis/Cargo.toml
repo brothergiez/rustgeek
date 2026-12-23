@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-redis"
-description = "Redis cache and job queue for the ForgeApi framework"
+description = "Redis cache and job queue for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

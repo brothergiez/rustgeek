@@ -1,6 +1,6 @@
 # rustgeek-http
 
-The HTTP transport of the [ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+The HTTP transport of the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 Built on [Hyper](https://hyper.rs) and [Tokio](https://tokio.rs), it accepts TCP
 connections, speaks HTTP/1.1 and HTTP/2, and forwards every request to a

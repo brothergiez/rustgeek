@@ -202,7 +202,7 @@ fn validates_the_container_at_startup() {
 }
 
 #[test]
-#[should_panic(expected = "ForgeApi:")]
+#[should_panic(expected = "RustGeek:")]
 fn panics_on_an_invalid_container() {
     let mut app = GeekApp::new();
     app.controller::<UserController>();

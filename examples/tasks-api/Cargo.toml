@@ -1,6 +1,6 @@
 [package]
 name = "tasks-api"
-description = "A PostgreSQL-backed REST API built with ForgeApi"
+description = "A PostgreSQL-backed REST API built with RustGeek"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

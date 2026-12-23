@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-serializer"
-description = "JSON serialization and deserialization for the ForgeApi framework"
+description = "JSON serialization and deserialization for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

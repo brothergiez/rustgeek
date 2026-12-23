@@ -1,7 +1,7 @@
 # rustgeek-di
 
 A typed dependency injection container for the
-[ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+[RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 ```rust,ignore
 use std::sync::Arc;

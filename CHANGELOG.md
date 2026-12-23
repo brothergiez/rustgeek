@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to ForgeApi are documented in this file.
+All notable changes to RustGeek are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -13,6 +13,27 @@ The *Production release* milestone. The public API is now stable; see
 [stability](docs/stability.md).
 
 ### Upgrading from 0.7
+
+The framework was called ForgeApi until 0.7. It is now RustGeek, and nothing is
+read under the old names:
+
+| 0.7 | 1.0 |
+|---|---|
+| crates `forgeapi`, `forgeapi-*` | `rustgeek`, `rustgeek-*` |
+| `ForgeApp`, `ForgeError`, `ForgeResult`, `ForgeService` | `GeekApp`, `GeekError`, `GeekResult`, `GeekService` |
+| the `forge` command and `// forge:` markers | `geek` and `// geek:` |
+| `forge.toml`, `forge.{profile}.toml` | `geek.toml`, `geek.{profile}.toml` |
+| `FORGE_*` variables | `GEEK_*` |
+| `-- forge:no-transaction` | `-- geek:no-transaction` |
+| tables `forge_migrations`, `forge_jobs` | `geek_migrations`, `geek_jobs` |
+| Redis key prefix `forge` | `geek` |
+
+Before the first start of an existing application, rename its migrations table
+(`ALTER TABLE forge_migrations RENAME TO geek_migrations`), or every migration
+runs again. So that waiting jobs are not left behind, rename the `forge_jobs`
+table of a database queue, and set the prefix of a Redis queue to `forge`.
+
+Other changes:
 
 - `rustgeek-postgres` no longer re-exports `PgConfig` or offers `from_config()`
   and `config()`; `rustgeek-mysql` no longer re-exports `MySqlOpts` or offers

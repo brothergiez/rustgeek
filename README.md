@@ -1,6 +1,6 @@
 <div align="center">
 
-# ForgeApi
+# RustGeek
 
 **A native, modular, async-first REST API framework for Rust.**
 
@@ -15,11 +15,11 @@
 
 ---
 
-ForgeApi combines the productivity of full-featured backend frameworks such as Laravel,
+RustGeek combines the productivity of full-featured backend frameworks such as Laravel,
 NestJS and ASP.NET Core with Rust's memory safety, type system and performance.
 
 The routing engine, request context, handler system, middleware and application kernel
-are implemented natively. ForgeApi is **not** built on Axum, Actix Web, Rocket, Warp or
+are implemented natively. RustGeek is **not** built on Axum, Actix Web, Rocket, Warp or
 Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.rs) for
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
@@ -108,7 +108,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 
 ## Quick start
 
-ForgeApi is not yet published on crates.io. Add it as a Git dependency:
+RustGeek is not yet published on crates.io. Add it as a Git dependency:
 
 ```toml
 [dependencies]
@@ -128,7 +128,7 @@ struct HelloResponse {
 }
 
 async fn health() -> &'static str {
-    "ForgeApi is running"
+    "RustGeek is running"
 }
 
 async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
@@ -193,7 +193,7 @@ my-api/
 
 | Command | What it does |
 |---|---|
-| `geek new <name>` | Creates a project; `--path <checkout>` depends on a local ForgeApi |
+| `geek new <name>` | Creates a project; `--path <checkout>` depends on a local RustGeek |
 | `geek serve`, `build`, `test`, `check` | Runs the matching cargo command; extra arguments are passed on |
 | `geek make:controller`, `make:service`, `make:model`, `make:middleware` | Creates the file and registers it above the `// geek:...` comments |
 | `geek make:migration <name>` | Creates the up and down scripts of a migration |
@@ -812,9 +812,9 @@ only the document, for example in production.
 
 ## Databases
 
-ForgeApi is SQL-first: you write SQL, or build it with a small query builder, and
+RustGeek is SQL-first: you write SQL, or build it with a small query builder, and
 rows decode into your own `serde` types. Drivers are native (`tokio-postgres` and
-`mysql_async`), pooling and transactions are ForgeApi's own, and the core framework
+`mysql_async`), pooling and transactions are RustGeek's own, and the core framework
 never depends on them. Enable what you need:
 
 ```toml
@@ -1411,7 +1411,7 @@ See [`authentication`](examples/authentication) for a complete secured API.
 
 ## Configuration
 
-ForgeApi loads layered configuration with `rustgeek::config`. `Config::load()` reads
+RustGeek loads layered configuration with `rustgeek::config`. `Config::load()` reads
 the conventional sources, from lowest to highest precedence:
 
 1. `geek.toml`, `geek.yaml`, `geek.yml` or `geek.json`,
@@ -1527,7 +1527,7 @@ serving plain text.
 
 ## Logging
 
-ForgeApi logs through [`tracing`](https://docs.rs/tracing).
+RustGeek logs through [`tracing`](https://docs.rs/tracing).
 `rustgeek::logging::init_from_config` installs a subscriber configured by the
 `[logging]` section: `level` accepts any `tracing` filter such as
 `info,my_app=debug`, `RUST_LOG` takes precedence, and `format` is `pretty`, `compact`
@@ -1606,7 +1606,7 @@ controllers in isolation.
 
 ## Architecture
 
-ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
+RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 `rustgeek` facade re-exports them all:
 
 | Crate | Responsibility |
@@ -1726,7 +1726,7 @@ each crate is tested independently.
 
 ## Performance
 
-ForgeApi spends a few microseconds on a request, and in a load comparison it was
+RustGeek spends a few microseconds on a request, and in a load comparison it was
 in the same range as Axum, Actix Web and ASP.NET Core, ahead of Fastify. The
 numbers, the hardware they come from and how to reproduce them are in
 [benchmarks](benchmarks/README.md).
@@ -1813,4 +1813,4 @@ opening an issue or a pull request.
 
 ## License
 
-ForgeApi is released under the [MIT License](LICENSE).
+RustGeek is released under the [MIT License](LICENSE).

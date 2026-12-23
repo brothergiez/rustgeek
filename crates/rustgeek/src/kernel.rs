@@ -19,7 +19,7 @@ use crate::app::RouteEndpoint;
 use crate::canonical::canonicalize;
 use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 
-/// A finalized, immutable ForgeApi application.
+/// A finalized, immutable RustGeek application.
 ///
 /// `GeekService` implements the core [`Service`] contract driven by the HTTP
 /// transport. It is cheap to clone, and [`GeekService::handle`] lets tests send

@@ -1,6 +1,6 @@
 # rustgeek-core
 
-Core primitives of the [ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+Core primitives of the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 - `Body`: the request/response body (buffered or streaming).
 - `IntoResponse`: conversion of handler return values into HTTP responses.

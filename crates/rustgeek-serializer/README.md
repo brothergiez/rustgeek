@@ -1,6 +1,6 @@
 # rustgeek-serializer
 
-JSON support for the [ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+JSON support for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 - `Json<T>` response wrapper with `Content-Type: application/json`.
 - Strict JSON decoding that maps malformed payloads to `400 Bad Request` and

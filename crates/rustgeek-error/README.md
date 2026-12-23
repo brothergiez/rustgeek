@@ -1,6 +1,6 @@
 # rustgeek-error
 
-Unified error type for the [ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+Unified error type for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 `GeekError` carries an HTTP status, a stable machine-readable code, a human-readable
 message and optional structured details. Every error is rendered as a consistent JSON

@@ -1,4 +1,4 @@
-//! Background jobs for ForgeApi.
+//! Background jobs for RustGeek.
 //!
 //! - [`Job`]: a unit of work with its own retry and timeout rules.
 //! - [`Queue`]: dispatches jobs, now or later, and manages failed ones.

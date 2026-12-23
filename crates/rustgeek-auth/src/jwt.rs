@@ -16,7 +16,7 @@ const MIN_SECRET_BYTES: usize = 32;
 /// Default lifetime of an issued token: 15 minutes.
 const DEFAULT_TTL: Duration = Duration::from_secs(15 * 60);
 
-/// The claims of a ForgeApi access token.
+/// The claims of a RustGeek access token.
 ///
 /// ```
 /// use rustgeek_auth::Claims;

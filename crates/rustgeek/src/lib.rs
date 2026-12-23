@@ -1,4 +1,4 @@
-//! # ForgeApi
+//! # RustGeek
 //!
 //! A native, modular, async-first REST API framework for Rust.
 //!
@@ -11,7 +11,7 @@
 //! }
 //!
 //! async fn health() -> &'static str {
-//!     "ForgeApi is running"
+//!     "RustGeek is running"
 //! }
 //!
 //! async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
@@ -138,7 +138,7 @@ macro_rules! __describe_route {
     };
 }
 
-/// The most commonly used ForgeApi items.
+/// The most commonly used RustGeek items.
 ///
 /// ```
 /// use rustgeek::prelude::*;

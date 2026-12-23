@@ -25,7 +25,7 @@ use crate::settings::{ServerSettings, TlsSettings};
 /// Default time a request may take to produce a response: 30 seconds.
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The ForgeApi application.
+/// The RustGeek application.
 ///
 /// `GeekApp` collects routes, middleware, shared state and configuration. Once
 /// configured, call [`GeekApp::run`] or [`GeekApp::listen`] to serve it over
@@ -205,7 +205,7 @@ impl GeekApp {
     {
         match self.try_route(method, path, handler) {
             Ok(builder) => builder,
-            Err(err) => panic!("ForgeApi: {err}"),
+            Err(err) => panic!("RustGeek: {err}"),
         }
     }
 
@@ -307,7 +307,7 @@ impl GeekApp {
                 let (method, path, handler, name, middleware) = route.into_parts();
                 let mut builder = match group.try_route_boxed(method, &path, handler) {
                     Ok(builder) => builder,
-                    Err(err) => panic!("ForgeApi: {err}"),
+                    Err(err) => panic!("RustGeek: {err}"),
                 };
                 builder.endpoint.meta = meta;
                 if let Some(name) = name {
@@ -511,7 +511,7 @@ impl GeekApp {
     pub fn into_service(self) -> GeekService {
         match self.try_into_service() {
             Ok(service) => service,
-            Err(err) => panic!("ForgeApi: {err}"),
+            Err(err) => panic!("RustGeek: {err}"),
         }
     }
 
@@ -580,7 +580,7 @@ impl GeekApp {
         let service = self.try_into_service().map_err(GeekError::from)?;
         tracing::info!(
             routes = service.route_count(),
-            "starting ForgeApi application"
+            "starting RustGeek application"
         );
         Server::from_listener(listener, config)
             .serve_with_shutdown(service, signal)
@@ -626,7 +626,7 @@ impl RouteBuilder<'_> {
     /// Panics when another route already uses `name`.
     pub fn name(self, name: impl Into<String>) -> Self {
         if let Err(err) = self.router.set_name(self.id, name) {
-            panic!("ForgeApi: {err}");
+            panic!("RustGeek: {err}");
         }
         self
     }

@@ -1,4 +1,4 @@
-//! File storage for ForgeApi.
+//! File storage for RustGeek.
 //!
 //! [`Storage`] is where an application keeps files: [`LocalStorage`] on disk,
 //! [`MemoryStorage`] in tests, or your own implementation for an object store.

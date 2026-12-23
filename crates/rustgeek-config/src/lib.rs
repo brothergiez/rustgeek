@@ -1,4 +1,4 @@
-//! Layered configuration management for ForgeApi.
+//! Layered configuration management for RustGeek.
 //!
 //! A [`Config`] is an immutable tree of values addressed with dotted keys such as
 //! `server.port`. Values are read with [`Config::get`] or deserialized wholesale

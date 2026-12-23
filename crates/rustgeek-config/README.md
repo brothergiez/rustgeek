@@ -1,6 +1,6 @@
 # rustgeek-config
 
-Layered configuration management for the [ForgeApi](https://github.com/brothergiez/rustgeek)
+Layered configuration management for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework.
 
 ```rust,ignore

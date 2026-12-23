@@ -1,8 +1,8 @@
 # rustgeek-mongodb
 
-The MongoDB adapter of the [ForgeApi](https://github.com/brothergiez/rustgeek)
+The MongoDB adapter of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. It wraps the official [`mongodb`](https://crates.io/crates/mongodb)
-driver with the conventions of ForgeApi's SQL layer:
+driver with the conventions of RustGeek's SQL layer:
 
 - `Mongo::connect(url, PoolOptions)` connects to the database named in the URL
   and checks that it is reachable. The driver pools connections; the pool

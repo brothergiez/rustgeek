@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-postgres"
-description = "PostgreSQL driver for the ForgeApi database layer"
+description = "PostgreSQL driver for the RustGeek database layer"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

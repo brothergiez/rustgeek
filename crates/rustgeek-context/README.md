@@ -1,6 +1,6 @@
 # rustgeek-context
 
-The request-scoped `RequestContext` of the [ForgeApi](https://github.com/brothergiez/rustgeek)
+The request-scoped `RequestContext` of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework.
 
 A context owns everything known about a single request: method, URI, headers, path

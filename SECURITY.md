@@ -12,7 +12,7 @@ Please do not open a public issue. Report it privately through
 with the affected version, the impact and, if you can, a way to reproduce it.
 You will get an answer within a week.
 
-## What ForgeApi does by default
+## What RustGeek does by default
 
 - Limits request bodies (2 MiB), request time (30 s), connections (10,000),
   HTTP/2 streams per connection (100), header read time, idle connections (60 s)

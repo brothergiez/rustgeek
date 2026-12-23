@@ -1,4 +1,4 @@
-//! Redis for ForgeApi: a cache store and a job queue.
+//! Redis for RustGeek: a cache store and a job queue.
 //!
 //! ```no_run
 //! use rustgeek_redis::Redis;

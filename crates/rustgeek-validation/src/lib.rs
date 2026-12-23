@@ -1,4 +1,4 @@
-//! Request validation for ForgeApi.
+//! Request validation for RustGeek.
 //!
 //! Types implement [`Validate`] by describing their rules with a [`Validator`]:
 //!

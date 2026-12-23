@@ -1,4 +1,4 @@
-//! The ForgeApi v0.1.0 milestone example.
+//! The RustGeek v0.1.0 milestone example.
 //!
 //! ```bash
 //! cargo run -p hello-world
@@ -14,7 +14,7 @@ struct HelloResponse {
 }
 
 async fn health() -> &'static str {
-    "ForgeApi is running"
+    "RustGeek is running"
 }
 
 async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {

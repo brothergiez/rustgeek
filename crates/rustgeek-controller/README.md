@@ -1,7 +1,7 @@
 # rustgeek-controller
 
 Handler abstraction and typed extractors for the
-[ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+[RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 Any `async fn` whose arguments implement `FromContext` and whose return type implements
 `IntoResponse` is a handler:

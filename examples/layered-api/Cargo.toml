@@ -1,6 +1,6 @@
 [package]
 name = "layered-api"
-description = "A layered REST API (repositories, services, controllers) built with ForgeApi"
+description = "A layered REST API (repositories, services, controllers) built with RustGeek"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 # rustgeek-middleware
 
-The middleware engine of the [ForgeApi](https://github.com/brothergiez/rustgeek)
+The middleware engine of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework.
 
 Middleware wraps request handling in a deterministic "onion": each middleware runs

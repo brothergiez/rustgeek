@@ -1,6 +1,6 @@
 # rustgeek-router
 
-The routing engine of the [ForgeApi](https://github.com/brothergiez/rustgeek) framework.
+The routing engine of the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 - Segment trie with `O(segments)` static lookups.
 - Static, parameter (`:id`), constrained parameter (`:id<int>`) and wildcard (`*path`) segments.

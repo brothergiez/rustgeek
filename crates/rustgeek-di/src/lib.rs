@@ -1,4 +1,4 @@
-//! A typed dependency injection container for ForgeApi.
+//! A typed dependency injection container for RustGeek.
 //!
 //! Services are registered on a [`ContainerBuilder`] with a lifetime:
 //!

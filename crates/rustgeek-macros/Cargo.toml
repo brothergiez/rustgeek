@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-macros"
-description = "Procedural macros for the ForgeApi framework"
+description = "Procedural macros for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

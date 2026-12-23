@@ -1,4 +1,4 @@
-//! JSON serialization for ForgeApi.
+//! JSON serialization for RustGeek.
 //!
 //! [`Json`] is both a response type and (through `rustgeek-controller`) a request
 //! extractor:

@@ -1,5 +1,5 @@
 # The Rust servers of the load comparison. A workspace of its own, so that the
-# competing frameworks never become dependencies of ForgeApi.
+# competing frameworks never become dependencies of RustGeek.
 [workspace]
 
 [package]

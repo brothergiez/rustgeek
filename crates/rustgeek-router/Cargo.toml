@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-router"
-description = "Trie-based HTTP routing engine for the ForgeApi framework"
+description = "Trie-based HTTP routing engine for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

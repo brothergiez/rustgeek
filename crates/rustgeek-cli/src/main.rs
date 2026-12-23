@@ -1,4 +1,4 @@
-//! `geek`, the command line tool of the ForgeApi framework.
+//! `geek`, the command line tool of the RustGeek framework.
 
 mod make;
 mod migrate;
@@ -19,7 +19,7 @@ use crate::project::Project;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Debug, Parser)]
-#[command(name = "geek", version, about = "Build REST APIs with ForgeApi")]
+#[command(name = "geek", version, about = "Build REST APIs with RustGeek")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -39,7 +39,7 @@ enum Command {
     New {
         /// The directory to create; its name is the package name
         name: PathBuf,
-        /// Depend on a local ForgeApi checkout instead of the Git repository
+        /// Depend on a local RustGeek checkout instead of the Git repository
         #[arg(long)]
         path: Option<PathBuf>,
     },

@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-realtime"
-description = "Server-sent events and WebSockets for the ForgeApi framework"
+description = "Server-sent events and WebSockets for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

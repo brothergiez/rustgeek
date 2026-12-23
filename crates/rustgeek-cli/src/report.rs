@@ -1,6 +1,6 @@
 //! Commands that ask the application about itself.
 //!
-//! The application is run with `RUSTGEEK_INTROSPECT` set, which makes ForgeApi
+//! The application is run with `RUSTGEEK_INTROSPECT` set, which makes RustGeek
 //! write a report instead of accepting connections.
 
 use std::fs;

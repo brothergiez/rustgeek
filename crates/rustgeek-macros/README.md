@@ -1,6 +1,6 @@
 # rustgeek-macros
 
-Procedural macros for the [ForgeApi](https://github.com/brothergiez/rustgeek)
+Procedural macros for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. They generate code that refers to `::rustgeek`, so use them through
 the facade crate (feature `macros`, on by default).
 

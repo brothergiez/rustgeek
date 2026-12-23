@@ -1,6 +1,6 @@
-//! Core primitives of the ForgeApi framework.
+//! Core primitives of the RustGeek framework.
 //!
-//! This crate defines the building blocks shared by every other ForgeApi crate:
+//! This crate defines the building blocks shared by every other RustGeek crate:
 //!
 //! - [`Body`]: the request and response body, buffered or streaming.
 //! - [`IntoResponse`]: conversion of handler output into a [`Response`].
@@ -37,5 +37,5 @@ pub use http::{
 };
 pub use rustgeek_error::{BoxError, GeekError, GeekResult};
 
-/// An HTTP request with a ForgeApi [`Body`].
+/// An HTTP request with a RustGeek [`Body`].
 pub type Request<B = Body> = http::Request<B>;

@@ -1,4 +1,4 @@
-//! Hyper-based HTTP transport for ForgeApi.
+//! Hyper-based HTTP transport for RustGeek.
 //!
 //! [`Server`] accepts connections on a [`TcpListener`], serves HTTP/1.1 and HTTP/2
 //! with Hyper, and forwards every request to a [`Service`]. It handles graceful
@@ -204,7 +204,7 @@ impl Server {
         let (stop, stopped) = watch::channel(false);
         let limiter = config.max_connections.map(|n| Arc::new(Semaphore::new(n)));
 
-        tracing::info!(address = %listener.local_addr()?, "ForgeApi server listening");
+        tracing::info!(address = %listener.local_addr()?, "RustGeek server listening");
 
         let mut signal = std::pin::pin!(signal);
         loop {

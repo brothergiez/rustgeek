@@ -1,4 +1,4 @@
-//! MySQL driver for the ForgeApi database layer.
+//! MySQL driver for the RustGeek database layer.
 //!
 //! `rustgeek-mysql` implements the [`rustgeek_database::driver`] contract on top
 //! of [`mysql_async`]. Pooling, transactions, query building and row decoding

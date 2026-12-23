@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-jobs"
-description = "Background jobs for the ForgeApi framework"
+description = "Background jobs for the RustGeek framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

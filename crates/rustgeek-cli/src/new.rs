@@ -113,10 +113,10 @@ fn local_dependency(checkout: &Path) -> Result<String> {
             fs::read_to_string(dir.join("Cargo.toml"))
                 .is_ok_and(|manifest| manifest.contains("name = \"rustgeek\""))
         })
-        .ok_or_else(|| format!("{} is not a ForgeApi checkout", checkout.display()))?;
+        .ok_or_else(|| format!("{} is not a RustGeek checkout", checkout.display()))?;
     let package = package
         .to_str()
-        .ok_or("the path to ForgeApi is not valid UTF-8")?;
+        .ok_or("the path to RustGeek is not valid UTF-8")?;
     // Windows' canonical paths start with `\\?\`, which cargo does not accept.
     let package = package.strip_prefix(r"\\?\").unwrap_or(package);
     Ok(format!("path = {package:?}"))
