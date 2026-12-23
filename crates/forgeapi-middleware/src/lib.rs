@@ -19,6 +19,7 @@
 //! - [`Logger`]: structured request logging with `tracing`.
 //! - [`SecurityHeaders`]: secure default response headers.
 //! - [`Cors`]: cross-origin resource sharing, including preflight requests.
+//! - [`CrossOriginProtection`]: protection against cross-site request forgery.
 //! - [`RateLimit`]: per-client request limits.
 //! - [`BodyLimit`]: a different request body limit for some routes.
 //!
@@ -36,6 +37,7 @@
 
 mod body_limit;
 mod cors;
+mod cross_origin;
 mod logger;
 mod pipeline;
 mod rate_limit;
@@ -44,6 +46,7 @@ mod security;
 
 pub use body_limit::BodyLimit;
 pub use cors::Cors;
+pub use cross_origin::CrossOriginProtection;
 pub use logger::Logger;
 pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
 pub use rate_limit::RateLimit;

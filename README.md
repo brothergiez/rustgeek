@@ -478,6 +478,7 @@ app.middleware(RequestIdMiddleware::new())          // x-request-id in and out
 | `SecurityHeaders` | Adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy` and cross-origin policies without overriding handler headers; HSTS is opt-in. |
 | `Cors` | Answers preflight requests and adds CORS headers for the origins you list. See [Security](#cors). |
 | `RateLimit` | Limits requests per client, answering `429`. See [Security](#rate-limiting). |
+| `CrossOriginProtection` | Rejects cross-site state changes made by browsers. See [Security](#security). |
 
 ## Route groups
 
@@ -1384,8 +1385,20 @@ a header the proxy sets. Counters are per process.
 | Rate limit exceeded | `429 TOO_MANY_REQUESTS` |
 
 Serve it over HTTPS, either with the [`tls` feature](#https) or a reverse proxy
-in front. Authentication uses headers rather than cookies, so cross-site
-request forgery does not apply; cookie sessions are not provided yet.
+in front. The built-in authenticators read headers that browsers do not send on
+their own, so forged cross-site requests carry no identity. If your browsers
+authenticate with cookies or client certificates, add
+`CrossOriginProtection`:
+
+```rust
+use forgeapi::middleware::CrossOriginProtection;
+
+app.middleware(CrossOriginProtection::new().trust_origin("https://admin.example.com"));
+```
+
+It rejects state-changing requests and WebSocket handshakes from other sites,
+using `Sec-Fetch-Site` and `Origin`, without tokens to manage. Cookie sessions
+are not provided.
 
 See [`authentication`](examples/authentication) for a complete secured API.
 
