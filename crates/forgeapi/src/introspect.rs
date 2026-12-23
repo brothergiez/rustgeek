@@ -26,6 +26,7 @@ impl ForgeApp {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "openapi"), allow(unused_mut))]
     fn introspection(mut self) -> Value {
         // Without the feature there is no document to add routes or report.
         #[cfg(feature = "openapi")]
