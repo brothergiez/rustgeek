@@ -5,6 +5,7 @@ mod migrate;
 mod names;
 mod new;
 mod project;
+mod report;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -95,6 +96,17 @@ enum Command {
     /// Show which migrations are applied
     #[command(name = "migrate:status")]
     MigrateStatus,
+    /// List the routes of the application
+    Routes(CargoArgs),
+    /// Write the OpenAPI document of the application
+    #[command(name = "openapi:generate")]
+    OpenapiGenerate {
+        /// Where to write it; `-` prints to standard output
+        #[arg(short, long, default_value = "openapi.json")]
+        output: PathBuf,
+        #[command(flatten)]
+        cargo: CargoArgs,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -159,6 +171,10 @@ fn run(command: Command) -> Result<ExitCode> {
         | Command::Migrate {
             action: Some(MigrateAction::Rollback { steps }),
         } => migrate::run(&project()?, migrate::Action::Rollback(steps))?,
+        Command::Routes(cargo) => report::routes(&project()?, &cargo.args)?,
+        Command::OpenapiGenerate { output, cargo } => {
+            report::openapi(&project()?, &output, &cargo.args)?;
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

@@ -19,6 +19,7 @@ path = "src/main.rs"
 forgeapi = { workspace = true, features = ["postgres", "mysql"] }
 
 clap = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 
 [lints]
