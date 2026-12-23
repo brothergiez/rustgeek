@@ -88,3 +88,31 @@ async fn instances_sharing_a_lock_run_each_occurrence_once() {
     let runs = count.load(Ordering::SeqCst);
     assert!((3..=6).contains(&runs), "{runs} runs");
 }
+
+#[tokio::test]
+async fn instances_sharing_a_lock_never_overlap() {
+    let cache = Cache::memory();
+    let running = Arc::new(AtomicUsize::new(0));
+    let overlaps = Arc::new(AtomicUsize::new(0));
+    let instance = || {
+        let (running, overlaps) = (running.clone(), overlaps.clone());
+        Scheduler::new()
+            .single_instance(cache.clone())
+            // Longer than the interval, so occurrences pass while it runs.
+            .every("slow", Duration::from_millis(100), move || {
+                let (running, overlaps) = (running.clone(), overlaps.clone());
+                async move {
+                    if running.fetch_add(1, Ordering::SeqCst) > 0 {
+                        overlaps.fetch_add(1, Ordering::SeqCst);
+                    }
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                    running.fetch_sub(1, Ordering::SeqCst);
+                    Ok(())
+                }
+            })
+            .run(after(Duration::from_millis(1000)))
+    };
+    tokio::join!(instance(), instance(), instance());
+
+    assert_eq!(overlaps.load(Ordering::SeqCst), 0);
+}

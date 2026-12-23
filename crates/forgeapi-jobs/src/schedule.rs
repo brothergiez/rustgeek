@@ -15,6 +15,10 @@ use crate::worker::AbortOnDrop;
 /// difference between instances.
 const LOCK_TTL: Duration = Duration::from_secs(300);
 
+/// How long a task stays locked after the instance running it disappears. The
+/// lock is renewed while the task runs.
+const RUNNING_TTL: Duration = Duration::from_secs(60);
+
 /// The longest sleep before looking at the clock again, so that a changed system
 /// clock is noticed.
 const MAX_SLEEP: Duration = Duration::from_secs(60);
@@ -92,8 +96,8 @@ impl Scheduler {
     }
 
     /// Runs each occurrence on only one of the instances sharing `cache`, such
-    /// as a Redis cache. When the cache cannot be reached, the occurrence is
-    /// skipped.
+    /// as a Redis cache, and skips it while any of them is still running the
+    /// task. When the cache cannot be reached, the occurrence is skipped.
     #[must_use]
     pub fn single_instance(mut self, cache: Cache) -> Self {
         self.lock = Some(cache.namespaced("schedule"));
@@ -212,7 +216,11 @@ async fn repeat(task: Task, lock: Option<Cache>, mut stopped: watch::Receiver<bo
         // A task of its own, so that a panic does not end the schedule.
         let mut running = tokio::spawn((task.run)());
         let _guard = AbortOnDrop(running.abort_handle());
-        match (&mut running).await {
+        let outcome = match &lock {
+            Some(lock) => hold(lock, &task.name, &mut running).await,
+            None => (&mut running).await,
+        };
+        match outcome {
             Ok(Ok(())) => {}
             Ok(Err(error)) => {
                 tracing::error!(task = %task.name, %error, "scheduled task failed");
@@ -224,17 +232,66 @@ async fn repeat(task: Task, lock: Option<Cache>, mut stopped: watch::Receiver<bo
     }
 }
 
+fn running_key(name: &str) -> String {
+    format!("{name}:running")
+}
+
+/// Keeps the task locked until `work` completes.
+async fn hold<T>(lock: &Cache, name: &str, work: impl Future<Output = T>) -> T {
+    let key = running_key(name);
+    let mut work = std::pin::pin!(work);
+    let output = loop {
+        tokio::select! {
+            output = &mut work => break output,
+            () = tokio::time::sleep(RUNNING_TTL / 3) => {
+                if let Err(error) = lock.set_for(&key, &true, RUNNING_TTL).await {
+                    tracing::warn!(task = %name, %error, "cannot renew the lock of a running task");
+                }
+            }
+        }
+    };
+    if let Err(error) = lock.delete(&key).await {
+        tracing::warn!(task = %name, %error, "cannot unlock a finished task");
+    }
+    output
+}
+
 /// Whether this instance is the one to run the occurrence.
 async fn claim(lock: &Cache, name: &str, due: SystemTime) -> bool {
     let millis = due
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis();
-    match lock.add(&format!("{name}:{millis}"), &true, LOCK_TTL).await {
+    let claimed = match lock.add(&format!("{name}:{millis}"), &true, LOCK_TTL).await {
+        Ok(true) => lock.add(&running_key(name), &true, RUNNING_TTL).await,
+        other => other,
+    };
+    match claimed {
         Ok(claimed) => claimed,
         Err(error) => {
             tracing::error!(task = %name, %error, "cannot lock scheduled task, skipping it");
             false
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn renews_the_lock_of_a_long_task() {
+        let cache = Cache::memory();
+        let key = running_key("report");
+        assert!(cache.add(&key, &true, RUNNING_TTL).await.unwrap());
+
+        let work = async {
+            tokio::time::sleep(RUNNING_TTL * 3).await;
+            // Still locked, although longer ago than the lock lasts.
+            assert!(!cache.add(&key, &true, RUNNING_TTL).await.unwrap());
+        };
+        hold(&cache, "report", work).await;
+
+        assert!(cache.add(&key, &true, RUNNING_TTL).await.unwrap());
     }
 }
