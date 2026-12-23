@@ -326,6 +326,10 @@ where
 
     /// Fetches the matching documents.
     pub async fn fetch_all(self) -> Result<Vec<T>, DbError> {
+        // To MongoDB a limit of zero means no limit.
+        if self.limit == Some(0) {
+            return Ok(Vec::new());
+        }
         let mut find = self.collection.inner.find(self.filter);
         if let Some(sort) = self.sort {
             find = find.sort(sort);
