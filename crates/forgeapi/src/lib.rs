@@ -52,6 +52,7 @@
 //! | [`server`] | `forgeapi-http` | HTTP transport |
 //! | `auth` | `forgeapi-auth` | authentication and authorization (`auth` feature) |
 //! | `database` | `forgeapi-database`, `-postgres`, `-mysql`, `-mongodb` | databases (opt-in features) |
+//! | `testing` | `forgeapi-testing` | in-process testing (`testing` feature) |
 //!
 //! [`ForgeApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
@@ -68,6 +69,8 @@ mod kernel;
 #[cfg(feature = "logging")]
 pub mod logging;
 pub mod settings;
+#[cfg(feature = "testing")]
+pub mod testing;
 
 pub use app::{ForgeApp, RouteBuilder};
 pub use error_handler::ErrorResponse;

@@ -17,6 +17,8 @@ default = ["logging", "yaml"]
 logging = ["dep:tracing-subscriber"]
 ## YAML configuration files.
 yaml = ["forgeapi-config/yaml"]
+## In-process testing, in `forgeapi::testing`. Enable it for dev-dependencies.
+testing = ["dep:forgeapi-testing"]
 ## Authentication and authorization, in `forgeapi::auth`.
 auth = ["dep:forgeapi-auth"]
 ## The SQL layer (query builder, transactions, migrations), in `forgeapi::database`.
@@ -44,6 +46,7 @@ forgeapi-mysql = { workspace = true, optional = true }
 forgeapi-postgres = { workspace = true, optional = true }
 forgeapi-router.workspace = true
 forgeapi-serializer.workspace = true
+forgeapi-testing = { workspace = true, optional = true }
 forgeapi-validation.workspace = true
 
 serde = { workspace = true, features = ["derive"] }

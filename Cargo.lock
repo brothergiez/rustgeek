@@ -613,6 +613,7 @@ dependencies = [
  "forgeapi-postgres",
  "forgeapi-router",
  "forgeapi-serializer",
+ "forgeapi-testing",
  "forgeapi-validation",
  "serde",
  "serde_json",
