@@ -1,0 +1,28 @@
+# Configuration for the authentication example.
+
+[server]
+host = "127.0.0.1"
+port = 3000
+body_limit = 16384
+
+[logging]
+level = "info,authentication=debug"
+format = "pretty"
+
+[auth]
+# Set JWT_SECRET to at least 32 random bytes. When empty, the example generates a
+# secret at startup, so tokens do not survive a restart.
+secret = "${JWT_SECRET:-}"
+issuer = "forgeapi-authentication-example"
+access_ttl = 900
+refresh_ttl = 1209600
+
+[cors]
+allowed_origins = ["${APP_ORIGIN:-http://localhost:5173}"]
+exposed_headers = ["x-request-id", "retry-after"]
+
+# The first administrator and a machine client, created at startup when set.
+[bootstrap]
+admin_email = "${ADMIN_EMAIL:-}"
+admin_password = "${ADMIN_PASSWORD:-}"
+service_api_key = "${SERVICE_API_KEY:-}"
