@@ -43,6 +43,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo check -p forgeapi --no-default-features
+      - run: cargo check -p forgeapi --no-default-features --features auth
       - run: cargo check -p forgeapi --no-default-features --features database
       - run: cargo check -p forgeapi --no-default-features --features postgres
       - run: cargo check -p forgeapi --no-default-features --features mysql
