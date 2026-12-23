@@ -226,3 +226,28 @@ async fn fallback_handles_unmatched_requests() {
     assert_eq!(response.status, StatusCode::NOT_FOUND);
     assert_eq!(response.text(), "nothing at /nope");
 }
+
+#[tokio::test]
+async fn paths_cannot_sidestep_checks_on_them() {
+    let mut app = ForgeApp::new();
+    app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
+        if ctx.path().starts_with("/admin") {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        next.run(ctx).await
+    }));
+    app.get("/admin/users", || async { "secret" });
+    app.get("/users/me", || async { "static" });
+    app.get("/users/:id", || async { "param" });
+    let service = app.into_service();
+
+    for path in ["//admin/users", "/%61dmin/users", "/admin//users/"] {
+        let response = call(&service, Method::GET, path).await;
+        assert_eq!(response.status, StatusCode::FORBIDDEN, "{path}");
+    }
+    let response = call(&service, Method::GET, "/users/%6De").await;
+    assert_eq!(response.text(), "static");
+    let response = call(&service, Method::GET, "/users/../admin/users").await;
+    assert_eq!(response.status, StatusCode::BAD_REQUEST);
+    assert_eq!(response.json()["code"], "INVALID_PATH");
+}

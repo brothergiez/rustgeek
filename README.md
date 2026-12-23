@@ -248,6 +248,9 @@ app.get("/users/*rest", users_misc);   // GET /users/42/anything/else
   `Allow` header.
 - Unknown paths get a JSON `404 Not Found`, or are handled by your fallback.
 - Trailing and duplicate slashes are ignored, and parameters are percent-decoded.
+- Paths are canonicalized before anything sees them: `//%61dmin/` reaches
+  middleware and handlers as `/admin`. Paths with `.` or `..` segments or broken
+  percent-encoding are rejected with `400`.
 - Conflicting or malformed routes are rejected at startup with a descriptive panic.
   Use `try_route` to handle these errors yourself.
 

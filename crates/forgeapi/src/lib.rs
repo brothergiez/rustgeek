@@ -69,6 +69,7 @@
 mod app;
 #[cfg(feature = "auth")]
 pub mod auth;
+mod canonical;
 #[cfg(feature = "database")]
 pub mod database;
 mod error_handler;

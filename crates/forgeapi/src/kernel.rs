@@ -13,6 +13,7 @@ use forgeapi_middleware::{BoxMiddleware, Endpoint, Pipeline};
 use forgeapi_router::{Lookup, RouteInfo, Router};
 
 use crate::app::RouteEndpoint;
+use crate::canonical::canonicalize;
 use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 
 /// A finalized, immutable ForgeApi application.
@@ -158,7 +159,10 @@ impl Kernel {
         }
     }
 
-    async fn process(self: Arc<Self>, request: Request) -> Response {
+    async fn process(self: Arc<Self>, mut request: Request) -> Response {
+        if let Err(error) = canonicalize(&mut request) {
+            return error.into_response();
+        }
         let mut ctx = RequestContext::new(request, self.state.clone());
         ctx.set_body_limit(self.body_limit);
 
