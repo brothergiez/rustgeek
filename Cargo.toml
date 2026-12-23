@@ -32,6 +32,7 @@ forgeapi-mongodb = { path = "crates/forgeapi-mongodb", version = "0.6.0" }
 forgeapi-mysql = { path = "crates/forgeapi-mysql", version = "0.6.0" }
 forgeapi-openapi = { path = "crates/forgeapi-openapi", version = "0.6.0" }
 forgeapi-postgres = { path = "crates/forgeapi-postgres", version = "0.6.0" }
+forgeapi-redis = { path = "crates/forgeapi-redis", version = "0.6.0" }
 forgeapi-router = { path = "crates/forgeapi-router", version = "0.6.0" }
 forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.6.0" }
 forgeapi-testing = { path = "crates/forgeapi-testing", version = "0.6.0" }
@@ -56,6 +57,7 @@ percent-encoding = "2"
 pin-project-lite = "0.2"
 proc-macro2 = "1"
 quote = "1"
+redis = { version = "1", default-features = false, features = ["tokio-comp", "connection-manager", "script"] }
 serde = "1"
 serde_json = "1"
 serde_norway = "0.9"
