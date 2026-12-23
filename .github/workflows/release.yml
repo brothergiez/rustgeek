@@ -2,7 +2,8 @@ name: Release
 
 # Pushing a tag such as `v1.0.0` runs every check, builds the `geek` binaries,
 # publishes the crates and creates the GitHub release. Crates are published only
-# when the `CARGO_REGISTRY_TOKEN` secret is set.
+# when the `CARGO_REGISTRY_TOKEN` secret is set. The first publish of a crate
+# waits out the crates.io rate limit, so that job can run for several hours.
 
 on:
   push:
@@ -81,13 +82,15 @@ jobs:
     name: Publish to crates.io
     needs: [binaries]
     runs-on: ubuntu-latest
+    # A first publish of every crate waits out the crates.io rate limit.
+    timeout-minutes: 360
     env:
       CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - if: env.CARGO_REGISTRY_TOKEN != ''
-        run: cargo publish --workspace
+        run: scripts/publish.sh
       - if: env.CARGO_REGISTRY_TOKEN == ''
         run: echo "::notice::CARGO_REGISTRY_TOKEN is not set; crates were not published."
 
