@@ -7,6 +7,40 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+The *Advanced features* milestone.
+
+### Added
+
+- `forgeapi-cache` (`cache` feature): the `CacheStore` contract, an in-memory LRU
+  store, a typed `Cache` with namespaces and TTLs, and the `CacheResponses`
+  middleware.
+- `forgeapi-jobs` (`jobs` feature): typed jobs with retries, backoff, timeouts,
+  delayed dispatch and failed job storage; `Worker`; `Scheduler` with interval and
+  UTC cron tasks; an in-memory queue and, with `database`, a PostgreSQL and MySQL
+  queue.
+- `forgeapi-redis` (`redis` feature): a Redis cache store and job queue.
+- `forgeapi-realtime` (`realtime` feature): server-sent events and WebSockets with
+  origin checks, message limits and clean shutdown.
+- `forgeapi-multipart` (`multipart` feature): streaming `multipart/form-data`.
+- `forgeapi-storage` (`storage` feature): a file storage trait with local disk and
+  in-memory implementations.
+- `BodyLimit` middleware, to change the request body limit of some routes.
+- `ConnectionHandle` in request extensions and the `EndOnShutdown` response marker.
+- `ForgeService::container`.
+- The `media-api` example.
+
+### Changed
+
+- On shutdown the server now waits for upgraded connections and other holders of a
+  `ConnectionHandle`, within the shutdown timeout.
+- Upgraded connections now count towards `max_connections`.
+
+### Known limitations
+
+- Redis and PostgreSQL connections are not encrypted.
+
 ## [0.6.0] - 2026-12-23
 
 The *Developer tooling* milestone.
@@ -214,7 +248,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/brothergiez/forge-api/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/brothergiez/forge-api/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/brothergiez/forge-api/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/brothergiez/forge-api/compare/v0.3.0...v0.4.0

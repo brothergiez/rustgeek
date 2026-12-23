@@ -153,7 +153,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "authentication"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -531,7 +531,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crud-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -778,7 +778,7 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "forgeapi"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-auth",
  "forgeapi-cache",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-auth"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "argon2",
  "base64 0.23.1",
@@ -835,7 +835,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-cache"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-cli"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "clap",
  "forgeapi",
@@ -859,7 +859,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-config"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-error",
  "serde",
@@ -870,7 +870,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-context"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -880,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-controller"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -894,7 +894,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "bytes",
  "forgeapi-error",
@@ -911,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-database"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-error",
  "serde",
@@ -922,14 +922,14 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-di"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-error",
 ]
 
 [[package]]
 name = "forgeapi-error"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "http",
  "serde",
@@ -938,7 +938,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-http"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-core",
  "futures-core",
@@ -951,7 +951,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-jobs"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-cache",
  "forgeapi-core",
@@ -970,7 +970,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-macros"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -979,7 +979,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-middleware"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-core",
@@ -990,7 +990,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-mongodb"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-database",
  "mongodb",
@@ -1001,7 +1001,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-multipart"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-controller",
@@ -1015,7 +1015,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-mysql"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-database",
  "mysql_async",
@@ -1027,7 +1027,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-openapi"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-controller",
  "forgeapi-core",
@@ -1038,7 +1038,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-postgres"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "bytes",
  "forgeapi-database",
@@ -1051,7 +1051,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-realtime"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-context",
  "forgeapi-controller",
@@ -1071,7 +1071,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-redis"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-cache",
  "forgeapi-core",
@@ -1082,7 +1082,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-router"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-core",
  "percent-encoding",
@@ -1090,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-serializer"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -1099,7 +1099,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-storage"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-core",
  "forgeapi-error",
@@ -1111,7 +1111,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-testing"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-core",
  "serde",
@@ -1122,7 +1122,7 @@ dependencies = [
 
 [[package]]
 name = "forgeapi-validation"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi-error",
  "serde",
@@ -1291,7 +1291,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hello-world"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -1725,7 +1725,7 @@ dependencies = [
 
 [[package]]
 name = "layered-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -1853,7 +1853,7 @@ dependencies = [
 
 [[package]]
 name = "media-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi",
  "serde",
@@ -2947,7 +2947,7 @@ checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 
 [[package]]
 name = "tasks-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "forgeapi",
  "serde",

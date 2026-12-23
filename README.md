@@ -24,7 +24,7 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v0.6.0`, the *Developer tooling* milestone. The public API is
+> **Status:** `v0.7.0`, the *Advanced features* milestone. The public API is
 > still evolving and will stabilize at `v1.0.0`. See the [roadmap](#roadmap).
 
 ## Table of contents
@@ -44,6 +44,10 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Controllers](#controllers)
 - [OpenAPI](#openapi)
 - [Databases](#databases)
+- [Caching](#caching)
+- [Background jobs](#background-jobs)
+- [Server-sent events and WebSockets](#server-sent-events-and-websockets)
+- [Uploads and file storage](#uploads-and-file-storage)
 - [Security](#security)
 - [Configuration](#configuration)
 - [Logging](#logging)
@@ -88,6 +92,12 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Developer tooling**: the `forge` CLI scaffolds projects, generates code and runs
   migrations; derive and attribute macros remove boilerplate.
 - **OpenAPI 3.1**: documents generated from your types, served with Swagger UI.
+- **Caching**: in memory or Redis, with TTLs, namespaces, invalidation and response
+  caching middleware.
+- **Background jobs**: typed jobs with retries, delays, timeouts and failed job
+  storage on memory, database or Redis queues, and interval or cron scheduling.
+- **Realtime**: server-sent events and WebSockets that end cleanly on shutdown.
+- **Uploads and files**: streaming multipart and a file storage abstraction.
 - **Testable by design**: drive the full application in-process, without a TCP socket.
 - **Modular workspace**: each concern lives in its own crate behind a single facade.
 
@@ -990,6 +1000,207 @@ let page = users.find(doc! {}).sort(doc! { "name": 1 }).limit(20).fetch_all().aw
 
 See [`tasks-api`](examples/tasks-api) for a complete database-driven API.
 
+## Caching
+
+The `cache` feature adds a typed cache over a `CacheStore`: `Cache::memory()` needs
+nothing, and the `redis` feature shares one between instances.
+
+```rust
+use std::time::Duration;
+use forgeapi::cache::{Cache, CacheResponses};
+
+let cache = Cache::memory();                    // LRU, 10,000 entries
+let users = cache.namespaced("users");
+
+users.set_for("42", &user, Duration::from_secs(60)).await?;
+let found: Option<User> = users.get("42").await?;
+users.delete("42").await?;
+
+// Compute once, then answer from the cache. Errors are not cached.
+let report = cache
+    .remember("report", Duration::from_secs(300), || build_report(&db))
+    .await?;
+```
+
+`CacheResponses` answers repeated `GET` requests without running the handler:
+
+```rust
+let pages = CacheResponses::new(cache.clone(), Duration::from_secs(30));
+
+app.group("/products", |products| {
+    products.middleware(pages.clone());
+    products.get("/", list_products);
+});
+
+pages.invalidate("/products").await?;           // after a write
+```
+
+It is conservative: requests carrying credentials (`Authorization`, `Cookie`,
+`x-api-key`) bypass it, and only `200` responses without cookies or a private
+`Cache-Control` are stored.
+
+With Redis:
+
+```rust
+use forgeapi::redis::Redis;
+
+let redis = Redis::connect("redis://127.0.0.1:6379").await?.prefix("my-api");
+let cache = redis.cache();
+let queue = redis.queue();
+```
+
+## Background jobs
+
+With the `jobs` feature, a job is a serializable type that says what to do and how
+often to try:
+
+```rust
+use std::time::Duration;
+use forgeapi::jobs::{BoxError, Job, JobContext, Queue, Worker};
+
+#[derive(Serialize, Deserialize)]
+struct SendWelcome {
+    user_id: u64,
+}
+
+impl Job for SendWelcome {
+    const NAME: &'static str = "send_welcome";
+    const MAX_ATTEMPTS: u32 = 5;
+
+    async fn handle(self, ctx: JobContext) -> Result<(), BoxError> {
+        let mailer = ctx.resolve::<Mailer>()?; // from the service container
+        mailer.welcome(self.user_id).await?;
+        Ok(())
+    }
+}
+
+let queue = Queue::memory();
+queue.dispatch(&SendWelcome { user_id: 42 }).await?;
+queue.dispatch_in(&SendWelcome { user_id: 7 }, Duration::from_secs(3600)).await?;
+
+let service = app.into_service();
+let worker = Worker::new(queue.clone())
+    .services(service.container())
+    .register::<SendWelcome>()
+    .concurrency(8);
+worker.run(forgeapi::lifecycle::shutdown_signal()).await;
+```
+
+A failed, panicking or timed out job is retried with exponential backoff, then
+kept: `queue.failed(50)`, `queue.retry(id)` and `queue.forget(id)` manage them.
+Return `Permanent::new(error)` to fail without retrying. Delivery is **at least
+once**, so make jobs safe to repeat.
+
+| Queue | Create it with | Jobs survive restarts | Shared between processes |
+|---|---|---|---|
+| Memory | `Queue::memory()` | no | no |
+| PostgreSQL, MySQL 8 | `Queue::new(DatabaseQueue::new(db))` | yes | yes |
+| Redis | `redis.queue()` | as Redis is configured | yes |
+
+`DatabaseQueue` needs the `jobs` and `database` features and a table, created by
+`install()`. Workers can run in the server process, as above, or in a binary of
+their own.
+
+### Scheduled tasks
+
+```rust
+use forgeapi::jobs::Scheduler;
+
+let scheduler = Scheduler::new()
+    .single_instance(redis.cache()) // one instance runs each occurrence
+    .every("heartbeat", Duration::from_secs(30), || async { Ok(()) })
+    .cron("nightly-report", "0 2 * * mon-fri", move || {
+        let queue = queue.clone();
+        async move {
+            queue.dispatch(&NightlyReport).await?;
+            Ok(())
+        }
+    })?;
+scheduler.run(forgeapi::lifecycle::shutdown_signal()).await;
+```
+
+Cron expressions have five fields and are in **UTC**. A task never overlaps with
+itself. For work that must be retried, dispatch a job, as above.
+
+## Server-sent events and WebSockets
+
+With the `realtime` feature:
+
+```rust
+use forgeapi::realtime::{Event, channel};
+
+async fn progress() -> impl IntoResponse {
+    let (events, stream) = channel(16);
+    tokio::spawn(async move {
+        for percent in [25, 50, 100] {
+            let event = Event::new().name("progress").data(percent.to_string());
+            if events.send(event).await.is_err() {
+                break; // the client is gone
+            }
+        }
+    });
+    Sse::new(stream)
+}
+
+async fn echo(upgrade: WebSocketUpgrade) -> Response {
+    upgrade.on_upgrade(|mut socket| async move {
+        while let Some(Ok(message)) = socket.recv().await {
+            if socket.send(message).await.is_err() {
+                break;
+            }
+        }
+    })
+}
+
+app.get("/progress", progress);
+app.get("/ws", echo);
+```
+
+- **Origins:** any web page can open a WebSocket with the visitor's cookies, so
+  only pages of the same host are accepted. Add others with `allow_origins`.
+- **Limits:** messages are limited to 1 MiB, idle clients are pinged and dropped
+  if they do not answer, and event streams send keep-alive comments.
+- **Shutdown:** event streams are completed and WebSockets waiting in `recv` are
+  closed with code `1001`, so a deployment does not hang on open connections.
+  Upgraded connections still count towards `max_connections`.
+
+WebSockets use HTTP/1.1.
+
+## Uploads and file storage
+
+With the `multipart` and `storage` features, uploads stream into a `Storage`
+without being held in memory:
+
+```rust
+use forgeapi::middleware::BodyLimit;
+use forgeapi::storage::{LocalStorage, Storage, unique_key};
+
+async fn upload(
+    State(storage): State<LocalStorage>,
+    mut form: Multipart,
+) -> ForgeResult<String> {
+    while let Some(field) = form.next_field().await? {
+        if field.name() == Some("avatar") {
+            // Never build the key from the client's file name.
+            let name = field.safe_file_name().unwrap_or_default();
+            let key = format!("avatars/{}", unique_key(&name));
+            storage.put(&key, field.into_body()).await?;
+            return Ok(key);
+        }
+    }
+    Err(ForgeError::bad_request("No avatar"))
+}
+
+app.state(LocalStorage::new("storage"));
+// Larger than the default limit of 2 MiB, for this route only.
+app.post("/avatar", upload).middleware(BodyLimit::new(10 * 1024 * 1024));
+```
+
+`storage.get(key)` returns the size and a streaming body, and can be returned from a
+handler as a download. Keys that would leave the storage (`..`, absolute paths,
+hidden files) are rejected, and a failed or cancelled upload leaves no partial
+file. `MemoryStorage` suits tests; implement `Storage` for object stores.
+
 ## Security
 
 CORS and rate limiting are built-in middleware. Authentication and authorization
@@ -1328,6 +1539,12 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`forgeapi-macros`](crates/forgeapi-macros) | Derive and attribute macros (`macros` feature, on by default) |
 | [`forgeapi-openapi`](crates/forgeapi-openapi) | OpenAPI 3.1 and Swagger UI (`openapi` feature) |
 | [`forgeapi-testing`](crates/forgeapi-testing) | In-process test client (`testing` feature) |
+| [`forgeapi-cache`](crates/forgeapi-cache) | Cache contract, memory store and response caching (`cache` feature) |
+| [`forgeapi-jobs`](crates/forgeapi-jobs) | Jobs, queues, workers and scheduler (`jobs` feature) |
+| [`forgeapi-redis`](crates/forgeapi-redis) | Redis cache and queue (`redis` feature) |
+| [`forgeapi-realtime`](crates/forgeapi-realtime) | Server-sent events and WebSockets (`realtime` feature) |
+| [`forgeapi-multipart`](crates/forgeapi-multipart) | Multipart uploads (`multipart` feature) |
+| [`forgeapi-storage`](crates/forgeapi-storage) | File storage (`storage` feature) |
 | [`forgeapi-cli`](crates/forgeapi-cli) | The `forge` command line tool |
 
 ```mermaid
@@ -1353,6 +1570,21 @@ flowchart TD
     OpenAPI --> Core
     Testing --> Core
     CLI[forgeapi-cli] --> Facade
+    Facade -. optional .-> Redis[forgeapi-redis]
+    Facade -. optional .-> Jobs[forgeapi-jobs]
+    Facade -. optional .-> Cache[forgeapi-cache]
+    Facade -. optional .-> Realtime[forgeapi-realtime]
+    Facade -. optional .-> Multipart[forgeapi-multipart]
+    Facade -. optional .-> Storage[forgeapi-storage]
+    Redis --> Jobs
+    Redis --> Cache
+    Jobs --> Cache
+    Jobs -. optional .-> Database
+    Jobs --> DI
+    Cache --> Middleware
+    Realtime --> Controller
+    Multipart --> Controller
+    Storage --> Core
     Middleware --> Context
     Config --> Error
     Controller --> Context[forgeapi-context]
@@ -1408,6 +1640,7 @@ each crate is tested independently.
 | [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
 | [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers declared with macros, dependency injection, derived validation, domain errors and OpenAPI documentation | `cargo run -p layered-api` |
 | [`tasks-api`](examples/tasks-api) | Projects and tasks in PostgreSQL: migrations, the query builder and raw SQL, a transaction, constraint errors as `404`/`409`, a health check and docker-compose | `docker compose -f examples/tasks-api/docker-compose.yml up -d && cargo run -p tasks-api` |
+| [`media-api`](examples/media-api) | Uploads stored on disk and processed by a background job, a scheduled cleanup, response caching, server-sent events and a WebSocket; Redis optional | `cargo run -p media-api` |
 | [`authentication`](examples/authentication) | A secured API: registration, login, refresh token rotation, role and permission guards, ownership checks, API keys, CORS and rate limiting | `ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-me-please cargo run -p authentication` |
 
 ## Roadmap
@@ -1420,7 +1653,7 @@ each crate is tested independently.
 | `v0.4.0` | Database | PostgreSQL, MySQL and MongoDB adapters, pooling, transactions, query builder, migrations | ✅ Done |
 | `v0.5.0` | Security | JWT, Argon2id passwords, guards, RBAC, CORS, rate limiting | ✅ Done |
 | `v0.6.0` | Developer tooling | `forge` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | ✅ Done |
-| `v0.7.0` | Advanced features | Redis, background jobs, scheduler, SSE, WebSocket, multipart | 🚧 Next |
+| `v0.7.0` | Advanced features | Redis, caching, background jobs, scheduler, SSE, WebSocket, multipart, file storage | ✅ Done |
 | `v1.0.0` | Production release | Security review, benchmarks, complete documentation, API stability | Planned |
 
 ## Development
@@ -1434,7 +1667,7 @@ cargo test -p forgeapi-cli -- --ignored                       # build a generate
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
-The database integration tests run against real servers when their URLs are set;
+The database and Redis integration tests run against real servers when their URLs are set;
 otherwise they are skipped:
 
 ```bash
@@ -1443,10 +1676,12 @@ docker run -d --name forge-mysql -e MYSQL_ROOT_PASSWORD=forge -e MYSQL_DATABASE=
     -p 53306:3306 mysql:8.4
 docker run -d --name forge-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
 docker exec forge-mongo mongosh --eval 'rs.initiate()'
+docker run -d --name forge-redis -p 56379:6379 redis:8-alpine
 
 export FORGEAPI_TEST_POSTGRES_URL=postgres://postgres:forge@localhost:55432/postgres
 export FORGEAPI_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test
 export FORGEAPI_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true'
+export FORGEAPI_TEST_REDIS_URL=redis://127.0.0.1:56379
 cargo test --workspace --all-features
 ```
 

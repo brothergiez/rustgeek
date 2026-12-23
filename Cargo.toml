@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "examples/*"]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -14,32 +14,32 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 
 [workspace.dependencies]
 # Internal crates
-forgeapi = { path = "crates/forgeapi", version = "0.6.0" }
-forgeapi-auth = { path = "crates/forgeapi-auth", version = "0.6.0" }
-forgeapi-cache = { path = "crates/forgeapi-cache", version = "0.6.0" }
-forgeapi-core = { path = "crates/forgeapi-core", version = "0.6.0" }
-forgeapi-config = { path = "crates/forgeapi-config", version = "0.6.0", default-features = false }
-forgeapi-context = { path = "crates/forgeapi-context", version = "0.6.0" }
-forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.6.0" }
-forgeapi-database = { path = "crates/forgeapi-database", version = "0.6.0" }
-forgeapi-di = { path = "crates/forgeapi-di", version = "0.6.0" }
-forgeapi-error = { path = "crates/forgeapi-error", version = "0.6.0" }
-forgeapi-http = { path = "crates/forgeapi-http", version = "0.6.0" }
-forgeapi-jobs = { path = "crates/forgeapi-jobs", version = "0.6.0" }
-forgeapi-macros = { path = "crates/forgeapi-macros", version = "0.6.0" }
-forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.6.0" }
-forgeapi-mongodb = { path = "crates/forgeapi-mongodb", version = "0.6.0" }
-forgeapi-mysql = { path = "crates/forgeapi-mysql", version = "0.6.0" }
-forgeapi-multipart = { path = "crates/forgeapi-multipart", version = "0.6.0" }
-forgeapi-openapi = { path = "crates/forgeapi-openapi", version = "0.6.0" }
-forgeapi-postgres = { path = "crates/forgeapi-postgres", version = "0.6.0" }
-forgeapi-realtime = { path = "crates/forgeapi-realtime", version = "0.6.0" }
-forgeapi-redis = { path = "crates/forgeapi-redis", version = "0.6.0" }
-forgeapi-router = { path = "crates/forgeapi-router", version = "0.6.0" }
-forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.6.0" }
-forgeapi-storage = { path = "crates/forgeapi-storage", version = "0.6.0" }
-forgeapi-testing = { path = "crates/forgeapi-testing", version = "0.6.0" }
-forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.6.0" }
+forgeapi = { path = "crates/forgeapi", version = "0.7.0" }
+forgeapi-auth = { path = "crates/forgeapi-auth", version = "0.7.0" }
+forgeapi-cache = { path = "crates/forgeapi-cache", version = "0.7.0" }
+forgeapi-core = { path = "crates/forgeapi-core", version = "0.7.0" }
+forgeapi-config = { path = "crates/forgeapi-config", version = "0.7.0", default-features = false }
+forgeapi-context = { path = "crates/forgeapi-context", version = "0.7.0" }
+forgeapi-controller = { path = "crates/forgeapi-controller", version = "0.7.0" }
+forgeapi-database = { path = "crates/forgeapi-database", version = "0.7.0" }
+forgeapi-di = { path = "crates/forgeapi-di", version = "0.7.0" }
+forgeapi-error = { path = "crates/forgeapi-error", version = "0.7.0" }
+forgeapi-http = { path = "crates/forgeapi-http", version = "0.7.0" }
+forgeapi-jobs = { path = "crates/forgeapi-jobs", version = "0.7.0" }
+forgeapi-macros = { path = "crates/forgeapi-macros", version = "0.7.0" }
+forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.7.0" }
+forgeapi-mongodb = { path = "crates/forgeapi-mongodb", version = "0.7.0" }
+forgeapi-mysql = { path = "crates/forgeapi-mysql", version = "0.7.0" }
+forgeapi-multipart = { path = "crates/forgeapi-multipart", version = "0.7.0" }
+forgeapi-openapi = { path = "crates/forgeapi-openapi", version = "0.7.0" }
+forgeapi-postgres = { path = "crates/forgeapi-postgres", version = "0.7.0" }
+forgeapi-realtime = { path = "crates/forgeapi-realtime", version = "0.7.0" }
+forgeapi-redis = { path = "crates/forgeapi-redis", version = "0.7.0" }
+forgeapi-router = { path = "crates/forgeapi-router", version = "0.7.0" }
+forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.7.0" }
+forgeapi-storage = { path = "crates/forgeapi-storage", version = "0.7.0" }
+forgeapi-testing = { path = "crates/forgeapi-testing", version = "0.7.0" }
+forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.7.0" }
 
 # Infrastructure
 argon2 = "0.6"
