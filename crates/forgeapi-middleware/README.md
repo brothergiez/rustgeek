@@ -25,8 +25,11 @@ Built-in middleware:
 |---|---|
 | `RequestIdMiddleware` | Assigns or propagates `x-request-id` |
 | `Logger` | Structured request logging with `tracing` |
+| `Metrics` | Request counts, durations and errors in the Prometheus format |
 | `SecurityHeaders` | Secure default response headers |
 | `Cors` | Cross-origin resource sharing with preflight handling; no origin allowed by default |
 | `RateLimit` | Per-client request limits with `429`, `retry-after` and `ratelimit-*` headers |
+| `CrossOriginProtection` | Rejects cross-site state-changing requests (CSRF) |
+| `BodyLimit` | A different request body limit for some routes |
 
 Most applications should depend on the [`forgeapi`](../forgeapi) facade instead.

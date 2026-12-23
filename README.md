@@ -51,6 +51,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Security](#security)
 - [Configuration](#configuration)
 - [Logging](#logging)
+- [Observability](#observability)
 - [Testing](#testing)
 - [Architecture](#architecture)
 - [Examples](#examples)
@@ -86,6 +87,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Layered configuration**: TOML, YAML, JSON, `.env` files and environment
   variables, with profiles, validation, `${VAR}` secret injection and redacted secrets.
 - **Structured logging**: `tracing` spans per request, in pretty, compact or JSON format.
+- **Observability**: Prometheus metrics and liveness and readiness endpoints.
 - **Production safeguards**: request body limits, request timeouts, panic
   isolation, connection limits, header read timeouts and graceful shutdown.
 - **HTTP/1.1 and HTTP/2** through Hyper, with automatic `HEAD` and `OPTIONS` handling.
@@ -479,6 +481,8 @@ app.middleware(RequestIdMiddleware::new())          // x-request-id in and out
 | `Cors` | Answers preflight requests and adds CORS headers for the origins you list. See [Security](#cors). |
 | `RateLimit` | Limits requests per client, answering `429`. See [Security](#rate-limiting). |
 | `CrossOriginProtection` | Rejects cross-site state changes made by browsers. See [Security](#security). |
+| `Metrics` | Counts requests, durations and errors. See [Observability](#observability). |
+| `BodyLimit` | Gives some routes a different request body limit. |
 
 ## Route groups
 
@@ -1525,7 +1529,8 @@ ForgeApi logs through [`tracing`](https://docs.rs/tracing).
 `[logging]` section: `level` accepts any `tracing` filter such as
 `info,my_app=debug`, `RUST_LOG` takes precedence, and `format` is `pretty`, `compact`
 or `json`. Combined with `Logger` and `RequestIdMiddleware`, every log line emitted
-while handling a request carries its request ID:
+while handling a request carries its request ID. A request with a W3C
+`traceparent` header also carries its `trace_id`:
 
 ```json
 {"timestamp":"2026-12-22T13:36:25.613Z","level":"INFO","message":"request completed","status":201,"route":"/api/v1/users","latency_ms":0.5,"remote_addr":"127.0.0.1:51701","error_code":"-","target":"forgeapi_middleware::logger","span":{"method":"POST","path":"/api/v1/users","request_id":"fa6dac75-a2da-46f8-89be-4397962d2667","name":"request"}}
@@ -1533,6 +1538,41 @@ while handling a request carries its request ID:
 
 The `logging` and `yaml` features are enabled by default and can be disabled with
 `default-features = false`.
+
+## Observability
+
+```rust
+use forgeapi::health::Health;
+use forgeapi::middleware::Metrics;
+
+let metrics = Metrics::new()
+    .gauge("cart_items", "Items in all carts.", move || carts.len() as f64);
+let metrics = forgeapi::database::observe(metrics, &db); // with `database`
+app.metrics(metrics); // first, so that it measures all middleware
+
+let database = db.clone();
+app.health(Health::new().check("database", move || {
+    let database = database.clone();
+    async move { database.ping().await }
+}));
+```
+
+| Endpoint | Answers |
+|---|---|
+| `GET /metrics` | Prometheus text format |
+| `GET /health/live` | `200` while the process serves requests |
+| `GET /health/ready`, `GET /health` | `200` when every check passes, `503` otherwise |
+
+Request metrics are `http_requests_total` (by method, route pattern and status),
+the `http_request_duration_seconds` histogram, `http_errors_total` (by error
+code), `http_requests_in_flight` and `http_requests_aborted_total`. `observe`
+adds `database_queries_total`, `database_query_errors_total`,
+`database_query_seconds_total` and the pool's connection gauges.
+
+Health reports name the failing check, while the reason is only logged. These
+endpoints are ordinary routes: global middleware applies to them, and they are
+public unless you protect them. `app.metrics` returns the route, so
+`.middleware(..)` can guard it; otherwise block `/metrics` at your proxy.
 
 ## Testing
 

@@ -9,8 +9,10 @@ use crate::{Middleware, Next};
 /// Structured request logging with [`tracing`].
 ///
 /// Every request runs inside a `request` span carrying `method`, `path` and
-/// `request_id`, so log events emitted by handlers inherit those fields. When the
-/// response is ready, a `request completed` event is emitted with:
+/// `request_id`, so log events emitted by handlers inherit those fields. A
+/// request with a valid [W3C `traceparent`](https://www.w3.org/TR/trace-context/)
+/// header also gets its `trace_id`, which correlates the logs with the caller's
+/// trace. When the response is ready, a `request completed` event is emitted with:
 ///
 /// | Field | Description |
 /// |---|---|
@@ -74,7 +76,11 @@ impl Middleware for Logger {
             method = %ctx.method(),
             path = %ctx.path(),
             request_id = %request_id,
+            trace_id = tracing::field::Empty,
         );
+        if let Some(trace_id) = ctx.header("traceparent").and_then(trace_id) {
+            span.record("trace_id", trace_id);
+        }
 
         Box::pin(async move {
             let response = next.run(ctx).instrument(span.clone()).await;
@@ -99,6 +105,28 @@ impl Middleware for Logger {
             response
         })
     }
+}
+
+/// The trace id of a `traceparent` header: `version-traceid-parentid-flags`.
+fn trace_id(traceparent: &str) -> Option<&str> {
+    let hex = |part: &str, length| {
+        part.len() == length && part.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    };
+    let zero = |part: &str| part.bytes().all(|b| b == b'0');
+
+    let mut parts = traceparent.split('-');
+    let (version, trace, parent, flags) =
+        (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
+    // Later versions may append fields; version 00 has exactly four.
+    let valid = hex(version, 2)
+        && version != "ff"
+        && (version != "00" || parts.next().is_none())
+        && hex(trace, 32)
+        && !zero(trace)
+        && hex(parent, 16)
+        && !zero(parent)
+        && hex(flags, 2);
+    valid.then_some(trace)
 }
 
 #[cfg(test)]
@@ -183,6 +211,28 @@ mod tests {
         assert!(output.contains("WARN"), "{output}");
         assert!(output.contains("status=404"), "{output}");
         assert!(output.contains("error_code=\"NOT_FOUND\""), "{output}");
+    }
+
+    #[test]
+    fn reads_trace_ids() {
+        let id = "4bf92f3577b34da6a3ce929d0e0e4736";
+        let header = format!("00-{id}-00f067aa0ba902b7-01");
+        assert_eq!(trace_id(&header), Some(id));
+        assert_eq!(
+            trace_id(&format!("01-{id}-00f067aa0ba902b7-01-x")),
+            Some(id)
+        );
+        for invalid in [
+            format!("{header}-x"),
+            format!("ff-{id}-00f067aa0ba902b7-01"),
+            format!("00-{}-00f067aa0ba902b7-01", "0".repeat(32)),
+            format!("00-{id}-0000000000000000-01"),
+            format!("00-{}-00f067aa0ba902b7-01", id.to_uppercase()),
+            format!("00-{id}-00f067aa0ba902b7"),
+            "not a traceparent".to_owned(),
+        ] {
+            assert_eq!(trace_id(&invalid), None, "{invalid}");
+        }
     }
 
     #[tokio::test]
