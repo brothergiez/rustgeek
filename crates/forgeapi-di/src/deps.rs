@@ -34,13 +34,25 @@ impl DependencyInfo {
 
 /// A single injectable dependency: `Arc<T>`, or `Option<Arc<T>>` for a dependency
 /// that may not be registered.
-pub trait Dependency: Sized + Send + 'static {
+///
+/// The trait is sealed.
+pub trait Dependency: private::Sealed + Sized + Send + 'static {
     /// Describes the dependency for startup validation.
     fn info() -> DependencyInfo;
 
     /// Resolves the dependency.
     fn resolve(resolver: &Resolver<'_>) -> Result<Self, DiError>;
 }
+
+mod private {
+    pub trait Sealed {}
+    pub trait SealedList {}
+}
+
+impl<T: ?Sized> private::Sealed for Arc<T> {}
+impl<T: ?Sized> private::Sealed for Option<Arc<T>> {}
+impl private::SealedList for () {}
+impl<D: Dependency> private::SealedList for D {}
 
 impl<T: ?Sized + Send + Sync + 'static> Dependency for Arc<T> {
     fn info() -> DependencyInfo {
@@ -67,7 +79,9 @@ impl<T: ?Sized + Send + Sync + 'static> Dependency for Option<Arc<T>> {
 ///
 /// Because dependencies are declared by type, the container knows the complete
 /// dependency graph before constructing anything, and validates it at startup.
-pub trait Dependencies: Sized + Send + 'static {
+///
+/// The trait is sealed.
+pub trait Dependencies: private::SealedList + Sized + Send + 'static {
     /// Appends a description of every dependency to `out`.
     fn describe(out: &mut Vec<DependencyInfo>);
 
@@ -95,6 +109,8 @@ impl<D: Dependency> Dependencies for D {
 
 macro_rules! tuple_dependencies {
     ($($name:ident),+) => {
+        impl<$($name: Dependency),+> private::SealedList for ($($name,)+) {}
+
         impl<$($name: Dependency),+> Dependencies for ($($name,)+) {
             fn describe(out: &mut Vec<DependencyInfo>) {
                 $(out.push($name::info());)+

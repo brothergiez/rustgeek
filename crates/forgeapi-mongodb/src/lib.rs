@@ -355,10 +355,18 @@ async fn collect<T: DeserializeOwned + Send + Sync>(
 }
 
 /// Converts driver results into [`DbError`] results.
-pub trait MongoResultExt<T> {
+///
+/// The trait is sealed.
+pub trait MongoResultExt<T>: private::Sealed {
     /// Maps the error with [`map_error`].
     fn into_db(self) -> Result<T, DbError>;
 }
+
+mod private {
+    pub trait Sealed {}
+}
+
+impl<T> private::Sealed for Result<T, mongodb::error::Error> {}
 
 impl<T> MongoResultExt<T> for Result<T, mongodb::error::Error> {
     fn into_db(self) -> Result<T, DbError> {

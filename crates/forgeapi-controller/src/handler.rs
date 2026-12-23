@@ -14,13 +14,28 @@ use crate::FromContext;
 /// implement [`FromContext`] and returning a future whose output implements
 /// [`IntoResponse`]. The `Args` type parameter only exists to keep these
 /// implementations coherent; it never needs to be named explicitly.
-pub trait Handler<Args>: Clone + Send + Sync + 'static {
+///
+/// The trait is sealed: functions and closures are the only handlers.
+pub trait Handler<Args>: private::Sealed<Args> + Clone + Send + Sync + 'static {
     /// Runs the handler for one request.
     fn call(&self, ctx: RequestContext) -> BoxFuture<'static, Response>;
 }
 
+mod private {
+    pub trait Sealed<Args> {}
+}
+
 macro_rules! impl_handler {
     ($($arg:ident),*) => {
+        #[allow(non_snake_case, unused_mut, unused_variables)]
+        impl<F, Fut, R, $($arg,)*> private::Sealed<($($arg,)*)> for F
+        where
+            F: Fn($($arg),*) -> Fut + Clone + Send + Sync + 'static,
+            Fut: Future<Output = R> + Send + 'static,
+            R: IntoResponse,
+            $($arg: FromContext + Send + 'static,)*
+        {}
+
         #[allow(non_snake_case, unused_mut, unused_variables)]
         impl<F, Fut, R, $($arg,)*> Handler<($($arg,)*)> for F
         where
