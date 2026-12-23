@@ -32,16 +32,9 @@ impl RequestClock {
     }
 }
 
+#[derive(Injectable)]
 pub struct AuthorService {
     authors: Arc<dyn AuthorRepository>,
-}
-
-impl Injectable for AuthorService {
-    type Dependencies = Arc<dyn AuthorRepository>;
-
-    fn inject(authors: Self::Dependencies) -> Self {
-        Self { authors }
-    }
 }
 
 impl AuthorService {
@@ -64,29 +57,12 @@ impl AuthorService {
     }
 }
 
+#[derive(Injectable)]
 pub struct BookService {
     books: Arc<dyn BookRepository>,
     authors: Arc<dyn AuthorRepository>,
     settings: Arc<CatalogSettings>,
     clock: Arc<RequestClock>,
-}
-
-impl Injectable for BookService {
-    type Dependencies = (
-        Arc<dyn BookRepository>,
-        Arc<dyn AuthorRepository>,
-        Arc<CatalogSettings>,
-        Arc<RequestClock>,
-    );
-
-    fn inject((books, authors, settings, clock): Self::Dependencies) -> Self {
-        Self {
-            books,
-            authors,
-            settings,
-            clock,
-        }
-    }
 }
 
 impl BookService {

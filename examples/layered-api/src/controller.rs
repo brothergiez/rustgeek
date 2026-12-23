@@ -17,6 +17,16 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
+fn no_store() -> impl Middleware {
+    from_fn(|ctx: RequestContext, next: Next| async move {
+        let mut response = next.run(ctx).await;
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        response
+    })
+}
+
 /// Rejects requests without a valid `x-api-key` header. The expected key is
 /// resolved from the container, like any other service.
 fn require_api_key() -> impl Middleware {
@@ -35,125 +45,105 @@ fn require_api_key() -> impl Middleware {
     })
 }
 
+#[controller("/api/v1/authors", tag = "Authors")]
 pub struct AuthorController {
     authors: Arc<AuthorService>,
     books: Arc<BookService>,
 }
 
-impl Injectable for AuthorController {
-    type Dependencies = (Arc<AuthorService>, Arc<BookService>);
-
-    fn inject((authors, books): Self::Dependencies) -> Self {
-        Self { authors, books }
-    }
-}
-
-impl Controller for AuthorController {
-    const PREFIX: &'static str = "/api/v1/authors";
-
-    fn routes(routes: &mut ControllerRoutes<Self>) {
-        routes.get("/", Self::index).name("authors.index");
-        routes.get("/:id<uint>", Self::show).name("authors.show");
-        routes
-            .get("/:id<uint>/books", Self::books)
-            .name("authors.books");
-        routes
-            .post("/", Self::store)
-            .name("authors.store")
-            .middleware(require_api_key());
-    }
-}
-
+#[routes]
 impl AuthorController {
-    async fn index(self: Arc<Self>) -> Json<Vec<Author>> {
+    /// List authors.
+    #[get("/", name = "authors.index")]
+    async fn index(&self) -> Json<Vec<Author>> {
         Json(self.authors.list())
     }
 
-    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<Author>> {
+    /// Show an author.
+    #[get("/:id<uint>", name = "authors.show", errors(404 = "No such author"))]
+    async fn show(&self, Path(id): Path<u64>) -> ForgeResult<Json<Author>> {
         Ok(Json(self.authors.get(id)?))
     }
 
-    async fn books(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<Vec<Book>>> {
+    /// List the books of an author.
+    #[get("/:id<uint>/books", name = "authors.books", errors(404 = "No such author"))]
+    async fn books(&self, Path(id): Path<u64>) -> ForgeResult<Json<Vec<Book>>> {
         Ok(Json(self.books.by_author(id)?))
     }
 
+    /// Add an author.
+    #[post("/", name = "authors.store", status = 201, secured, middleware = require_api_key())]
     async fn store(
-        self: Arc<Self>,
+        &self,
         Valid(Json(input)): Valid<Json<CreateAuthor>>,
     ) -> (StatusCode, Json<Author>) {
         (StatusCode::CREATED, Json(self.authors.create(input)))
     }
 }
 
+#[controller("/api/v1/books", tag = "Books", middleware = no_store())]
 pub struct BookController {
     books: Arc<BookService>,
 }
 
-impl Injectable for BookController {
-    type Dependencies = Arc<BookService>;
-
-    fn inject(books: Self::Dependencies) -> Self {
-        Self { books }
-    }
-}
-
-impl Controller for BookController {
-    const PREFIX: &'static str = "/api/v1/books";
-
-    fn routes(routes: &mut ControllerRoutes<Self>) {
-        routes.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
-            let mut response = next.run(ctx).await;
-            response
-                .headers_mut()
-                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-            response
-        }));
-
-        routes.get("/", Self::index).name("books.index");
-        routes.get("/:id<uint>", Self::show).name("books.show");
-        routes
-            .post("/", Self::store)
-            .name("books.store")
-            .middleware(require_api_key());
-        routes
-            .patch("/:id<uint>", Self::update)
-            .name("books.update")
-            .middleware(require_api_key());
-        routes
-            .delete("/:id<uint>", Self::destroy)
-            .name("books.destroy")
-            .middleware(require_api_key());
-    }
-}
-
+#[routes]
 impl BookController {
-    async fn index(
-        self: Arc<Self>,
-        Valid(Query(query)): Valid<Query<ListBooks>>,
-    ) -> Json<Vec<Book>> {
+    /// List books.
+    #[get("/", name = "books.index")]
+    async fn index(&self, Valid(Query(query)): Valid<Query<ListBooks>>) -> Json<Vec<Book>> {
         Json(self.books.list(&query))
     }
 
-    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<Book>> {
+    /// Show a book.
+    #[get("/:id<uint>", name = "books.show", errors(404 = "No such book"))]
+    async fn show(&self, Path(id): Path<u64>) -> ForgeResult<Json<Book>> {
         Ok(Json(self.books.get(id)?))
     }
 
+    /// Add a book.
+    #[post(
+        "/",
+        name = "books.store",
+        status = 201,
+        secured,
+        errors(409 = "The ISBN is already taken"),
+        middleware = require_api_key()
+    )]
     async fn store(
-        self: Arc<Self>,
+        &self,
         Valid(Json(input)): Valid<Json<CreateBook>>,
     ) -> ForgeResult<(StatusCode, Json<Book>)> {
         Ok((StatusCode::CREATED, Json(self.books.create(input)?)))
     }
 
+    /// Change a book.
+    ///
+    /// Only the fields that are present are changed.
+    #[patch(
+        "/:id<uint>",
+        name = "books.update",
+        secured,
+        errors(404 = "No such book"),
+        middleware = require_api_key()
+    )]
     async fn update(
-        self: Arc<Self>,
+        &self,
         Path(id): Path<u64>,
         Valid(Json(input)): Valid<Json<UpdateBook>>,
     ) -> ForgeResult<Json<Book>> {
         Ok(Json(self.books.update(id, input)?))
     }
 
-    async fn destroy(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<StatusCode> {
+    /// Delete a book.
+    #[delete(
+        "/:id<uint>",
+        name = "books.destroy",
+        status = 204,
+        secured,
+        errors(404 = "No such book"),
+        middleware = require_api_key()
+    )]
+    async fn destroy(&self, Path(id): Path<u64>) -> ForgeResult<StatusCode> {
         self.books.delete(id)?;
         Ok(StatusCode::NO_CONTENT)
     }

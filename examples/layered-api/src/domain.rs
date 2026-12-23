@@ -2,14 +2,14 @@
 
 use forgeapi::prelude::*;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ApiSchema)]
 pub struct Author {
     pub id: u64,
     pub name: String,
     pub bio: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ApiSchema)]
 pub struct Book {
     pub id: u64,
     pub author_id: u64,

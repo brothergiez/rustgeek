@@ -27,6 +27,8 @@
 //!      -H 'content-type: application/json' -d '{"tags":["sf","classic"]}'
 //! curl -X DELETE http://127.0.0.1:3000/api/v1/books/1 -H 'x-api-key: dev-secret'
 //! ```
+//!
+//! The API documentation is at <http://127.0.0.1:3000/docs>.
 
 mod controller;
 mod domain;
@@ -97,6 +99,13 @@ fn app(config: Config) -> Result<ForgeApp, ConfigError> {
         .middleware(SecurityHeaders::new());
     app.error_handler(render_error);
 
+    // Swagger UI at /docs, the document at /openapi.json.
+    app.openapi(
+        OpenApi::new("Library Catalog", env!("CARGO_PKG_VERSION"))
+            .description("Authors and their books.")
+            .api_key("x-api-key"),
+    );
+
     app.get("/health", || async { "OK" });
     app.controller::<AuthorController>()
         .controller::<BookController>();
@@ -127,43 +136,39 @@ async fn main() -> ForgeResult<()> {
 mod tests {
     use forgeapi::config::Format;
     use forgeapi::serde_json::Value;
+    use forgeapi::testing::TestClient;
 
     use super::*;
 
     const KEY: &str = "test-key";
 
-    fn service() -> ForgeService {
+    fn client() -> TestClient {
         let config = Config::builder()
             .source(Format::Toml, include_str!("../forge.toml"))
             .env_vars([("API_KEY", KEY)])
             .build()
             .unwrap();
-        app(config).unwrap().into_service()
+        app(config).unwrap().into_test_client()
     }
 
     async fn send(
-        service: &ForgeService,
+        client: &TestClient,
         method: Method,
         uri: &str,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
-        let mut request = Request::builder().method(method).uri(uri);
-        if body.is_some() {
-            request = request
-                .header("content-type", "application/json")
-                .header("x-api-key", KEY);
+        let mut request = client.request(method, uri);
+        if let Some(body) = body {
+            request = request.header("x-api-key", KEY).json(&body);
         }
-        let body = body.map_or_else(Body::empty, |body| Body::from(body.to_string()));
-        let response = service.handle(request.body(body).unwrap()).await;
-        let status = response.status();
-        let bytes = response.into_body().collect().await.unwrap();
-        let json = forgeapi::serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-        (status, json)
+        let response = request.send().await;
+        let json = forgeapi::serde_json::from_slice(response.bytes()).unwrap_or(Value::Null);
+        (response.status(), json)
     }
 
-    async fn seed(service: &ForgeService) {
+    async fn seed(client: &TestClient) {
         let author = json!({ "name": "Ursula K. Le Guin" });
-        let (status, _) = send(service, Method::POST, "/api/v1/authors", Some(author)).await;
+        let (status, _) = send(client, Method::POST, "/api/v1/authors", Some(author)).await;
         assert_eq!(status, StatusCode::CREATED);
 
         let book = json!({
@@ -173,38 +178,38 @@ mod tests {
             "year": 1974,
             "tags": ["sf"],
         });
-        let (status, _) = send(service, Method::POST, "/api/v1/books", Some(book)).await;
+        let (status, _) = send(client, Method::POST, "/api/v1/books", Some(book)).await;
         assert_eq!(status, StatusCode::CREATED);
     }
 
     #[tokio::test]
     async fn manages_books_through_the_layers() {
-        let service = service();
-        seed(&service).await;
+        let client = client();
+        seed(&client).await;
 
-        let (status, book) = send(&service, Method::GET, "/api/v1/books/1", None).await;
+        let (status, book) = send(&client, Method::GET, "/api/v1/books/1", None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(book["title"], "The Dispossessed");
         assert_eq!(book["created_at"], book["updated_at"]);
 
         let patch = json!({ "tags": ["sf", "classic"] });
-        let (status, book) = send(&service, Method::PATCH, "/api/v1/books/1", Some(patch)).await;
+        let (status, book) = send(&client, Method::PATCH, "/api/v1/books/1", Some(patch)).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(book["tags"], json!(["sf", "classic"]));
         assert_eq!(book["year"], 1974);
 
-        let (status, books) = send(&service, Method::GET, "/api/v1/authors/1/books", None).await;
+        let (status, books) = send(&client, Method::GET, "/api/v1/authors/1/books", None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(books.as_array().unwrap().len(), 1);
 
-        let (status, books) = send(&service, Method::GET, "/api/v1/books?author_id=2", None).await;
+        let (status, books) = send(&client, Method::GET, "/api/v1/books?author_id=2", None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(books, json!([]));
     }
 
     #[tokio::test]
     async fn validates_requests() {
-        let service = service();
+        let client = client();
         let book = json!({
             "author_id": 1,
             "title": " ",
@@ -212,7 +217,7 @@ mod tests {
             "year": 3000,
             "tags": ["", "ok"],
         });
-        let (status, body) = send(&service, Method::POST, "/api/v1/books", Some(book)).await;
+        let (status, body) = send(&client, Method::POST, "/api/v1/books", Some(book)).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(body["code"], "VALIDATION_ERROR");
         assert_eq!(
@@ -226,32 +231,32 @@ mod tests {
         );
         assert!(body["request_id"].is_string());
 
-        let (status, body) = send(&service, Method::GET, "/api/v1/books?limit=0", None).await;
+        let (status, body) = send(&client, Method::GET, "/api/v1/books?limit=0", None).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         assert!(body["errors"]["limit"].is_array());
     }
 
     #[tokio::test]
     async fn maps_domain_errors() {
-        let service = service();
+        let client = client();
 
         let book =
             json!({ "author_id": 9, "title": "Orphan", "isbn": "9780000000001", "year": 2000 });
-        let (status, body) = send(&service, Method::POST, "/api/v1/books", Some(book)).await;
+        let (status, body) = send(&client, Method::POST, "/api/v1/books", Some(book)).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(
             body["errors"]["author_id"],
             json!(["Author 9 does not exist"])
         );
 
-        seed(&service).await;
+        seed(&client).await;
         let duplicate =
             json!({ "author_id": 1, "title": "Copy", "isbn": "9780061054884", "year": 1974 });
-        let (status, body) = send(&service, Method::POST, "/api/v1/books", Some(duplicate)).await;
+        let (status, body) = send(&client, Method::POST, "/api/v1/books", Some(duplicate)).await;
         assert_eq!(status, StatusCode::CONFLICT);
         assert_eq!(body["code"], "CONFLICT");
 
-        let (status, body) = send(&service, Method::GET, "/api/v1/authors/7", None).await;
+        let (status, body) = send(&client, Method::GET, "/api/v1/authors/7", None).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(body["message"], "Author 7 not found");
         assert_eq!(body["path"], "/api/v1/authors/7");
@@ -259,14 +264,22 @@ mod tests {
 
     #[tokio::test]
     async fn requires_an_api_key_for_writes() {
-        let service = service();
-        let request = Request::builder()
-            .method(Method::DELETE)
-            .uri("/api/v1/books/1")
-            .body(Body::empty())
-            .unwrap();
-        let response = service.handle(request).await;
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-        assert_eq!(response.headers()["cache-control"], "no-store");
+        let client = client();
+        let response = client.delete("/api/v1/books/1").send().await;
+        response.assert_status(401);
+        assert_eq!(response.header("cache-control"), Some("no-store"));
+    }
+
+    #[tokio::test]
+    async fn documents_the_api() {
+        let response = client().get("/openapi.json").send().await;
+        let document: Value = response.assert_status(200).json();
+        let book = &document["paths"]["/api/v1/books/{id}"];
+        assert_eq!(book["patch"]["summary"], "Change a book.");
+        assert_eq!(book["delete"]["security"], json!([{ "apiKeyAuth": [] }]));
+        assert_eq!(
+            document["components"]["schemas"]["CreateAuthor"]["required"],
+            json!(["name"])
+        );
     }
 }

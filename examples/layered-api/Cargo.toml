@@ -8,10 +8,13 @@ license.workspace = true
 publish = false
 
 [dependencies]
-forgeapi.workspace = true
+forgeapi = { workspace = true, features = ["openapi"] }
 serde = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 tracing.workspace = true
+
+[dev-dependencies]
+forgeapi = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

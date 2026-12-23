@@ -2,90 +2,55 @@
 
 use forgeapi::prelude::*;
 
-const ISBN_FORMAT: &str = "Must be a 13-digit ISBN";
-
 fn is_isbn13(value: &str) -> bool {
     value.len() == 13 && value.bytes().all(|byte| byte.is_ascii_digit())
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate, ApiSchema)]
 pub struct CreateAuthor {
+    #[validate(required, length(min = 2, max = 100))]
     pub name: String,
     #[serde(default)]
+    #[validate(length(max = 500))]
     pub bio: Option<String>,
 }
 
-impl Validate for CreateAuthor {
-    fn validate(&self) -> Result<(), ValidationErrors> {
-        let mut v = Validator::new();
-        v.field("name", &self.name).required().length(2, 100);
-        v.field("bio", &self.bio).max_length(500);
-        v.finish()
-    }
-}
-
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate, ApiSchema)]
 pub struct CreateBook {
     pub author_id: u64,
+    #[validate(required, length(max = 200))]
     pub title: String,
+    #[validate(required, matches(is_isbn13, message = "Must be a 13-digit ISBN"))]
     pub isbn: String,
+    #[validate(range(min = 1450, max = 2100))]
     pub year: u16,
     #[serde(default)]
+    #[validate(length(max = 5), each(required, length(max = 30)))]
     pub tags: Vec<String>,
 }
 
-impl Validate for CreateBook {
-    fn validate(&self) -> Result<(), ValidationErrors> {
-        let mut v = Validator::new();
-        v.field("title", &self.title).required().max_length(200);
-        v.field("isbn", &self.isbn)
-            .required()
-            .matches(is_isbn13, ISBN_FORMAT);
-        v.field("year", &self.year).range(1450, 2100);
-        v.field("tags", &self.tags).max_length(5);
-        v.each("tags", &self.tags, |tag| {
-            tag.required().max_length(30);
-        });
-        v.finish()
-    }
+fn is_not_blank(value: &str) -> bool {
+    !value.trim().is_empty()
 }
 
 /// A partial update: absent fields keep their current value.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate, ApiSchema)]
 pub struct UpdateBook {
+    #[validate(
+        matches(is_not_blank, message = "Must not be blank"),
+        length(max = 200)
+    )]
     pub title: Option<String>,
+    #[validate(range(min = 1450, max = 2100))]
     pub year: Option<u16>,
+    #[validate(length(max = 5), each(required, length(max = 30)))]
     pub tags: Option<Vec<String>>,
 }
 
-impl Validate for UpdateBook {
-    fn validate(&self) -> Result<(), ValidationErrors> {
-        let mut v = Validator::new();
-        v.field("title", &self.title)
-            .matches(|title| !title.trim().is_empty(), "Must not be blank")
-            .max_length(200);
-        v.field("year", &self.year).range(1450, 2100);
-        v.field("tags", &self.tags).max_length(5);
-        if let Some(tags) = &self.tags {
-            v.each("tags", tags, |tag| {
-                tag.required().max_length(30);
-            });
-        }
-        v.finish()
-    }
-}
-
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Validate, ApiSchema)]
 pub struct ListBooks {
     pub author_id: Option<u64>,
     pub offset: Option<usize>,
+    #[validate(range(min = 1))]
     pub limit: Option<usize>,
-}
-
-impl Validate for ListBooks {
-    fn validate(&self) -> Result<(), ValidationErrors> {
-        let mut v = Validator::new();
-        v.field("limit", &self.limit).min(1);
-        v.finish()
-    }
 }
