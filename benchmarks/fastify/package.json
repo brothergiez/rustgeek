@@ -1,0 +1,7 @@
+{
+  "name": "forgeapi-load-fastify",
+  "private": true,
+  "dependencies": {
+    "fastify": "^5.12.0"
+  }
+}

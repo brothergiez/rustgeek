@@ -1,0 +1,21 @@
+# The Rust servers of the load comparison. A workspace of its own, so that the
+# competing frameworks never become dependencies of ForgeApi.
+[workspace]
+
+[package]
+name = "forgeapi-load-servers"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+actix-web = "4"
+axum = "0.8"
+forgeapi = { path = "../../crates/forgeapi" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

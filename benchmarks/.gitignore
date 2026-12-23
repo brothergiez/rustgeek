@@ -1,0 +1,6 @@
+rust/target/
+rust/Cargo.lock
+fastify/node_modules/
+fastify/package-lock.json
+aspnet/bin/
+aspnet/obj/
