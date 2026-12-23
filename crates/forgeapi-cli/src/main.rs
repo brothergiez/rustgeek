@@ -1,6 +1,7 @@
 //! `forge`, the command line tool of the ForgeApi framework.
 
 mod make;
+mod migrate;
 mod names;
 mod new;
 mod project;
@@ -73,6 +74,46 @@ enum Command {
         /// Such as `AuthMiddleware` or `auth`
         name: String,
     },
+    /// Create the up and down scripts of a migration
+    #[command(name = "make:migration")]
+    MakeMigration {
+        /// Such as `create_users`
+        name: String,
+    },
+    /// Apply pending migrations, or manage them with a subcommand
+    Migrate {
+        #[command(subcommand)]
+        action: Option<MigrateAction>,
+    },
+    /// Revert the most recent migrations
+    #[command(name = "migrate:rollback")]
+    MigrateRollback {
+        /// How many migrations to revert
+        #[arg(long, default_value_t = 1)]
+        steps: usize,
+    },
+    /// Show which migrations are applied
+    #[command(name = "migrate:status")]
+    MigrateStatus,
+}
+
+#[derive(Debug, Subcommand)]
+enum MigrateAction {
+    /// Create the up and down scripts of a migration
+    Create {
+        /// Such as `create_users`
+        name: String,
+    },
+    /// Apply pending migrations
+    Up,
+    /// Show which migrations are applied
+    Status,
+    /// Revert the most recent migrations
+    Rollback {
+        /// How many migrations to revert
+        #[arg(long, default_value_t = 1)]
+        steps: usize,
+    },
 }
 
 fn main() -> ExitCode {
@@ -103,6 +144,21 @@ fn run(command: Command) -> Result<ExitCode> {
         Command::MakeService { name } => make::generate(&project()?, Kind::Service, &name)?,
         Command::MakeModel { name } => make::generate(&project()?, Kind::Model, &name)?,
         Command::MakeMiddleware { name } => make::generate(&project()?, Kind::Middleware, &name)?,
+        Command::MakeMigration { name }
+        | Command::Migrate {
+            action: Some(MigrateAction::Create { name }),
+        } => migrate::create(&project()?, &name)?,
+        Command::Migrate {
+            action: None | Some(MigrateAction::Up),
+        } => migrate::run(&project()?, migrate::Action::Up)?,
+        Command::MigrateStatus
+        | Command::Migrate {
+            action: Some(MigrateAction::Status),
+        } => migrate::run(&project()?, migrate::Action::Status)?,
+        Command::MigrateRollback { steps }
+        | Command::Migrate {
+            action: Some(MigrateAction::Rollback { steps }),
+        } => migrate::run(&project()?, migrate::Action::Rollback(steps))?,
     }
     Ok(ExitCode::SUCCESS)
 }

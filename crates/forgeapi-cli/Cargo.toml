@@ -16,7 +16,10 @@ name = "forge"
 path = "src/main.rs"
 
 [dependencies]
+forgeapi = { workspace = true, features = ["postgres", "mysql"] }
+
 clap = { workspace = true, features = ["derive"] }
+tokio = { workspace = true, features = ["rt-multi-thread"] }
 
 [lints]
 workspace = true

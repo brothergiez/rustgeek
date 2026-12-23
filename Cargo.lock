@@ -746,6 +746,8 @@ name = "forgeapi-cli"
 version = "0.5.0"
 dependencies = [
  "clap",
+ "forgeapi",
+ "tokio",
 ]
 
 [[package]]
