@@ -17,10 +17,11 @@ mod cache;
 mod queue;
 
 use std::fmt;
+use std::time::Duration;
 
 use forgeapi_cache::Cache;
 use forgeapi_jobs::Queue;
-use redis::aio::ConnectionManager;
+use redis::aio::{ConnectionManager, ConnectionManagerConfig};
 
 pub use cache::RedisCache;
 pub use queue::RedisQueue;
@@ -29,21 +30,32 @@ pub use redis::RedisError;
 /// The prefix of every key unless another one is chosen.
 const DEFAULT_PREFIX: &str = "forge";
 
+/// How long the queue waits for an answer. Giving up sooner could lose a
+/// reservation the server went on to make, delaying the job until its lease ends.
+const QUEUE_RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// A connection to Redis that reconnects when it is lost.
 ///
 /// Cloning is cheap and shares the connection.
 #[derive(Clone)]
 pub struct Redis {
     connection: ConnectionManager,
+    /// Apart from the cache, which must not hold up requests for long.
+    queue_connection: ConnectionManager,
     prefix: String,
 }
 
 impl Redis {
     /// Connects to a `redis://[user:password@]host:port[/database]` URL.
     pub async fn connect(url: &str) -> Result<Self, RedisError> {
-        let connection = redis::Client::open(url)?.get_connection_manager().await?;
+        let client = redis::Client::open(url)?;
+        let connection = client.get_connection_manager().await?;
+        let patient =
+            ConnectionManagerConfig::new().set_response_timeout(Some(QUEUE_RESPONSE_TIMEOUT));
+        let queue_connection = client.get_connection_manager_with_config(patient).await?;
         Ok(Self {
             connection,
+            queue_connection,
             prefix: DEFAULT_PREFIX.to_owned(),
         })
     }
@@ -70,7 +82,7 @@ impl Redis {
 
     /// The store behind [`queue`](Self::queue).
     pub fn queue_store(&self) -> RedisQueue {
-        RedisQueue::new(self.connection.clone(), &self.prefix)
+        RedisQueue::new(self.queue_connection.clone(), &self.prefix)
     }
 
     /// A typed cache.
