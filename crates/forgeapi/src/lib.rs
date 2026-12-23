@@ -74,6 +74,7 @@ mod canonical;
 pub mod database;
 mod error_handler;
 mod group;
+pub mod health;
 mod introspect;
 mod kernel;
 #[cfg(feature = "logging")]

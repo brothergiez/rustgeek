@@ -29,7 +29,7 @@ const MAX_ERROR_CODES: usize = 100;
 /// | `http_requests_in_flight` | | gauge |
 /// | `http_requests_aborted_total` | | counter |
 ///
-/// `route` is the matched route pattern, such as `/users/{id}`, or `unmatched`,
+/// `route` is the matched route pattern, such as `/users/:id`, or `unmatched`,
 /// so clients cannot create new series by requesting new paths. Durations end
 /// when the response headers are ready, so they exclude streamed bodies.
 /// Aborted requests are those dropped before a response, for example because
@@ -322,7 +322,7 @@ mod tests {
                     "/hang" => std::future::pending().await,
                     "/missing" => ForgeError::not_found("nothing here").into_response(),
                     path => {
-                        let route = MatchedRoute(Arc::from("/users/{id}"));
+                        let route = MatchedRoute(Arc::from("/users/:id"));
                         let mut response = path.to_owned().into_response();
                         response.extensions_mut().insert(route);
                         response
@@ -352,11 +352,11 @@ mod tests {
 
         let output = metrics.render();
         for line in [
-            r#"http_requests_total{method="GET",route="/users/{id}",status="200"} 2"#,
+            r#"http_requests_total{method="GET",route="/users/:id",status="200"} 2"#,
             r#"http_requests_total{method="OTHER",route="unmatched",status="404"} 1"#,
-            r#"http_request_duration_seconds_bucket{method="GET",route="/users/{id}",le="+Inf"} 2"#,
-            r#"http_request_duration_seconds_bucket{method="GET",route="/users/{id}",le="10"} 2"#,
-            r#"http_request_duration_seconds_count{method="GET",route="/users/{id}"} 2"#,
+            r#"http_request_duration_seconds_bucket{method="GET",route="/users/:id",le="+Inf"} 2"#,
+            r#"http_request_duration_seconds_bucket{method="GET",route="/users/:id",le="10"} 2"#,
+            r#"http_request_duration_seconds_count{method="GET",route="/users/:id"} 2"#,
             r#"http_errors_total{code="NOT_FOUND"} 1"#,
             "http_requests_in_flight 0",
             "http_requests_aborted_total 0",

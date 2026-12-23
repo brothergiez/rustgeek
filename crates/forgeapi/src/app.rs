@@ -6,15 +6,18 @@ use forgeapi_config::{Config, ConfigError};
 use forgeapi_context::DEFAULT_BODY_LIMIT;
 use forgeapi_controller::{BoxedHandler, Controller, ControllerRoutes, Handler};
 use forgeapi_core::lifecycle::shutdown_signal;
-use forgeapi_core::{AppState, Extensions, ForgeError, ForgeResult, IntoResponse, Method};
+use forgeapi_core::{
+    AppState, Extensions, ForgeError, ForgeResult, HeaderValue, IntoResponse, Method, header,
+};
 use forgeapi_di::{ContainerBuilder, DiError, Lifetime};
 use forgeapi_http::{Server, ServerConfig};
-use forgeapi_middleware::{BoxMiddleware, Middleware};
+use forgeapi_middleware::{BoxMiddleware, Metrics, Middleware};
 use forgeapi_router::{RouteError, RouteId, RouteInfo, Router};
 use tokio::net::{TcpListener, ToSocketAddrs};
 
 use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 use crate::group::{RouteGroup, join_paths};
+use crate::health::Health;
 use crate::introspect;
 use crate::kernel::{ForgeService, KernelParts};
 use crate::settings::{ServerSettings, TlsSettings};
@@ -337,6 +340,59 @@ impl ForgeApp {
     /// ```
     pub fn services(&mut self) -> &mut ContainerBuilder {
         &mut self.services
+    }
+
+    /// Collects request metrics and serves them to Prometheus at
+    /// `GET /metrics`.
+    ///
+    /// Call this before adding other middleware, so that the metrics cover
+    /// them too. The endpoint is public unless protected, which the returned
+    /// builder allows; otherwise keep it off the internet at the proxy.
+    ///
+    /// ```
+    /// use forgeapi::prelude::*;
+    /// use forgeapi::middleware::Metrics;
+    ///
+    /// let mut app = ForgeApp::new();
+    /// app.metrics(Metrics::new());
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics when `GET /metrics` is already registered.
+    pub fn metrics(&mut self, metrics: Metrics) -> RouteBuilder<'_> {
+        self.middleware(metrics.clone());
+        self.get("/metrics", move || {
+            let metrics = metrics.clone();
+            async move {
+                let mut response = metrics.render().into_response();
+                response.headers_mut().insert(
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("text/plain; version=0.0.4; charset=utf-8"),
+                );
+                response
+            }
+        })
+    }
+
+    /// Serves `GET /health`, `GET /health/live` and `GET /health/ready`; see
+    /// [`health`](crate::health).
+    ///
+    /// Global middleware applies to them as to any route.
+    ///
+    /// # Panics
+    ///
+    /// Panics when one of the three routes is already registered.
+    pub fn health(&mut self, health: Health) -> &mut Self {
+        self.get("/health/live", || async { Health::live() });
+        for path in ["/health", "/health/ready"] {
+            let health = health.clone();
+            self.get(path, move || {
+                let health = health.clone();
+                async move { health.ready().await }
+            });
+        }
+        self
     }
 
     /// Adds global middleware, which runs for every request, including requests
