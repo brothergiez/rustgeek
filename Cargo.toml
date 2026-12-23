@@ -25,6 +25,7 @@ forgeapi-database = { path = "crates/forgeapi-database", version = "0.6.0" }
 forgeapi-di = { path = "crates/forgeapi-di", version = "0.6.0" }
 forgeapi-error = { path = "crates/forgeapi-error", version = "0.6.0" }
 forgeapi-http = { path = "crates/forgeapi-http", version = "0.6.0" }
+forgeapi-jobs = { path = "crates/forgeapi-jobs", version = "0.6.0" }
 forgeapi-macros = { path = "crates/forgeapi-macros", version = "0.6.0" }
 forgeapi-middleware = { path = "crates/forgeapi-middleware", version = "0.6.0" }
 forgeapi-mongodb = { path = "crates/forgeapi-mongodb", version = "0.6.0" }

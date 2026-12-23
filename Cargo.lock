@@ -856,6 +856,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-jobs"
+version = "0.6.0"
+dependencies = [
+ "forgeapi-core",
+ "forgeapi-di",
+ "forgeapi-error",
+ "forgeapi-jobs",
+ "getrandom 0.4.4",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "forgeapi-macros"
 version = "0.6.0"
 dependencies = [
