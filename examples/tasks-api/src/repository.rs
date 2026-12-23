@@ -135,9 +135,9 @@ impl Injectable for TaskRepository {
 }
 
 /// A task referencing a missing project violates its foreign key.
-fn missing_project(error: DbError, project_id: i64) -> ForgeError {
+fn missing_project(error: DbError, project_id: i64) -> GeekError {
     if error.constraint_kind() == Some(ConstraintKind::ForeignKey) {
-        ForgeError::not_found(format!("Project {project_id} not found"))
+        GeekError::not_found(format!("Project {project_id} not found"))
     } else {
         error.into()
     }
@@ -166,7 +166,7 @@ impl TaskRepository {
         self.db.query(query).fetch_all().await
     }
 
-    pub async fn create(&self, project_id: i64, input: CreateTask) -> ForgeResult<Task> {
+    pub async fn create(&self, project_id: i64, input: CreateTask) -> GeekResult<Task> {
         self.db
             .query(
                 Insert::into("tasks")

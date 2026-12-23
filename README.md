@@ -69,7 +69,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Async handlers**: plain `async fn`s with up to twelve typed extractors.
 - **Typed extraction**: `Path`, `Query`, `Json`, `State`, `Extension`, headers,
   raw bodies and custom extractors.
-- **Consistent errors**: one `ForgeError` type, a stable JSON error format, and
+- **Consistent errors**: one `GeekError` type, a stable JSON error format, and
   sanitized server errors that never leak internals.
 - **Middleware engine**: a deterministic onion of global, group and route
   middleware, with built-in request IDs, structured logging and security headers.
@@ -131,15 +131,15 @@ async fn health() -> &'static str {
     "ForgeApi is running"
 }
 
-async fn hello(Path(name): Path<String>) -> ForgeResult<Json<HelloResponse>> {
+async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
     Ok(Json(HelloResponse {
         message: format!("Hello, {}!", name),
     }))
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
-    let mut app = ForgeApp::new();
+async fn main() -> GeekResult<()> {
+    let mut app = GeekApp::new();
 
     app.get("/health", health);
     app.get("/hello/:name", hello);
@@ -287,7 +287,7 @@ async fn list_posts(
     State(db): State<Database>,
     Path(user_id): Path<u64>,
     Query(paging): Query<Paging>,
-) -> ForgeResult<Json<Vec<Post>>> {
+) -> GeekResult<Json<Vec<Post>>> {
     db.posts_of(user_id, paging.page.unwrap_or(1)).await.map(Json)
 }
 ```
@@ -305,7 +305,7 @@ async fn list_posts(
 | `Valid<E>` | `Json`, `Query` or `Path`, then validates it | `422` with field errors |
 | `Inject<T>` | a service from the container | `500` when not registered |
 | `Option<T>` | any extractor, `None` on failure | never fails |
-| `Result<T, ForgeError>` | any extractor, with the error | never fails |
+| `Result<T, GeekError>` | any extractor, with the error | never fails |
 
 ### Custom extractors
 
@@ -313,10 +313,10 @@ async fn list_posts(
 struct ApiKey(String);
 
 impl FromContext for ApiKey {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.header("x-api-key")
             .map(|key| ApiKey(key.to_owned()))
-            .ok_or_else(|| ForgeError::unauthorized("Missing API key"))
+            .ok_or_else(|| GeekError::unauthorized("Missing API key"))
     }
 }
 ```
@@ -334,10 +334,10 @@ impl FromContext for ApiKey {
 | `(StatusCode, R)` | `R` with a different status |
 | `(HeaderMap, R)`, `(StatusCode, HeaderMap, R)` | `R` with extra headers |
 | `Result<T, E>` | `T` or `E`, both `IntoResponse` |
-| `ForgeError` | a JSON error document |
+| `GeekError` | a JSON error document |
 
 ```rust
-async fn create_user(Json(input): Json<NewUser>) -> ForgeResult<(StatusCode, Json<User>)> {
+async fn create_user(Json(input): Json<NewUser>) -> GeekResult<(StatusCode, Json<User>)> {
     let user = users::create(input).await?;
     Ok((StatusCode::CREATED, Json(user)))
 }
@@ -346,7 +346,7 @@ async fn create_user(Json(input): Json<NewUser>) -> ForgeResult<(StatusCode, Jso
 ## Error handling
 
 All failures, whether raised by the framework, extractors or your own code, are
-`ForgeError`s and render the same way:
+`GeekError`s and render the same way:
 
 ```json
 {
@@ -361,10 +361,10 @@ All failures, whether raised by the framework, extractors or your own code, are
 ```
 
 ```rust
-ForgeError::not_found("User 42 does not exist");
-ForgeError::validation("Request validation failed").with_details(field_errors);
-ForgeError::new(StatusCode::IM_A_TEAPOT, "TEAPOT", "Short and stout");
-ForgeError::from_error(io_error); // 500 that keeps the cause for logs only
+GeekError::not_found("User 42 does not exist");
+GeekError::validation("Request validation failed").with_details(field_errors);
+GeekError::new(StatusCode::IM_A_TEAPOT, "TEAPOT", "Short and stout");
+GeekError::from_error(io_error); // 500 that keeps the cause for logs only
 ```
 
 Server errors (`5xx`) are **sanitized**: clients only see the generic status message,
@@ -388,14 +388,14 @@ are caught and turned into `500 Internal Server Error` responses.
 
 ### Centralized error handling
 
-Map your own error types into `ForgeError` with `From`, so `?` works everywhere:
+Map your own error types into `GeekError` with `From`, so `?` works everywhere:
 
 ```rust
-impl From<OrderError> for ForgeError {
+impl From<OrderError> for GeekError {
     fn from(error: OrderError) -> Self {
         match error {
-            OrderError::NotFound(id) => ForgeError::not_found(format!("Order {id} not found")),
-            OrderError::AlreadyPaid => ForgeError::conflict("The order is already paid"),
+            OrderError::NotFound(id) => GeekError::not_found(format!("Order {id} not found")),
+            OrderError::AlreadyPaid => GeekError::conflict("The order is already paid"),
         }
     }
 }
@@ -543,7 +543,7 @@ impl Validate for CreateUser {
     }
 }
 
-async fn create_user(Valid(Json(input)): Valid<Json<CreateUser>>) -> ForgeResult<Json<User>> {
+async fn create_user(Valid(Json(input)): Valid<Json<CreateUser>>) -> GeekResult<Json<User>> {
     // `input` is guaranteed to be valid here.
 }
 ```
@@ -595,7 +595,7 @@ dependencies as arguments, and the container builds them in the right order:
 ```rust
 use std::sync::Arc;
 
-let mut app = ForgeApp::new();
+let mut app = GeekApp::new();
 app.services()
     .instance_arc::<dyn UserRepository>(Arc::new(PostgresUsers::new(pool)))
     .singleton(|users: Arc<dyn UserRepository>| Arc::new(UserService::new(users)))
@@ -648,7 +648,7 @@ The container is validated when the application starts: missing dependencies,
 circular dependencies (reported with the full cycle) and singletons that would capture
 request-scoped services fail fast with a descriptive error. Use `Option<Arc<T>>` for
 optional dependencies and `try_register` for fallible factories. With
-`ForgeApp::from_config`, the `Config` itself is injectable, so typed settings can be
+`GeekApp::from_config`, the `Config` itself is injectable, so typed settings can be
 registered as services.
 
 ## Controllers
@@ -671,7 +671,7 @@ impl UserController {
     }
 
     #[get("/:id<uint>", name = "users.show")]
-    async fn show(&self, Path(id): Path<u64>) -> ForgeResult<Json<User>> {
+    async fn show(&self, Path(id): Path<u64>) -> GeekResult<Json<User>> {
         Ok(Json(self.users.get(id)?))
     }
 
@@ -679,7 +679,7 @@ impl UserController {
     async fn store(
         &self,
         Valid(Json(input)): Valid<Json<CreateUser>>,
-    ) -> ForgeResult<(StatusCode, Json<User>)> {
+    ) -> GeekResult<(StatusCode, Json<User>)> {
         Ok((StatusCode::CREATED, Json(self.users.create(input)?)))
     }
 }
@@ -725,14 +725,14 @@ impl UserController {
         Json(self.users.list())
     }
 
-    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<User>> {
+    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> GeekResult<Json<User>> {
         Ok(Json(self.users.get(id)?))
     }
 
     async fn store(
         self: Arc<Self>,
         Valid(Json(input)): Valid<Json<CreateUser>>,
-    ) -> ForgeResult<(StatusCode, Json<User>)> {
+    ) -> GeekResult<(StatusCode, Json<User>)> {
         Ok((StatusCode::CREATED, Json(self.users.create(input)?)))
     }
 }
@@ -785,7 +785,7 @@ impl UserController {
     async fn store(
         &self,
         Valid(Json(input)): Valid<Json<CreateUser>>,
-    ) -> ForgeResult<(StatusCode, Json<User>)> {
+    ) -> GeekResult<(StatusCode, Json<User>)> {
         Ok((StatusCode::CREATED, Json(User { id: 1, name: input.name })))
     }
 }
@@ -962,7 +962,7 @@ committing rolls back.
 
 ### Errors
 
-`DbError` converts into `ForgeError`, so `?` works in handlers. Database
+`DbError` converts into `GeekError`, so `?` works in handlers. Database
 messages stay in the logs; clients get a stable error:
 
 | `DbError` | Response |
@@ -1203,7 +1203,7 @@ use rustgeek::storage::{LocalStorage, Storage, unique_key};
 async fn upload(
     State(storage): State<LocalStorage>,
     mut form: Multipart,
-) -> ForgeResult<String> {
+) -> GeekResult<String> {
     while let Some(field) = form.next_field().await? {
         if field.name() == Some("avatar") {
             // Never build the key from the client's file name.
@@ -1213,7 +1213,7 @@ async fn upload(
             return Ok(key);
         }
     }
-    Err(ForgeError::bad_request("No avatar"))
+    Err(GeekError::bad_request("No avatar"))
 }
 
 app.state(LocalStorage::new("storage"));
@@ -1447,12 +1447,12 @@ struct DatabaseSettings {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     let config = Config::load()?;
     rustgeek::logging::init_from_config(&config)?;
     let database: DatabaseSettings = config.get("database")?;
 
-    let mut app = ForgeApp::from_config(config)?; // applies [server]
+    let mut app = GeekApp::from_config(config)?; // applies [server]
     app.get("/health", || async { "OK" });
     app.run().await                               // binds server.host:server.port
 }
@@ -1492,7 +1492,7 @@ values. `Config`'s `Debug` output lists keys only, so secrets never reach logs.
 use std::time::Duration;
 use rustgeek::server::ServerConfig;
 
-let mut app = ForgeApp::new();
+let mut app = GeekApp::new();
 app.body_limit(10 * 1024 * 1024)                       // default: 2 MiB
     .request_timeout(Some(Duration::from_secs(10)))    // default: 30 s
     .server_config(
@@ -1611,9 +1611,9 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 
 | Crate | Responsibility |
 |---|---|
-| [`rustgeek`](crates/rustgeek) | Public facade: `ForgeApp`, the application kernel and the prelude |
+| [`rustgeek`](crates/rustgeek) | Public facade: `GeekApp`, the application kernel and the prelude |
 | [`rustgeek-core`](crates/rustgeek-core) | Bodies, responses, typed state, the service contract and lifecycle |
-| [`rustgeek-error`](crates/rustgeek-error) | `ForgeError`, `ForgeResult` and the JSON error format |
+| [`rustgeek-error`](crates/rustgeek-error) | `GeekError`, `GeekResult` and the JSON error format |
 | [`rustgeek-router`](crates/rustgeek-router) | Trie-based routing engine |
 | [`rustgeek-context`](crates/rustgeek-context) | Request-scoped `RequestContext` |
 | [`rustgeek-controller`](crates/rustgeek-controller) | Handlers, extractors and controllers |
@@ -1699,7 +1699,7 @@ flowchart TD
 sequenceDiagram
     participant Client
     participant Transport as rustgeek-http
-    participant Kernel as ForgeApp kernel
+    participant Kernel as GeekApp kernel
     participant Global as Global middleware
     participant Router
     participant Route as Controller, group + route middleware

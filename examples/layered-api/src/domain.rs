@@ -25,7 +25,7 @@ pub struct Book {
 
 /// Failures of the catalog's business rules.
 ///
-/// Services return domain errors; the conversion into [`ForgeError`] below is the
+/// Services return domain errors; the conversion into [`GeekError`] below is the
 /// single place where they are mapped to HTTP statuses and codes.
 #[derive(Debug)]
 pub enum CatalogError {
@@ -35,20 +35,20 @@ pub enum CatalogError {
     DuplicateIsbn(String),
 }
 
-impl From<CatalogError> for ForgeError {
+impl From<CatalogError> for GeekError {
     fn from(error: CatalogError) -> Self {
         match error {
             CatalogError::AuthorNotFound(id) => {
-                ForgeError::not_found(format!("Author {id} not found"))
+                GeekError::not_found(format!("Author {id} not found"))
             }
-            CatalogError::BookNotFound(id) => ForgeError::not_found(format!("Book {id} not found")),
+            CatalogError::BookNotFound(id) => GeekError::not_found(format!("Book {id} not found")),
             CatalogError::UnknownAuthor(id) => {
                 let mut errors = ValidationErrors::new();
                 errors.add("author_id", format!("Author {id} does not exist"));
                 errors.into()
             }
             CatalogError::DuplicateIsbn(isbn) => {
-                ForgeError::conflict(format!("A book with ISBN {isbn} already exists"))
+                GeekError::conflict(format!("A book with ISBN {isbn} already exists"))
             }
         }
     }

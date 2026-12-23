@@ -3,7 +3,7 @@ use std::convert::Infallible;
 
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
-use rustgeek_error::ForgeError;
+use rustgeek_error::GeekError;
 
 use crate::{Body, ErrorInfo};
 
@@ -15,7 +15,7 @@ pub type Response<B = Body> = http::Response<B>;
 /// Every handler return type must implement `IntoResponse`. ForgeApi provides
 /// implementations for strings (`text/plain`), byte buffers
 /// (`application/octet-stream`), [`Html`], [`StatusCode`], tuples that override the
-/// status or add headers, `Result` and [`ForgeError`].
+/// status or add headers, `Result` and [`GeekError`].
 ///
 /// ```
 /// use rustgeek_core::{IntoResponse, StatusCode};
@@ -142,7 +142,7 @@ impl<R: IntoResponse> IntoResponse for (StatusCode, HeaderMap, R) {
     }
 }
 
-impl IntoResponse for ForgeError {
+impl IntoResponse for GeekError {
     fn into_response(self) -> Response {
         // Messages may quote the request, so they are logged escaped.
         if self.is_server_error() {
@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn errors_render_as_json() {
-        let response = ForgeError::not_found("missing").into_response();
+        let response = GeekError::not_found("missing").into_response();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert_eq!(response.headers()[header::CONTENT_TYPE], APPLICATION_JSON);
 
@@ -222,13 +222,13 @@ mod tests {
     #[test]
     fn error_info_keeps_details_and_hides_server_messages() {
         let details = serde_json::json!({ "name": ["Required"] });
-        let response = ForgeError::new(StatusCode::UNPROCESSABLE_ENTITY, "INVALID", "bad")
+        let response = GeekError::new(StatusCode::UNPROCESSABLE_ENTITY, "INVALID", "bad")
             .with_details(details.clone())
             .into_response();
         let info = response.extensions().get::<ErrorInfo>().unwrap();
         assert_eq!(info.details, Some(details));
 
-        let response = ForgeError::internal("database password leaked").into_response();
+        let response = GeekError::internal("database password leaked").into_response();
         let info = response.extensions().get::<ErrorInfo>().unwrap();
         assert_eq!(info.message, "database password leaked");
         assert_eq!(info.public_message(), "Internal Server Error");
@@ -236,10 +236,10 @@ mod tests {
 
     #[test]
     fn results_use_either_branch() {
-        let ok: Result<&'static str, ForgeError> = Ok("ok");
+        let ok: Result<&'static str, GeekError> = Ok("ok");
         assert_eq!(ok.into_response().status(), StatusCode::OK);
 
-        let err: Result<&'static str, ForgeError> = Err(ForgeError::forbidden("no"));
+        let err: Result<&'static str, GeekError> = Err(GeekError::forbidden("no"));
         assert_eq!(err.into_response().status(), StatusCode::FORBIDDEN);
     }
 }

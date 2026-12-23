@@ -63,11 +63,11 @@ impl Library {
         self.files().values().cloned().collect()
     }
 
-    pub fn find(&self, id: u64) -> ForgeResult<FileInfo> {
+    pub fn find(&self, id: u64) -> GeekResult<FileInfo> {
         self.files()
             .get(&id)
             .cloned()
-            .ok_or_else(|| ForgeError::not_found(format!("File {id} not found")))
+            .ok_or_else(|| GeekError::not_found(format!("File {id} not found")))
     }
 
     /// Records a stored file.
@@ -85,7 +85,7 @@ impl Library {
         file
     }
 
-    pub async fn remove(&self, id: u64) -> ForgeResult<()> {
+    pub async fn remove(&self, id: u64) -> GeekResult<()> {
         let file = self.find(id)?;
         self.storage.delete(&file.key).await?;
         self.files().remove(&id);
@@ -94,7 +94,7 @@ impl Library {
     }
 
     /// Removes the files older than [`RETENTION`].
-    pub async fn expire(&self, now: SystemTime) -> ForgeResult<usize> {
+    pub async fn expire(&self, now: SystemTime) -> GeekResult<usize> {
         let expired: Vec<u64> = self
             .list()
             .into_iter()

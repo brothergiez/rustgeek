@@ -313,14 +313,14 @@ impl Middleware for Metrics {
 mod tests {
     use super::*;
     use crate::{Endpoint, Pipeline};
-    use rustgeek_core::{Body, ForgeError, IntoResponse, Request};
+    use rustgeek_core::{Body, GeekError, IntoResponse, Request};
 
     fn pipeline(metrics: &Metrics) -> Pipeline {
         let endpoint: Arc<dyn Endpoint> = Arc::new(|ctx: RequestContext| {
             Box::pin(async move {
                 match ctx.path() {
                     "/hang" => std::future::pending().await,
-                    "/missing" => ForgeError::not_found("nothing here").into_response(),
+                    "/missing" => GeekError::not_found("nothing here").into_response(),
                     path => {
                         let route = MatchedRoute(Arc::from("/users/:id"));
                         let mut response = path.to_owned().into_response();

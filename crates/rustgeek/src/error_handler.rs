@@ -16,7 +16,7 @@ pub(crate) type ErrorHandlerFn = Arc<dyn Fn(ErrorResponse) -> Response + Send + 
 /// ```
 /// use rustgeek::prelude::*;
 ///
-/// let mut app = ForgeApp::new();
+/// let mut app = GeekApp::new();
 /// app.error_handler(|error: ErrorResponse| {
 ///     let body = json!({
 ///         "status": error.status().as_u16(),

@@ -2,7 +2,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use rustgeek_context::RequestContext;
-use rustgeek_core::{BoxFuture, ForgeError, IntoResponse, Response};
+use rustgeek_core::{BoxFuture, GeekError, IntoResponse, Response};
 use rustgeek_middleware::{Middleware, Next};
 
 use crate::{AuthError, Identity};
@@ -92,7 +92,7 @@ impl Middleware for Require {
         match self.check(&ctx) {
             Ok(()) => Box::pin(next.run(ctx)),
             Err(error) => {
-                let response = ForgeError::from(error).into_response();
+                let response = GeekError::from(error).into_response();
                 Box::pin(std::future::ready(response))
             }
         }

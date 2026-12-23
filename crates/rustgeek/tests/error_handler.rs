@@ -39,20 +39,20 @@ fn envelope(error: ErrorResponse) -> Response {
     error.render(Json(body))
 }
 
-fn app() -> ForgeApp {
-    let mut app = ForgeApp::new();
+fn app() -> GeekApp {
+    let mut app = GeekApp::new();
     app.middleware(RequestIdMiddleware::new());
     app.error_handler(envelope);
     app.get("/ok", || async { "fine" });
     app.get("/users/:id", |Path(id): Path<u64>| async move {
-        Err::<String, _>(ForgeError::not_found(format!("User {id} does not exist")))
+        Err::<String, _>(GeekError::not_found(format!("User {id} does not exist")))
     });
     app.post(
         "/signup",
         |Valid(Json(signup)): Valid<Json<Signup>>| async move { signup.email },
     );
     app.get("/crash", || async {
-        Err::<String, _>(ForgeError::internal("connection string postgres://secret"))
+        Err::<String, _>(GeekError::internal("connection string postgres://secret"))
     });
     app.get("/panic", || async {
         panic!("boom");
@@ -120,12 +120,12 @@ async fn hides_server_error_messages() {
 
 #[tokio::test]
 async fn handles_timeouts_and_middleware_errors() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.request_timeout(Some(Duration::from_millis(20)));
     app.error_handler(envelope);
     app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
         if ctx.headers().contains_key("x-blocked") {
-            return ForgeError::forbidden("Blocked").into_response();
+            return GeekError::forbidden("Blocked").into_response();
         }
         next.run(ctx).await
     }));
@@ -154,7 +154,7 @@ async fn leaves_successful_responses_untouched() {
     let calls = Arc::new(AtomicUsize::new(0));
     let counter = calls.clone();
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.error_handler(move |error: ErrorResponse| {
         counter.fetch_add(1, Ordering::SeqCst);
         error
@@ -174,7 +174,7 @@ async fn leaves_successful_responses_untouched() {
 
 #[tokio::test]
 async fn can_replace_the_whole_response() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.error_handler(|error: ErrorResponse| {
         (
             StatusCode::BAD_GATEWAY,

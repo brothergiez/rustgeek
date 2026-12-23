@@ -18,8 +18,8 @@
 use std::ops::{Deref, DerefMut};
 
 use rustgeek_core::{
-    Body, Bytes, ForgeError, ForgeResult, HeaderMap, HeaderValue, IntoResponse, Response,
-    StatusCode, header,
+    Body, Bytes, GeekError, GeekResult, HeaderMap, HeaderValue, IntoResponse, Response, StatusCode,
+    header,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -81,27 +81,27 @@ impl<T: Serialize> IntoResponse for Json<T> {
 }
 
 /// Serializes `value` to JSON bytes.
-pub fn to_bytes<T: Serialize + ?Sized>(value: &T) -> ForgeResult<Bytes> {
+pub fn to_bytes<T: Serialize + ?Sized>(value: &T) -> GeekResult<Bytes> {
     serde_json::to_vec(value)
         .map(Bytes::from)
-        .map_err(|err| ForgeError::internal("Failed to serialize JSON response").with_source(err))
+        .map_err(|err| GeekError::internal("Failed to serialize JSON response").with_source(err))
 }
 
 /// Deserializes a JSON payload.
 ///
 /// Syntax errors produce `400 Bad Request` (`INVALID_JSON`); payloads that are valid
 /// JSON but do not match `T` produce `422 Unprocessable Entity` (`VALIDATION_ERROR`).
-pub fn from_slice<T: DeserializeOwned>(bytes: &[u8]) -> ForgeResult<T> {
+pub fn from_slice<T: DeserializeOwned>(bytes: &[u8]) -> GeekResult<T> {
     serde_json::from_slice(bytes).map_err(|err| {
         use serde_json::error::Category;
         match err.classify() {
-            Category::Data => ForgeError::new(
+            Category::Data => GeekError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "VALIDATION_ERROR",
                 format!("Invalid JSON body: {err}"),
             ),
             Category::Syntax | Category::Eof | Category::Io => {
-                ForgeError::bad_request(format!("Malformed JSON body: {err}"))
+                GeekError::bad_request(format!("Malformed JSON body: {err}"))
                     .with_code("INVALID_JSON")
             }
         }

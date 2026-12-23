@@ -9,7 +9,7 @@ use rustgeek_context::RequestContext;
 use rustgeek_controller::FromContext;
 use rustgeek_core::lifecycle::ConnectionHandle;
 use rustgeek_core::{
-    Body, BoxError, Bytes, ForgeError, ForgeResult, HeaderMap, HeaderValue, IntoResponse, Method,
+    Body, BoxError, Bytes, GeekError, GeekResult, HeaderMap, HeaderValue, IntoResponse, Method,
     Response, StatusCode, Version, header,
 };
 use serde::Serialize;
@@ -120,8 +120,8 @@ fn lists(headers: &HeaderMap, name: header::HeaderName, token: &str) -> bool {
     })
 }
 
-fn upgrade_required() -> ForgeError {
-    ForgeError::new(
+fn upgrade_required() -> GeekError {
+    GeekError::new(
         StatusCode::UPGRADE_REQUIRED,
         "UPGRADE_REQUIRED",
         "This endpoint expects a WebSocket handshake (HTTP/1.1, version 13)",
@@ -129,7 +129,7 @@ fn upgrade_required() -> ForgeError {
 }
 
 impl FromContext for WebSocketUpgrade {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         let headers = ctx.headers();
         if ctx.method() != Method::GET
             || ctx.version() != Version::HTTP_11
@@ -143,7 +143,7 @@ impl FromContext for WebSocketUpgrade {
         }
         let key = headers
             .get(header::SEC_WEBSOCKET_KEY)
-            .ok_or_else(|| ForgeError::bad_request("Missing Sec-WebSocket-Key header"))?;
+            .ok_or_else(|| GeekError::bad_request("Missing Sec-WebSocket-Key header"))?;
         let accept = derive_accept_key(key.as_bytes());
         let origin = headers.get(header::ORIGIN).cloned();
         let host = headers.get(header::HOST).cloned();
@@ -238,7 +238,7 @@ impl WebSocketUpgrade {
         Fut: Future<Output = ()> + Send + 'static,
     {
         if !self.allows_origin() {
-            return ForgeError::forbidden("WebSocket connections from this origin are not allowed")
+            return GeekError::forbidden("WebSocket connections from this origin are not allowed")
                 .into_response();
         }
 

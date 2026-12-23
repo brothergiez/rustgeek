@@ -1,6 +1,6 @@
 //! Unified error handling for ForgeApi.
 //!
-//! Every failure that can reach a client is represented by [`ForgeError`]. An error
+//! Every failure that can reach a client is represented by [`GeekError`]. An error
 //! carries:
 //!
 //! - an HTTP [`StatusCode`],
@@ -9,7 +9,7 @@
 //! - optional structured `details` (for example per-field validation messages),
 //! - an optional internal `source` that is **never** serialized.
 //!
-//! Errors are rendered through [`ForgeError::to_body`] as:
+//! Errors are rendered through [`GeekError::to_body`] as:
 //!
 //! ```json
 //! {
@@ -31,33 +31,33 @@ pub use http::StatusCode;
 use serde::Serialize;
 
 /// Convenient result alias used throughout ForgeApi.
-pub type ForgeResult<T, E = ForgeError> = Result<T, E>;
+pub type GeekResult<T, E = GeekError> = Result<T, E>;
 
-/// Boxed, thread-safe error used as the internal cause of a [`ForgeError`].
+/// Boxed, thread-safe error used as the internal cause of a [`GeekError`].
 pub type BoxError = Box<dyn StdError + Send + Sync + 'static>;
 
 /// The unified ForgeApi error.
 ///
-/// Construct errors with the status-specific helpers such as [`ForgeError::not_found`]
-/// or with [`ForgeError::new`] for custom statuses and codes.
+/// Construct errors with the status-specific helpers such as [`GeekError::not_found`]
+/// or with [`GeekError::new`] for custom statuses and codes.
 ///
 /// ```
-/// use rustgeek_error::{ForgeError, StatusCode};
+/// use rustgeek_error::{GeekError, StatusCode};
 ///
-/// let err = ForgeError::not_found("User 42 does not exist");
+/// let err = GeekError::not_found("User 42 does not exist");
 /// assert_eq!(err.status(), StatusCode::NOT_FOUND);
 /// assert_eq!(err.code(), "NOT_FOUND");
 /// ```
-pub struct ForgeError {
+pub struct GeekError {
     status: StatusCode,
     code: Cow<'static, str>,
     message: Cow<'static, str>,
-    // Boxed so the size of `ForgeError` does not depend on serde_json features.
+    // Boxed so the size of `GeekError` does not depend on serde_json features.
     details: Option<Box<serde_json::Value>>,
     source: Option<BoxError>,
 }
 
-impl ForgeError {
+impl GeekError {
     /// Creates an error with an explicit status, code and message.
     pub fn new(
         status: StatusCode,
@@ -202,7 +202,7 @@ impl ForgeError {
     }
 
     /// The message as provided by the application. This may contain internal
-    /// information for server errors; use [`ForgeError::public_message`] for
+    /// information for server errors; use [`GeekError::public_message`] for
     /// client-facing output.
     pub fn message(&self) -> &str {
         &self.message
@@ -257,7 +257,7 @@ impl ForgeError {
     }
 }
 
-/// The serialized, client-facing representation of a [`ForgeError`].
+/// The serialized, client-facing representation of a [`GeekError`].
 #[derive(Debug, Serialize)]
 #[non_exhaustive]
 pub struct ErrorBody<'a> {
@@ -304,9 +304,9 @@ fn default_code(status: StatusCode) -> Cow<'static, str> {
     Cow::Borrowed(code)
 }
 
-impl fmt::Debug for ForgeError {
+impl fmt::Debug for GeekError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ForgeError")
+        f.debug_struct("GeekError")
             .field("status", &self.status)
             .field("code", &self.code)
             .field("message", &self.message)
@@ -316,7 +316,7 @@ impl fmt::Debug for ForgeError {
     }
 }
 
-impl fmt::Display for ForgeError {
+impl fmt::Display for GeekError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -332,7 +332,7 @@ impl fmt::Display for ForgeError {
     }
 }
 
-impl StdError for ForgeError {
+impl StdError for GeekError {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
         self.source
             .as_deref()
@@ -340,25 +340,25 @@ impl StdError for ForgeError {
     }
 }
 
-impl From<StatusCode> for ForgeError {
+impl From<StatusCode> for GeekError {
     fn from(status: StatusCode) -> Self {
         Self::from_status(status)
     }
 }
 
-impl From<std::io::Error> for ForgeError {
+impl From<std::io::Error> for GeekError {
     fn from(error: std::io::Error) -> Self {
         Self::internal("I/O error").with_source(error)
     }
 }
 
-impl From<serde_json::Error> for ForgeError {
+impl From<serde_json::Error> for GeekError {
     fn from(error: serde_json::Error) -> Self {
         Self::internal("JSON serialization error").with_source(error)
     }
 }
 
-impl From<http::Error> for ForgeError {
+impl From<http::Error> for GeekError {
     fn from(error: http::Error) -> Self {
         Self::internal("HTTP protocol error").with_source(error)
     }
@@ -369,13 +369,13 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn body_json(err: &ForgeError) -> serde_json::Value {
+    fn body_json(err: &GeekError) -> serde_json::Value {
         serde_json::from_slice(&err.to_json()).unwrap()
     }
 
     #[test]
     fn client_errors_expose_message_and_details() {
-        let err = ForgeError::validation("Request validation failed")
+        let err = GeekError::validation("Request validation failed")
             .with_details(json!({ "email": ["Invalid email format"] }));
 
         assert_eq!(err.status(), StatusCode::UNPROCESSABLE_ENTITY);
@@ -392,7 +392,7 @@ mod tests {
 
     #[test]
     fn server_errors_are_sanitized() {
-        let err = ForgeError::internal("db password=hunter2 rejected")
+        let err = GeekError::internal("db password=hunter2 rejected")
             .with_details(json!({ "query": "SELECT secret" }))
             .with_source(std::io::Error::other("socket closed"));
 
@@ -412,14 +412,14 @@ mod tests {
 
     #[test]
     fn from_status_uses_default_code() {
-        let err = ForgeError::from(StatusCode::IM_A_TEAPOT);
+        let err = GeekError::from(StatusCode::IM_A_TEAPOT);
         assert_eq!(err.code(), "I_M_A_TEAPOT");
-        assert_eq!(ForgeError::from(StatusCode::NOT_FOUND).code(), "NOT_FOUND");
+        assert_eq!(GeekError::from(StatusCode::NOT_FOUND).code(), "NOT_FOUND");
     }
 
     #[test]
     fn io_errors_become_internal_errors_with_source() {
-        let err: ForgeError = std::io::Error::other("boom").into();
+        let err: GeekError = std::io::Error::other("boom").into();
         assert_eq!(err.status(), StatusCode::INTERNAL_SERVER_ERROR);
         assert!(StdError::source(&err).is_some());
     }

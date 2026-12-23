@@ -4,10 +4,10 @@
 //! buffering files that are streamed somewhere else.
 //!
 //! ```
-//! use rustgeek_core::ForgeResult;
+//! use rustgeek_core::GeekResult;
 //! use rustgeek_multipart::Multipart;
 //!
-//! async fn upload(mut form: Multipart) -> ForgeResult<String> {
+//! async fn upload(mut form: Multipart) -> GeekResult<String> {
 //!     let mut summary = String::new();
 //!     while let Some(field) = form.next_field().await? {
 //!         let name = field.name().unwrap_or_default().to_owned();
@@ -28,24 +28,24 @@ use http_body_util::BodyDataStream;
 use multer::{Constraints, SizeLimit};
 use rustgeek_context::RequestContext;
 use rustgeek_controller::FromContext;
-use rustgeek_core::{Body, BoxError, Bytes, ForgeError, ForgeResult, header};
+use rustgeek_core::{Body, BoxError, Bytes, GeekError, GeekResult, header};
 
 /// The most parts a request may have unless another number is set.
 const MAX_FIELDS: usize = 100;
 
-fn too_large(limit: usize) -> ForgeError {
-    ForgeError::payload_too_large(format!("Request body exceeds the limit of {limit} bytes"))
+fn too_large(limit: usize) -> GeekError {
+    GeekError::payload_too_large(format!("Request body exceeds the limit of {limit} bytes"))
 }
 
-fn rejected(error: multer::Error) -> ForgeError {
+fn rejected(error: multer::Error) -> GeekError {
     match error {
         multer::Error::StreamSizeExceeded { limit } => {
             too_large(usize::try_from(limit).unwrap_or(usize::MAX))
         }
         multer::Error::LockFailure => {
-            ForgeError::internal("a multipart field must be dropped before the next one is read")
+            GeekError::internal("a multipart field must be dropped before the next one is read")
         }
-        _ => ForgeError::bad_request("Malformed multipart body"),
+        _ => GeekError::bad_request("Malformed multipart body"),
     }
 }
 
@@ -59,7 +59,7 @@ pub struct Multipart {
 }
 
 impl FromContext for Multipart {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         let content_type = ctx
             .headers()
             .get(header::CONTENT_TYPE)
@@ -67,16 +67,16 @@ impl FromContext for Multipart {
             .unwrap_or_default();
         let essence = content_type.split(';').next().unwrap_or_default().trim();
         if !essence.eq_ignore_ascii_case("multipart/form-data") {
-            return Err(ForgeError::unsupported_media_type(
+            return Err(GeekError::unsupported_media_type(
                 "Expected a multipart/form-data request",
             ));
         }
         let boundary = multer::parse_boundary(content_type)
-            .map_err(|_| ForgeError::bad_request("Missing multipart boundary"))?;
+            .map_err(|_| GeekError::bad_request("Missing multipart boundary"))?;
 
         let limit = ctx.body_limit();
         let body = ctx.take_body().ok_or_else(|| {
-            ForgeError::internal("request body was already consumed by another extractor")
+            GeekError::internal("request body was already consumed by another extractor")
         })?;
         if body.exact_len().is_some_and(|length| length > limit as u64) {
             return Err(too_large(limit));
@@ -105,13 +105,13 @@ impl Multipart {
     /// The next part, or `None` after the last one.
     ///
     /// Drop the previous [`Field`] first.
-    pub async fn next_field(&mut self) -> ForgeResult<Option<Field>> {
+    pub async fn next_field(&mut self) -> GeekResult<Option<Field>> {
         let Some(field) = self.parts.next_field().await.map_err(rejected)? else {
             return Ok(None);
         };
         self.read += 1;
         if self.read > self.max_fields {
-            return Err(ForgeError::payload_too_large(format!(
+            return Err(GeekError::payload_too_large(format!(
                 "More than {} parts",
                 self.max_fields
             )));
@@ -155,23 +155,23 @@ impl Field {
     }
 
     /// The next piece of the content.
-    pub async fn chunk(&mut self) -> ForgeResult<Option<Bytes>> {
+    pub async fn chunk(&mut self) -> GeekResult<Option<Bytes>> {
         self.0.next().await.transpose().map_err(rejected)
     }
 
     /// Buffers the content.
-    pub async fn bytes(self) -> ForgeResult<Bytes> {
+    pub async fn bytes(self) -> GeekResult<Bytes> {
         self.0.bytes().await.map_err(rejected)
     }
 
     /// Buffers the content as UTF-8 text.
-    pub async fn text(self) -> ForgeResult<String> {
+    pub async fn text(self) -> GeekResult<String> {
         String::from_utf8(self.bytes().await?.into())
-            .map_err(|_| ForgeError::bad_request("A form field is not valid UTF-8"))
+            .map_err(|_| GeekError::bad_request("A form field is not valid UTF-8"))
     }
 
     /// The content as a stream, for example to store it. Errors of the stream
-    /// are [`ForgeError`]s.
+    /// are [`GeekError`]s.
     pub fn into_body(self) -> Body {
         Body::from_stream(
             self.0

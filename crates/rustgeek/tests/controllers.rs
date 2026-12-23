@@ -86,7 +86,7 @@ impl UserController {
         self: Arc<Self>,
         counter: Inject<RequestCounter>,
         Valid(Json(user)): Valid<Json<CreateUser>>,
-    ) -> ForgeResult<Json<serde_json::Value>> {
+    ) -> GeekResult<Json<serde_json::Value>> {
         Ok(Json(json!({
             "name": user.name,
             "age": user.age,
@@ -96,8 +96,8 @@ impl UserController {
     }
 }
 
-fn app() -> ForgeApp {
-    let mut app = ForgeApp::new();
+fn app() -> GeekApp {
+    let mut app = GeekApp::new();
     app.services()
         .instance_arc::<dyn Greeter>(Arc::new(English))
         .instance(Counter::default())
@@ -151,7 +151,7 @@ async fn rejects_invalid_requests() {
 
 #[tokio::test]
 async fn injects_services_into_handlers() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.services()
         .instance_arc::<dyn Greeter>(Arc::new(English));
     app.get("/hello/:name", |greeter: Inject<dyn Greeter>, Path(name): Path<String>| async move {
@@ -170,7 +170,7 @@ async fn injects_configuration() {
         .source(Format::Toml, "[app]\nname = \"forge\"\n")
         .build()
         .unwrap();
-    let mut app = ForgeApp::from_config(config).unwrap();
+    let mut app = GeekApp::from_config(config).unwrap();
     app.services()
         .singleton(|config: Arc<Config>| Arc::new(Settings(config.get("app.name").unwrap())));
     app.get("/", |Inject(settings): Inject<Settings>| async move {
@@ -183,7 +183,7 @@ async fn injects_configuration() {
 
 #[tokio::test]
 async fn reports_unregistered_services() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/", |_greeter: Inject<dyn Greeter>| async { "unreachable" });
 
     let response = call(&app.into_service(), Method::GET, "/").await;
@@ -193,7 +193,7 @@ async fn reports_unregistered_services() {
 
 #[test]
 fn validates_the_container_at_startup() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.controller::<UserController>();
 
     let error = app.try_into_service().err().unwrap();
@@ -204,7 +204,7 @@ fn validates_the_container_at_startup() {
 #[test]
 #[should_panic(expected = "ForgeApi:")]
 fn panics_on_an_invalid_container() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.controller::<UserController>();
     let _ = app.into_service();
 }

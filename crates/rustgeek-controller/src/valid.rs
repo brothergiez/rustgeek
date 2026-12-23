@@ -1,7 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
 use rustgeek_context::RequestContext;
-use rustgeek_core::ForgeResult;
+use rustgeek_core::GeekResult;
 use rustgeek_serializer::Json;
 use rustgeek_validation::{Validate, ValidationErrors};
 
@@ -80,7 +80,7 @@ impl<E> FromContext for Valid<E>
 where
     E: FromContext + ValidatedExtractor + Send,
 {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         let extracted = E::from_context(ctx).await?;
         extracted.validate_extracted()?;
         Ok(Valid(extracted))

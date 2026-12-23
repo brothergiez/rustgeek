@@ -49,14 +49,14 @@ const UPLOAD_LIMIT: usize = 20 * 1024 * 1024;
 
 /// The server, the worker and the scheduler sharing one set of services.
 struct Application {
-    service: ForgeApp,
+    service: GeekApp,
     queue: Queue,
     library: Arc<Library>,
 }
 
 fn build(storage: Arc<dyn Storage>, queue: Queue, cache: Cache) -> Application {
     let library = Arc::new(Library::new(storage, cache));
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
 
     let shared = library.clone();
     app.services()
@@ -89,14 +89,14 @@ fn build(storage: Arc<dyn Storage>, queue: Queue, cache: Cache) -> Application {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     rustgeek::logging::init(&Default::default())?;
 
     let (queue, cache) = match std::env::var("REDIS_URL") {
         Ok(url) => {
             let redis = Redis::connect(&url)
                 .await
-                .map_err(|error| ForgeError::internal("cannot reach Redis").with_source(error))?;
+                .map_err(|error| GeekError::internal("cannot reach Redis").with_source(error))?;
             (redis.queue(), redis.cache())
         }
         Err(_) => (Queue::memory(), Cache::memory()),
@@ -131,13 +131,13 @@ async fn main() -> ForgeResult<()> {
     let address = std::env::var("ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
     let server = rustgeek::server::Server::bind(address, Default::default())
         .await
-        .map_err(|error| ForgeError::internal("cannot listen").with_source(error))?;
+        .map_err(|error| GeekError::internal("cannot listen").with_source(error))?;
     let (served, (), ()) = tokio::join!(
         server.serve(service),
         worker.run(shutdown_signal()),
         scheduler.run(shutdown_signal()),
     );
-    served.map_err(|error| ForgeError::internal("server failed").with_source(error))
+    served.map_err(|error| GeekError::internal("server failed").with_source(error))
 }
 
 #[cfg(test)]

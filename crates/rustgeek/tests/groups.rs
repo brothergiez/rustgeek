@@ -22,7 +22,7 @@ fn recorder(log: &Log, name: &'static str) -> impl Middleware {
 
 #[tokio::test]
 async fn groups_prefix_routes() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.group("/api/v1", |api| {
         api.get("/", || async { "index" });
         api.get("/users/:id", |Path(id): Path<u32>| async move {
@@ -56,7 +56,7 @@ async fn groups_prefix_routes() {
 #[tokio::test]
 async fn group_middleware_order_is_global_outer_inner_route() {
     let log: Log = Arc::default();
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(recorder(&log, "global"));
     app.group("/api", |api| {
         api.group("/admin", |admin| {
@@ -77,7 +77,7 @@ async fn group_middleware_order_is_global_outer_inner_route() {
 #[tokio::test]
 async fn group_middleware_does_not_leak_outside_the_group() {
     let log: Log = Arc::default();
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.group("/admin", |admin| {
         admin.middleware(recorder(&log, "admin"));
         admin.get("/dashboard", || async { "dashboard" });
@@ -94,12 +94,12 @@ async fn group_middleware_does_not_leak_outside_the_group() {
 
 #[tokio::test]
 async fn groups_can_guard_routes() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.group("/admin", |admin| {
         admin.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
             match ctx.header("x-role") {
                 Some("admin") => Ok(next.run(ctx).await),
-                _ => Err(ForgeError::forbidden("Administrators only")),
+                _ => Err(GeekError::forbidden("Administrators only")),
             }
         }));
         admin.delete("/users/:id", || async { StatusCode::NO_CONTENT });
@@ -124,7 +124,7 @@ async fn groups_can_guard_routes() {
 
 #[tokio::test]
 async fn named_routes_inside_groups_use_full_paths() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.group("/api", |api| {
         api.get("/users/:id", || async { "user" })
             .name("api.users.show");

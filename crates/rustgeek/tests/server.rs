@@ -15,7 +15,7 @@ async fn raw_request(addr: std::net::SocketAddr, request: &str) -> String {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn serves_over_tcp() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/hello/:name", |Path(name): Path<String>| async move {
         Json(json!({ "message": format!("Hello, {name}!") }))
     });

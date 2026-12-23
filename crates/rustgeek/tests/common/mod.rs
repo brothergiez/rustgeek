@@ -23,7 +23,7 @@ impl TestResponse {
     }
 }
 
-pub async fn send(service: &ForgeService, request: Request) -> TestResponse {
+pub async fn send(service: &GeekService, request: Request) -> TestResponse {
     let response = service.handle(request).await;
     let (parts, body) = response.into_parts();
     TestResponse {
@@ -33,7 +33,7 @@ pub async fn send(service: &ForgeService, request: Request) -> TestResponse {
     }
 }
 
-pub async fn call(service: &ForgeService, method: Method, uri: &str) -> TestResponse {
+pub async fn call(service: &GeekService, method: Method, uri: &str) -> TestResponse {
     let request = Request::builder()
         .method(method)
         .uri(uri)
@@ -42,7 +42,7 @@ pub async fn call(service: &ForgeService, method: Method, uri: &str) -> TestResp
     send(service, request).await
 }
 
-pub async fn post_json(service: &ForgeService, uri: &str, body: &'static str) -> TestResponse {
+pub async fn post_json(service: &GeekService, uri: &str, body: &'static str) -> TestResponse {
     let request = Request::builder()
         .method(Method::POST)
         .uri(uri)

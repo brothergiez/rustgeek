@@ -18,8 +18,8 @@ async fn create_user(Json(user): Json<NewUser>) -> (StatusCode, Json<NewUser>) {
     (StatusCode::CREATED, Json(user))
 }
 
-fn user_app() -> ForgeService {
-    let mut app = ForgeApp::new();
+fn user_app() -> GeekService {
+    let mut app = GeekApp::new();
     app.post("/users", create_user);
     app.body_limit(64);
     app.into_service()
@@ -73,7 +73,7 @@ async fn extracts_query_parameters() {
         per_page: Option<u32>,
     }
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/items", |Query(p): Query<Paging>| async move {
         format!("{}/{}", p.page.unwrap_or(1), p.per_page.unwrap_or(20))
     });
@@ -95,7 +95,7 @@ async fn extracts_query_parameters() {
 async fn shares_application_state() {
     struct Counter(AtomicUsize);
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.state(Counter(AtomicUsize::new(0)));
     app.post("/hits", |State(counter): State<Counter>| async move {
         (counter.0.fetch_add(1, Ordering::SeqCst) + 1).to_string()
@@ -108,7 +108,7 @@ async fn shares_application_state() {
 
 #[tokio::test]
 async fn missing_state_is_a_sanitized_server_error() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/", |State(_): State<String>| async { "unreachable" });
     let response = call(&app.into_service(), Method::GET, "/").await;
 
@@ -118,12 +118,12 @@ async fn missing_state_is_a_sanitized_server_error() {
 
 #[tokio::test]
 async fn handler_errors_render_consistently() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users/:id", |Path(id): Path<u64>| async move {
         if id == 1 {
             Ok(Json(json!({ "id": 1 })))
         } else {
-            Err(ForgeError::not_found(format!("User {id} not found")))
+            Err(GeekError::not_found(format!("User {id} not found")))
         }
     });
     let service = app.into_service();
@@ -139,7 +139,7 @@ async fn handler_errors_render_consistently() {
 
 #[tokio::test]
 async fn panics_become_500_responses() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/boom", || async {
         if true {
             panic!("secret internal detail");
@@ -154,7 +154,7 @@ async fn panics_become_500_responses() {
 
 #[tokio::test]
 async fn slow_handlers_time_out() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.request_timeout(Some(Duration::from_millis(20)));
     app.get("/slow", || async {
         tokio::time::sleep(Duration::from_secs(5)).await;
@@ -168,7 +168,7 @@ async fn slow_handlers_time_out() {
 
 #[tokio::test]
 async fn global_middleware_sees_timeouts_and_panics() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.request_timeout(Some(Duration::from_millis(20)));
     app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
         let mut response = next.run(ctx).await;
@@ -204,14 +204,14 @@ async fn supports_custom_extractors_and_response_types() {
     struct ApiKey(String);
 
     impl FromContext for ApiKey {
-        async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+        async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
             ctx.header("x-api-key")
                 .map(|key| ApiKey(key.to_owned()))
-                .ok_or_else(|| ForgeError::unauthorized("Missing API key"))
+                .ok_or_else(|| GeekError::unauthorized("Missing API key"))
         }
     }
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/secure", |ApiKey(key): ApiKey| async move {
         Html(format!("<p>{}</p>", key.len()))
     });
@@ -239,14 +239,14 @@ async fn exposes_matched_route_in_context() {
     struct Route;
 
     impl FromContext for Route {
-        async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+        async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
             assert_eq!(ctx.route(), Some("/users/:id"));
             assert_eq!(ctx.param("id"), Some("9"));
             Ok(Route)
         }
     }
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users/:id", |_: Route| async { "ok" });
     let response = call(&app.into_service(), Method::GET, "/users/9").await;
     assert_eq!(response.status, StatusCode::OK);

@@ -1,4 +1,4 @@
-//! Health and readiness endpoints, registered with [`ForgeApp::health`](crate::ForgeApp::health).
+//! Health and readiness endpoints, registered with [`GeekApp::health`](crate::GeekApp::health).
 //!
 //! | Endpoint | Meaning | Checks |
 //! |---|---|---|
@@ -19,7 +19,7 @@
 //! use rustgeek::prelude::*;
 //! use rustgeek::health::Health;
 //!
-//! let mut app = ForgeApp::new();
+//! let mut app = GeekApp::new();
 //! app.health(Health::new().check("disk", || async {
 //!     std::fs::metadata(".").map(|_| ())
 //! }));

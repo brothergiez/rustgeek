@@ -79,8 +79,8 @@ impl Books {
     }
 
     #[get("/:id<uint>", name = "books.show", errors(404 = "No such book"))]
-    async fn show(&self, Path(_id): Path<u64>) -> ForgeResult<Json<Book>> {
-        Err(ForgeError::not_found("No such book"))
+    async fn show(&self, Path(_id): Path<u64>) -> GeekResult<Json<Book>> {
+        Err(GeekError::not_found("No such book"))
     }
 
     /// Add a book.
@@ -88,8 +88,8 @@ impl Books {
     async fn store(
         &self,
         Valid(Json(_input)): Valid<Json<NewBook>>,
-    ) -> ForgeResult<(StatusCode, Json<Book>)> {
-        Err(ForgeError::forbidden("read only"))
+    ) -> GeekResult<(StatusCode, Json<Book>)> {
+        Err(GeekError::forbidden("read only"))
     }
 
     #[delete("/:id<uint>", status = 204, secured, deprecated, tag = "Admin")]
@@ -107,9 +107,9 @@ async fn author(Path(name): Path<String>) -> String {
     name
 }
 
-fn app() -> ForgeApp {
+fn app() -> GeekApp {
     let jwt = Jwt::hs256("a-secret-of-at-least-32-bytes-long!").unwrap();
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.openapi(
         OpenApi::new("Books", "2.0.0")
             .description("A catalog.")
@@ -271,7 +271,7 @@ async fn serves_the_document_and_the_docs_page() {
 
 #[tokio::test]
 async fn application_routes_take_precedence() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/docs", || async { "mine" });
     app.openapi(OpenApi::new("A", "1").spec_path("/spec.json"));
     let app = app.into_test_client();

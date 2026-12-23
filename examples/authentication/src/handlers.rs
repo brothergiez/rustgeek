@@ -68,11 +68,11 @@ pub async fn register(
     Inject(store): Inject<Store>,
     Inject(passwords): Inject<PasswordHasher>,
     Valid(Json(input)): Valid<Json<Credentials>>,
-) -> ForgeResult<(StatusCode, Json<User>)> {
+) -> GeekResult<(StatusCode, Json<User>)> {
     let hash = passwords.hash(input.password).await?;
     let user = store
         .create_user(&input.email.to_lowercase(), hash, "viewer")
-        .ok_or_else(|| ForgeError::conflict("This email is already registered"))?;
+        .ok_or_else(|| GeekError::conflict("This email is already registered"))?;
     Ok((StatusCode::CREATED, Json(user)))
 }
 
@@ -81,7 +81,7 @@ pub async fn login(
     Inject(passwords): Inject<PasswordHasher>,
     Inject(tokens): Inject<TokenService>,
     Json(input): Json<Credentials>,
-) -> ForgeResult<(HeaderMap, Json<TokenPair>)> {
+) -> GeekResult<(HeaderMap, Json<TokenPair>)> {
     let user = store.user_by_email(&input.email.to_lowercase());
     let hash = user.as_ref().map(|user| user.password_hash.as_str());
     // Unknown emails take as long as wrong passwords and answer the same.
@@ -92,7 +92,7 @@ pub async fn login(
         .and_then(|user| store.user(&user.id.to_string()));
     let Some(user) = user else {
         return Err(
-            ForgeError::unauthorized("Invalid email or password").with_code("INVALID_CREDENTIALS")
+            GeekError::unauthorized("Invalid email or password").with_code("INVALID_CREDENTIALS")
         );
     };
     Ok(tokens_response(tokens.issue(user.claims()).await?))
@@ -102,7 +102,7 @@ pub async fn refresh(
     Inject(store): Inject<Store>,
     Inject(tokens): Inject<TokenService>,
     Json(input): Json<RefreshRequest>,
-) -> ForgeResult<(HeaderMap, Json<TokenPair>)> {
+) -> GeekResult<(HeaderMap, Json<TokenPair>)> {
     let pair = tokens
         .refresh_with(&input.refresh_token, |claims| async move {
             // Pick up role changes made since the last token was issued.
@@ -116,16 +116,16 @@ pub async fn refresh(
 pub async fn logout(
     Inject(tokens): Inject<TokenService>,
     Json(input): Json<RefreshRequest>,
-) -> ForgeResult<StatusCode> {
+) -> GeekResult<StatusCode> {
     tokens.revoke(&input.refresh_token).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn me(user: Identity, Inject(store): Inject<Store>) -> ForgeResult<Json<User>> {
+pub async fn me(user: Identity, Inject(store): Inject<Store>) -> GeekResult<Json<User>> {
     store
         .user(user.subject())
         .map(Json)
-        .ok_or_else(|| ForgeError::not_found("User not found"))
+        .ok_or_else(|| GeekError::not_found("User not found"))
 }
 
 pub async fn list_posts(Inject(store): Inject<Store>) -> Json<Vec<Post>> {
@@ -146,10 +146,10 @@ pub async fn delete_post(
     user: Identity,
     Path(id): Path<u64>,
     Inject(store): Inject<Store>,
-) -> ForgeResult<StatusCode> {
+) -> GeekResult<StatusCode> {
     let post = store
         .post(id)
-        .ok_or_else(|| ForgeError::not_found("Post not found"))?;
+        .ok_or_else(|| GeekError::not_found("Post not found"))?;
     if post.author_id != user.subject() {
         user.require_permission("posts:delete")?;
     }
@@ -167,10 +167,10 @@ pub async fn change_role(
     Inject(store): Inject<Store>,
     Inject(tokens): Inject<TokenService>,
     Valid(Json(input)): Valid<Json<RoleRequest>>,
-) -> ForgeResult<Json<User>> {
+) -> GeekResult<Json<User>> {
     let user = store
         .set_role(&id, &input.role)
-        .ok_or_else(|| ForgeError::not_found("User not found"))?;
+        .ok_or_else(|| GeekError::not_found("User not found"))?;
     tokens.revoke_subject(&id).await?;
     Ok(Json(user))
 }

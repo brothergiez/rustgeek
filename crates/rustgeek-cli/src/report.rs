@@ -52,7 +52,7 @@ fn inspect(project: &Project, args: &[String]) -> Result<Value> {
         return Err("the application failed; see the output above".into());
     }
     let report = fs::read_to_string(report).map_err(|_| {
-        "the application exited without a report; it must be served with `ForgeApp::run`, \
+        "the application exited without a report; it must be served with `GeekApp::run`, \
          `listen` or `serve`"
     })?;
     Ok(serde_json::from_str(&report)?)

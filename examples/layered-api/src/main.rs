@@ -79,8 +79,8 @@ fn render_error(error: ErrorResponse) -> Response {
     error.render(Json(body))
 }
 
-fn app(config: Config) -> Result<ForgeApp, ConfigError> {
-    let mut app = ForgeApp::from_config(config)?;
+fn app(config: Config) -> Result<GeekApp, ConfigError> {
+    let mut app = GeekApp::from_config(config)?;
 
     app.services()
         // Data access: swap these for database-backed repositories.
@@ -114,7 +114,7 @@ fn app(config: Config) -> Result<ForgeApp, ConfigError> {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     let config = load_config()?;
     rustgeek::logging::init_from_config(&config)?;
     tracing::info!(profile = config.profile(), config = ?config, "configuration loaded");

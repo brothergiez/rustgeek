@@ -17,17 +17,17 @@ async fn health() -> &'static str {
     "ForgeApi is running"
 }
 
-async fn hello(Path(name): Path<String>) -> ForgeResult<Json<HelloResponse>> {
+async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
     Ok(Json(HelloResponse {
         message: format!("Hello, {}!", name),
     }))
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     tracing_subscriber::fmt::init();
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
 
     app.get("/health", health);
     app.get("/hello/:name", hello);

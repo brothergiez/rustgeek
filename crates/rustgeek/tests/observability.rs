@@ -10,8 +10,8 @@ use rustgeek::middleware::Metrics;
 use rustgeek::prelude::*;
 use rustgeek::serde_json::json;
 
-fn service(health: Health) -> ForgeService {
-    let mut app = ForgeApp::new();
+fn service(health: Health) -> GeekService {
+    let mut app = GeekApp::new();
     app.metrics(Metrics::new());
     app.health(health);
     app.get(

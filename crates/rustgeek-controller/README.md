@@ -7,14 +7,14 @@ Any `async fn` whose arguments implement `FromContext` and whose return type imp
 `IntoResponse` is a handler:
 
 ```rust,ignore
-async fn show(Path(id): Path<u64>, State(db): State<Database>) -> ForgeResult<Json<User>> {
+async fn show(Path(id): Path<u64>, State(db): State<Database>) -> GeekResult<Json<User>> {
     db.find(id).await.map(Json)
 }
 ```
 
 Built-in extractors: `Path`, `Query`, `Json`, `State`, `Extension`, `HeaderMap`,
 `Method`, `Uri`, `Version`, `PathParams`, `Bytes`, `String`, `Body`, plus `Option<T>`
-and `Result<T, ForgeError>` wrappers.
+and `Result<T, GeekError>` wrappers.
 
 Application-layer extractors:
 
@@ -37,11 +37,11 @@ impl Controller for UserController {
 }
 
 impl UserController {
-    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<User>> {
+    async fn show(self: Arc<Self>, Path(id): Path<u64>) -> GeekResult<Json<User>> {
         Ok(Json(self.users.find(id)?))
     }
 
-    async fn store(self: Arc<Self>, Valid(Json(input)): Valid<Json<NewUser>>) -> ForgeResult<Json<User>> {
+    async fn store(self: Arc<Self>, Valid(Json(input)): Valid<Json<NewUser>>) -> GeekResult<Json<User>> {
         Ok(Json(self.users.create(input)?))
     }
 }

@@ -66,13 +66,13 @@ fn post(path: &str, body: Bytes) -> Request {
 }
 
 /// Handles the request and reads the whole response.
-async fn run(service: &ForgeService, request: Request) -> usize {
+async fn run(service: &GeekService, request: Request) -> usize {
     let response = service.handle(request).await;
     assert!(response.status().is_success(), "{}", response.status());
     response.into_body().collect().await.unwrap().len()
 }
 
-fn bench(c: &mut Criterion, name: &str, service: &ForgeService, request: impl Fn() -> Request) {
+fn bench(c: &mut Criterion, name: &str, service: &GeekService, request: impl Fn() -> Request) {
     let runtime = runtime();
     c.bench_function(name, |b| {
         b.to_async(&runtime)
@@ -81,7 +81,7 @@ fn bench(c: &mut Criterion, name: &str, service: &ForgeService, request: impl Fn
 }
 
 fn routing(c: &mut Criterion) {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/", || async { "Hello, World!" });
     for index in 0..200 {
         app.get(&format!("/api/resource{index}/list"), || async { "ok" });
@@ -102,7 +102,7 @@ fn routing(c: &mut Criterion) {
 fn bodies(c: &mut Criterion) {
     let list = Shared(Arc::new(items(100)));
     let large = Bytes::from(vec![b'x'; 1 << 20]);
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/items", move || {
         let list = list.clone();
         async move { Json(list) }
@@ -133,7 +133,7 @@ fn bodies(c: &mut Criterion) {
 }
 
 fn layers(c: &mut Criterion) {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(Metrics::new())
         .middleware(RequestIdMiddleware::new())
         .middleware(Logger::new())
@@ -145,7 +145,7 @@ fn layers(c: &mut Criterion) {
     let jwt = Jwt::hs256("a benchmark secret of at least 32 bytes").unwrap();
     let token = jwt.sign(Claims::new("42").role("admin")).unwrap();
     let authorization = HeaderValue::try_from(format!("Bearer {token}")).unwrap();
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(Authenticate::new(jwt));
     app.get("/", || async { "ok" })
         .middleware(Require::role("admin"));
@@ -161,7 +161,7 @@ fn layers(c: &mut Criterion) {
 }
 
 fn concurrency(c: &mut Criterion) {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/", || async { "Hello, World!" });
     let service = app.into_service();
     let runtime = runtime();
@@ -196,13 +196,13 @@ fn database(c: &mut Criterion) {
             rustgeek::database::PoolOptions::new().max_connections(10),
         ))
         .unwrap();
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.state(db);
     app.get(
         "/:id",
         |State(db): State<rustgeek::database::Database>, Path(id): Path<i64>| async move {
             let row: (i64,) = db.query("SELECT $1::bigint").bind(id).fetch_one().await?;
-            Ok::<_, ForgeError>(row.0.to_string())
+            Ok::<_, GeekError>(row.0.to_string())
         },
     );
     let service = app.into_service();

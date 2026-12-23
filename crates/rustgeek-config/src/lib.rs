@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn converts_into_internal_forge_errors() {
-        let error: rustgeek_error::ForgeError = ConfigError::validation("bad").into();
+        let error: rustgeek_error::GeekError = ConfigError::validation("bad").into();
         assert_eq!(
             error.status(),
             rustgeek_error::StatusCode::INTERNAL_SERVER_ERROR

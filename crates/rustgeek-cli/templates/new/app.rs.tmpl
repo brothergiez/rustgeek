@@ -5,8 +5,8 @@ use rustgeek::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
 use rustgeek::prelude::*;
 
 /// Builds the application from its configuration.
-pub fn build(config: Config) -> Result<ForgeApp, ConfigError> {
-    let mut app = ForgeApp::from_config(config)?;
+pub fn build(config: Config) -> Result<GeekApp, ConfigError> {
+    let mut app = GeekApp::from_config(config)?;
 
     // Swagger UI at /docs, the document at /openapi.json.
     app.openapi(OpenApi::new("{{name}}", env!("CARGO_PKG_VERSION")));

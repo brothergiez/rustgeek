@@ -18,7 +18,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use rustgeek_core::{
-    AppState, Body, Bytes, Extensions, ForgeError, ForgeResult, HeaderMap, Method, PathParams,
+    AppState, Body, Bytes, Extensions, GeekError, GeekResult, HeaderMap, Method, PathParams,
     RemoteAddr, Request, Uri, Version,
 };
 use serde::de::DeserializeOwned;
@@ -127,9 +127,9 @@ impl RequestContext {
     ///
     /// A missing query string is treated as empty, so structs whose fields are all
     /// optional deserialize successfully. Returns `400 Bad Request` on failure.
-    pub fn query<T: DeserializeOwned>(&self) -> ForgeResult<T> {
+    pub fn query<T: DeserializeOwned>(&self) -> GeekResult<T> {
         serde_urlencoded::from_str(self.query_string().unwrap_or_default()).map_err(|err| {
-            ForgeError::bad_request(format!("Invalid query string: {err}"))
+            GeekError::bad_request(format!("Invalid query string: {err}"))
                 .with_code("INVALID_QUERY")
         })
     }
@@ -201,10 +201,10 @@ impl RequestContext {
 
     /// Returns the application state value of type `T`, or a `500` error naming the
     /// missing type.
-    pub fn require_state<T: Send + Sync + 'static>(&self) -> ForgeResult<Arc<T>> {
+    pub fn require_state<T: Send + Sync + 'static>(&self) -> GeekResult<Arc<T>> {
         self.state::<T>().ok_or_else(|| {
-            ForgeError::internal(format!(
-                "application state `{}` is not registered; register it with `ForgeApp::state`",
+            GeekError::internal(format!(
+                "application state `{}` is not registered; register it with `GeekApp::state`",
                 type_name::<T>()
             ))
         })
@@ -229,18 +229,18 @@ impl RequestContext {
     ///
     /// The body can only be read once; a second call returns a `500` error because
     /// it indicates a programming error (two body extractors on one handler).
-    pub async fn body_bytes(&mut self) -> ForgeResult<Bytes> {
+    pub async fn body_bytes(&mut self) -> GeekResult<Bytes> {
         let body = self.take_body().ok_or_else(|| {
-            ForgeError::internal("request body was already consumed by another extractor")
+            GeekError::internal("request body was already consumed by another extractor")
         })?;
         body.collect_limited(self.body_limit).await
     }
 
     /// Buffers the body as UTF-8 text. Returns `400 Bad Request` for invalid UTF-8.
-    pub async fn body_text(&mut self) -> ForgeResult<String> {
+    pub async fn body_text(&mut self) -> GeekResult<String> {
         let bytes = self.body_bytes().await?;
         String::from_utf8(bytes.into())
-            .map_err(|_| ForgeError::bad_request("Request body is not valid UTF-8"))
+            .map_err(|_| GeekError::bad_request("Request body is not valid UTF-8"))
     }
 
     /// Reconstructs an HTTP request from the context, including any unconsumed body.

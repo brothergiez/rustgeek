@@ -14,15 +14,15 @@
 //!     "ForgeApi is running"
 //! }
 //!
-//! async fn hello(Path(name): Path<String>) -> ForgeResult<Json<HelloResponse>> {
+//! async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
 //!     Ok(Json(HelloResponse {
 //!         message: format!("Hello, {}!", name),
 //!     }))
 //! }
 //!
 //! #[tokio::main]
-//! async fn main() -> ForgeResult<()> {
-//!     let mut app = ForgeApp::new();
+//! async fn main() -> GeekResult<()> {
+//!     let mut app = GeekApp::new();
 //!
 //!     app.get("/health", health);
 //!     app.get("/hello/:name", hello);
@@ -39,7 +39,7 @@
 //!
 //! | Module | Crate | Responsibility |
 //! |---|---|---|
-//! | [`error`] | `rustgeek-error` | `ForgeError`, `ForgeResult` |
+//! | [`error`] | `rustgeek-error` | `GeekError`, `GeekResult` |
 //! | [`config`] | `rustgeek-config` | layered configuration |
 //! | root items | `rustgeek-core` | bodies, responses, state, lifecycle |
 //! | [`router`] | `rustgeek-router` | routing engine |
@@ -62,9 +62,9 @@
 //! | `multipart` | `rustgeek-multipart` | form uploads (`multipart` feature) |
 //! | `storage` | `rustgeek-storage` | file storage (`storage` feature) |
 //!
-//! [`ForgeApp`] is the application kernel: it owns the route table, the shared
+//! [`GeekApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
-//! [`ForgeService`] that the transport drives.
+//! [`GeekService`] that the transport drives.
 
 mod app;
 #[cfg(feature = "auth")]
@@ -85,10 +85,10 @@ pub mod settings;
 #[cfg(feature = "testing")]
 pub mod testing;
 
-pub use app::{ForgeApp, RouteBuilder};
+pub use app::{GeekApp, RouteBuilder};
 pub use error_handler::ErrorResponse;
 pub use group::RouteGroup;
-pub use kernel::ForgeService;
+pub use kernel::GeekService;
 
 pub use rustgeek_config as config;
 pub use rustgeek_context as context;
@@ -115,7 +115,7 @@ pub use rustgeek_redis as redis;
 pub use rustgeek_storage as storage;
 
 pub use rustgeek_core::{
-    AppState, Body, BoxError, BoxFuture, Bytes, ErrorInfo, Extensions, ForgeError, ForgeResult,
+    AppState, Body, BoxError, BoxFuture, Bytes, ErrorInfo, Extensions, GeekError, GeekResult,
     HeaderMap, HeaderName, HeaderValue, Html, IntoResponse, MatchedRoute, Method, PathParams,
     RemoteAddr, Request, Response, Service, StatusCode, Uri, Version, header, http, lifecycle,
 };
@@ -146,7 +146,7 @@ macro_rules! __describe_route {
 pub mod prelude {
     #[cfg(feature = "openapi")]
     pub use crate::openapi::{OpenApi, OperationDoc};
-    pub use crate::{ErrorResponse, ForgeApp, ForgeService};
+    pub use crate::{ErrorResponse, GeekApp, GeekService};
     pub use rustgeek_config::{Config, Secret};
     pub use rustgeek_context::{RequestContext, RequestId};
     pub use rustgeek_controller::{
@@ -154,7 +154,7 @@ pub mod prelude {
         Valid,
     };
     pub use rustgeek_core::{
-        Body, Bytes, ForgeError, ForgeResult, HeaderMap, Html, IntoResponse, Method, Request,
+        Body, Bytes, GeekError, GeekResult, HeaderMap, Html, IntoResponse, Method, Request,
         Response, StatusCode, Uri,
     };
     pub use rustgeek_di::{Container, Injectable, Lifetime};

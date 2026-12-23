@@ -8,7 +8,7 @@ use rustgeek_context::RequestContext;
 use rustgeek_controller::BoxedHandler;
 use rustgeek_core::lifecycle::{catch_unwind_future, panic_message};
 use rustgeek_core::{
-    AppState, BoxFuture, ErrorInfo, ForgeError, HeaderValue, IntoResponse, MatchedRoute, Method,
+    AppState, BoxFuture, ErrorInfo, GeekError, HeaderValue, IntoResponse, MatchedRoute, Method,
     Request, Response, Service, StatusCode, header,
 };
 use rustgeek_di::Container;
@@ -21,11 +21,11 @@ use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 
 /// A finalized, immutable ForgeApi application.
 ///
-/// `ForgeService` implements the core [`Service`] contract driven by the HTTP
-/// transport. It is cheap to clone, and [`ForgeService::handle`] lets tests send
+/// `GeekService` implements the core [`Service`] contract driven by the HTTP
+/// transport. It is cheap to clone, and [`GeekService::handle`] lets tests send
 /// requests without opening a TCP socket.
 #[derive(Clone)]
-pub struct ForgeService {
+pub struct GeekService {
     kernel: Arc<Kernel>,
 }
 
@@ -71,7 +71,7 @@ async fn guarded(call: impl Future<Output = Response>, deadline: Option<Instant>
         Some(deadline) => match tokio::time::timeout_at(deadline, call).await {
             Ok(outcome) => outcome,
             Err(_) => {
-                return ForgeError::new(
+                return GeekError::new(
                     StatusCode::REQUEST_TIMEOUT,
                     "REQUEST_TIMEOUT",
                     "The request took too long to process",
@@ -83,7 +83,7 @@ async fn guarded(call: impl Future<Output = Response>, deadline: Option<Instant>
     };
     outcome.unwrap_or_else(|payload| {
         tracing::error!(panic = panic_message(&*payload), "request handler panicked");
-        ForgeError::internal("request handler panicked").into_response()
+        GeekError::internal("request handler panicked").into_response()
     })
 }
 
@@ -91,7 +91,7 @@ fn handler_endpoint(handler: BoxedHandler) -> Arc<dyn Endpoint> {
     Arc::new(move |ctx: RequestContext| handler.call(ctx))
 }
 
-impl ForgeService {
+impl GeekService {
     pub(crate) fn new(parts: KernelParts) -> Self {
         let routes = parts
             .endpoints
@@ -126,7 +126,7 @@ impl ForgeService {
     ///
     /// # #[tokio::main(flavor = "current_thread")]
     /// # async fn main() {
-    /// let mut app = ForgeApp::new();
+    /// let mut app = GeekApp::new();
     /// app.get("/ping", || async { "pong" });
     ///
     /// let service = app.into_service();
@@ -162,15 +162,15 @@ impl ForgeService {
     }
 }
 
-impl Service for ForgeService {
+impl Service for GeekService {
     fn call(&self, request: Request) -> BoxFuture<'static, Response> {
         Box::pin(self.kernel.clone().dispatch(request))
     }
 }
 
-impl std::fmt::Debug for ForgeService {
+impl std::fmt::Debug for GeekService {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ForgeService")
+        f.debug_struct("GeekService")
             .field("routes", &self.route_count())
             .field("middleware", &self.kernel.pipeline.len())
             .finish_non_exhaustive()
@@ -241,7 +241,7 @@ impl Endpoint for RoutingEndpoint {
             // `NotFound`; `Lookup` is non-exhaustive.
             _ => match &self.fallback {
                 Some(fallback) => return Box::pin(guarded(fallback.call(ctx), deadline)),
-                None => ForgeError::not_found(format!("No route matches {method} {}", ctx.path()))
+                None => GeekError::not_found(format!("No route matches {method} {}", ctx.path()))
                     .into_response(),
             },
         };
@@ -271,7 +271,7 @@ fn options_response(allowed: &[Method]) -> Response {
 
 fn method_not_allowed(method: &Method, allowed: &[Method]) -> Response {
     let mut response =
-        ForgeError::method_not_allowed(format!("Method {method} is not allowed for this route"))
+        GeekError::method_not_allowed(format!("Method {method} is not allowed for this route"))
             .into_response();
     response
         .headers_mut()

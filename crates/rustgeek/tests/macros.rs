@@ -105,7 +105,7 @@ fn derived_rules_report_json_field_names() {
     .unwrap();
 
     let errors = input.validate().unwrap_err();
-    let errors = rustgeek::serde_json::to_value(ForgeError::from(errors).details()).unwrap();
+    let errors = rustgeek::serde_json::to_value(GeekError::from(errors).details()).unwrap();
     assert_eq!(
         errors,
         json!({
@@ -146,7 +146,7 @@ struct Unit;
 
 #[tokio::test]
 async fn derived_services_are_injected() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.services()
         .instance(Greeting::default())
         .add::<Greeter>(Lifetime::Singleton)
@@ -218,7 +218,7 @@ impl BookController {
 
 #[tokio::test]
 async fn controllers_declare_routes_with_attributes() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.services().instance(Catalog::default());
     app.controller::<BookController>();
     assert_eq!(app.url_for("books.store", &[]).unwrap(), "/books");

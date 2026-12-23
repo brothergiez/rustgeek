@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use rustgeek_context::RequestContext;
 use rustgeek_core::{
-    BoxFuture, Credentialed, ForgeError, HeaderMap, HeaderValue, IntoResponse, Response, header,
+    BoxFuture, Credentialed, GeekError, HeaderMap, HeaderValue, IntoResponse, Response, header,
 };
 use rustgeek_middleware::{Middleware, Next};
 
@@ -144,7 +144,7 @@ impl Authenticate {
         if matches!(error, AuthError::Internal(_) | AuthError::Configuration(_)) {
             tracing::error!(%error, "authentication failed");
         }
-        let mut response = ForgeError::from(error).into_response();
+        let mut response = GeekError::from(error).into_response();
         if response.status() == rustgeek_core::StatusCode::UNAUTHORIZED
             && let Some(scheme) = self.methods.iter().find_map(|method| method.challenge())
         {

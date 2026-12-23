@@ -11,8 +11,8 @@ async fn hello(Path(name): Path<String>) -> Json<serde_json::Value> {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
-    let mut app = ForgeApp::new();
+async fn main() -> GeekResult<()> {
+    let mut app = GeekApp::new();
     app.get("/hello/:name", hello);
     app.listen("127.0.0.1:3000").await
 }

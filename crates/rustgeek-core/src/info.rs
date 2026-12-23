@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use http::StatusCode;
 
-/// Describes the [`ForgeError`](rustgeek_error::ForgeError) a response was rendered
+/// Describes the [`GeekError`](rustgeek_error::GeekError) a response was rendered
 /// from.
 ///
 /// Every error response carries this value in its extensions, so middleware can

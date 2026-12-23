@@ -137,7 +137,7 @@ pub fn controller(arguments: TokenStream, item: TokenStream) -> TokenStream {
 ///     }
 ///
 ///     #[delete("/:id<uint>", middleware = Require::permission("users:delete"))]
-///     async fn destroy(&self, Path(id): Path<u64>) -> ForgeResult<StatusCode> {
+///     async fn destroy(&self, Path(id): Path<u64>) -> GeekResult<StatusCode> {
 ///         self.users.delete(id)?;
 ///         Ok(StatusCode::NO_CONTENT)
 ///     }

@@ -7,7 +7,7 @@ use rustgeek_context::DEFAULT_BODY_LIMIT;
 use rustgeek_controller::{BoxedHandler, Controller, ControllerRoutes, Handler};
 use rustgeek_core::lifecycle::shutdown_signal;
 use rustgeek_core::{
-    AppState, Extensions, ForgeError, ForgeResult, HeaderValue, IntoResponse, Method, header,
+    AppState, Extensions, GeekError, GeekResult, HeaderValue, IntoResponse, Method, header,
 };
 use rustgeek_di::{ContainerBuilder, DiError, Lifetime};
 use rustgeek_http::{Server, ServerConfig};
@@ -19,7 +19,7 @@ use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 use crate::group::{RouteGroup, join_paths};
 use crate::health::Health;
 use crate::introspect;
-use crate::kernel::{ForgeService, KernelParts};
+use crate::kernel::{GeekService, KernelParts};
 use crate::settings::{ServerSettings, TlsSettings};
 
 /// Default time a request may take to produce a response: 30 seconds.
@@ -27,14 +27,14 @@ pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The ForgeApi application.
 ///
-/// `ForgeApp` collects routes, middleware, shared state and configuration. Once
-/// configured, call [`ForgeApp::run`] or [`ForgeApp::listen`] to serve it over
-/// HTTP, or [`ForgeApp::into_service`] to drive it directly (for example in tests).
+/// `GeekApp` collects routes, middleware, shared state and configuration. Once
+/// configured, call [`GeekApp::run`] or [`GeekApp::listen`] to serve it over
+/// HTTP, or [`GeekApp::into_service`] to drive it directly (for example in tests).
 ///
 /// Route registration methods panic when a route is malformed or conflicts with an
 /// existing route, so configuration mistakes surface immediately at startup. Use
-/// [`ForgeApp::try_route`] to handle these errors instead.
-pub struct ForgeApp {
+/// [`GeekApp::try_route`] to handle these errors instead.
+pub struct GeekApp {
     router: Router<usize>,
     endpoints: Vec<RouteEndpoint>,
     middleware: Vec<BoxMiddleware>,
@@ -63,7 +63,7 @@ pub(crate) struct RouteEndpoint {
     pub(crate) meta: Extensions,
 }
 
-impl Default for ForgeApp {
+impl Default for GeekApp {
     fn default() -> Self {
         Self::new()
     }
@@ -90,7 +90,7 @@ macro_rules! method_routes {
 
 pub(crate) use method_routes;
 
-impl ForgeApp {
+impl GeekApp {
     /// Creates an application with default settings.
     pub fn new() -> Self {
         Self {
@@ -116,7 +116,7 @@ impl ForgeApp {
     /// Creates an application configured from `config`.
     ///
     /// The `[server]` section, described by [`ServerSettings`], sets the address
-    /// used by [`ForgeApp::run`], the request timeout, the body limit and the
+    /// used by [`GeekApp::run`], the request timeout, the body limit and the
     /// transport settings. The configuration itself is registered as shared state
     /// and as a singleton service, so handlers can read it with `State<Config>` and
     /// services can depend on `Arc<Config>`.
@@ -125,8 +125,8 @@ impl ForgeApp {
     /// use rustgeek::prelude::*;
     ///
     /// #[tokio::main]
-    /// async fn main() -> ForgeResult<()> {
-    ///     let mut app = ForgeApp::from_config(Config::load()?)?;
+    /// async fn main() -> GeekResult<()> {
+    ///     let mut app = GeekApp::from_config(Config::load()?)?;
     ///     app.get("/health", || async { "OK" });
     ///     app.run().await
     /// }
@@ -265,7 +265,7 @@ impl ForgeApp {
     /// ```
     /// use rustgeek::prelude::*;
     ///
-    /// let mut app = ForgeApp::new();
+    /// let mut app = GeekApp::new();
     /// app.group("/api", |api| {
     ///     api.middleware(from_fn(|ctx, next: Next| async move { next.run(ctx).await }));
     ///     api.get("/health", || async { "OK" });
@@ -334,7 +334,7 @@ impl ForgeApp {
     ///
     /// struct Greeter;
     ///
-    /// let mut app = ForgeApp::new();
+    /// let mut app = GeekApp::new();
     /// app.services().singleton(|()| Arc::new(Greeter));
     /// app.get("/", |Inject(_greeter): Inject<Greeter>| async { "hello" });
     /// ```
@@ -353,7 +353,7 @@ impl ForgeApp {
     /// use rustgeek::prelude::*;
     /// use rustgeek::middleware::Metrics;
     ///
-    /// let mut app = ForgeApp::new();
+    /// let mut app = GeekApp::new();
     /// app.metrics(Metrics::new());
     /// ```
     ///
@@ -502,27 +502,27 @@ impl ForgeApp {
         &mut self.endpoints[index]
     }
 
-    /// Finalizes the application into a [`ForgeService`].
+    /// Finalizes the application into a [`GeekService`].
     ///
     /// # Panics
     ///
     /// Panics when the dependency injection container is invalid; use
-    /// [`ForgeApp::try_into_service`] to handle the error instead.
-    pub fn into_service(self) -> ForgeService {
+    /// [`GeekApp::try_into_service`] to handle the error instead.
+    pub fn into_service(self) -> GeekService {
         match self.try_into_service() {
             Ok(service) => service,
             Err(err) => panic!("ForgeApi: {err}"),
         }
     }
 
-    /// Finalizes the application into a [`ForgeService`], building and validating
+    /// Finalizes the application into a [`GeekService`], building and validating
     /// the dependency injection container.
-    pub fn try_into_service(mut self) -> Result<ForgeService, DiError> {
+    pub fn try_into_service(mut self) -> Result<GeekService, DiError> {
         #[cfg(feature = "openapi")]
         self.serve_openapi();
         let container = self.services.build()?;
         self.state.insert(container);
-        Ok(ForgeService::new(KernelParts {
+        Ok(GeekService::new(KernelParts {
             router: self.router,
             endpoints: self.endpoints,
             middleware: self.middleware,
@@ -536,13 +536,13 @@ impl ForgeApp {
 
     /// Serves the application on the configured address, `127.0.0.1:3000` by
     /// default, until `Ctrl+C` or `SIGTERM`.
-    pub async fn run(self) -> ForgeResult<()> {
+    pub async fn run(self) -> GeekResult<()> {
         let address = self.settings.address();
         self.listen(address).await
     }
 
     /// Binds to `addr` and serves the application until `Ctrl+C` or `SIGTERM`.
-    pub async fn listen(self, addr: impl ToSocketAddrs) -> ForgeResult<()> {
+    pub async fn listen(self, addr: impl ToSocketAddrs) -> GeekResult<()> {
         self.listen_with_shutdown(addr, shutdown_signal()).await
     }
 
@@ -551,7 +551,7 @@ impl ForgeApp {
         self,
         addr: impl ToSocketAddrs,
         signal: F,
-    ) -> ForgeResult<()>
+    ) -> GeekResult<()>
     where
         F: Future<Output = ()> + Send,
     {
@@ -564,7 +564,7 @@ impl ForgeApp {
     }
 
     /// Serves the application on an existing listener until `signal` resolves.
-    pub async fn serve<F>(self, listener: TcpListener, signal: F) -> ForgeResult<()>
+    pub async fn serve<F>(self, listener: TcpListener, signal: F) -> GeekResult<()>
     where
         F: Future<Output = ()> + Send,
     {
@@ -577,7 +577,7 @@ impl ForgeApp {
         if config.tls.is_none() {
             config.tls.clone_from(&self.tls);
         }
-        let service = self.try_into_service().map_err(ForgeError::from)?;
+        let service = self.try_into_service().map_err(GeekError::from)?;
         tracing::info!(
             routes = service.route_count(),
             "starting ForgeApi application"
@@ -598,9 +598,9 @@ pub(crate) const ANY_METHODS: [Method; 6] = [
     Method::OPTIONS,
 ];
 
-impl std::fmt::Debug for ForgeApp {
+impl std::fmt::Debug for GeekApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ForgeApp")
+        f.debug_struct("GeekApp")
             .field("routes", &self.router.len())
             .field("middleware", &self.middleware.len())
             .field("state", &self.state)
@@ -619,7 +619,7 @@ pub struct RouteBuilder<'a> {
 }
 
 impl RouteBuilder<'_> {
-    /// Names the route so its URL can be generated with [`ForgeApp::url_for`].
+    /// Names the route so its URL can be generated with [`GeekApp::url_for`].
     ///
     /// # Panics
     ///

@@ -9,7 +9,7 @@ use http_body::{Frame, SizeHint};
 use http_body_util::BodyExt;
 use http_body_util::combinators::UnsyncBoxBody;
 use pin_project_lite::pin_project;
-use rustgeek_error::{BoxError, ForgeError};
+use rustgeek_error::{BoxError, GeekError};
 use sync_wrapper::SyncWrapper;
 
 /// The body of a ForgeApi request or response.
@@ -111,11 +111,9 @@ impl Body {
     ///
     /// Returns `413 Payload Too Large` when the limit is exceeded and
     /// `400 Bad Request` when the body cannot be read.
-    pub async fn collect_limited(self, limit: usize) -> Result<Bytes, ForgeError> {
+    pub async fn collect_limited(self, limit: usize) -> Result<Bytes, GeekError> {
         let too_large = || {
-            ForgeError::payload_too_large(format!(
-                "Request body exceeds the limit of {limit} bytes"
-            ))
+            GeekError::payload_too_large(format!("Request body exceeds the limit of {limit} bytes"))
         };
 
         if let Some(len) = self.exact_len()
@@ -131,7 +129,7 @@ impl Body {
                 Ok(bytes) => Ok(bytes),
                 Err(ReadError::TooLarge) => Err(too_large()),
                 Err(ReadError::Body(err)) => {
-                    Err(ForgeError::bad_request("Failed to read request body").with_source(err))
+                    Err(GeekError::bad_request("Failed to read request body").with_source(err))
                 }
             },
         }

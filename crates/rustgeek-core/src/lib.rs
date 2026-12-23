@@ -35,7 +35,7 @@ pub use bytes::Bytes;
 pub use http::{
     self, Extensions, HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri, Version, header,
 };
-pub use rustgeek_error::{BoxError, ForgeError, ForgeResult};
+pub use rustgeek_error::{BoxError, GeekError, GeekResult};
 
 /// An HTTP request with a ForgeApi [`Body`].
 pub type Request<B = Body> = http::Request<B>;

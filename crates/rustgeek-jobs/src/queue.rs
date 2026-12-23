@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rustgeek_core::BoxError;
-use rustgeek_error::ForgeError;
+use rustgeek_error::GeekError;
 
 use crate::job::Job;
 use crate::memory::MemoryQueue;
@@ -48,9 +48,9 @@ impl std::error::Error for QueueError {
 }
 
 /// Queue failures are server errors; their details are not sent to clients.
-impl From<QueueError> for ForgeError {
+impl From<QueueError> for GeekError {
     fn from(error: QueueError) -> Self {
-        ForgeError::internal("queue operation failed").with_source(error)
+        GeekError::internal("queue operation failed").with_source(error)
     }
 }
 

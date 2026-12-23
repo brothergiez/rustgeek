@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use rustgeek_context::{RequestContext, RequestId};
 use rustgeek_core::{
-    Body, Bytes, ForgeError, ForgeResult, HeaderMap, Method, PathParams, Uri, Version,
+    Body, Bytes, GeekError, GeekResult, HeaderMap, Method, PathParams, Uri, Version,
 };
 use rustgeek_serializer::{Json, from_slice, is_json_content_type};
 use serde::de::DeserializeOwned;
@@ -19,15 +19,15 @@ use crate::path::PathDeserializer;
 /// ```
 /// use rustgeek_context::RequestContext;
 /// use rustgeek_controller::FromContext;
-/// use rustgeek_core::ForgeError;
+/// use rustgeek_core::GeekError;
 ///
 /// struct ApiKey(String);
 ///
 /// impl FromContext for ApiKey {
-///     async fn from_context(ctx: &mut RequestContext) -> Result<Self, ForgeError> {
+///     async fn from_context(ctx: &mut RequestContext) -> Result<Self, GeekError> {
 ///         ctx.header("x-api-key")
 ///             .map(|key| ApiKey(key.to_owned()))
-///             .ok_or_else(|| ForgeError::unauthorized("Missing API key"))
+///             .ok_or_else(|| GeekError::unauthorized("Missing API key"))
 ///     }
 /// }
 /// ```
@@ -35,7 +35,7 @@ pub trait FromContext: Sized {
     /// Performs the extraction. A returned error is rendered as the response.
     fn from_context(
         ctx: &mut RequestContext,
-    ) -> impl Future<Output = Result<Self, ForgeError>> + Send;
+    ) -> impl Future<Output = Result<Self, GeekError>> + Send;
 }
 
 macro_rules! newtype_extractor {
@@ -78,7 +78,7 @@ pub struct Path<T>(pub T);
 newtype_extractor!(Path);
 
 impl<T: DeserializeOwned> FromContext for Path<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         T::deserialize(PathDeserializer::new(ctx.params()))
             .map(Path)
             .map_err(Into::into)
@@ -92,14 +92,14 @@ pub struct Query<T>(pub T);
 newtype_extractor!(Query);
 
 impl<T: DeserializeOwned> FromContext for Query<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.query().map(Query)
     }
 }
 
 /// Extracts a value from the shared application state.
 ///
-/// The value must have been registered with `ForgeApp::state`; otherwise the
+/// The value must have been registered with `GeekApp::state`; otherwise the
 /// request fails with `500 Internal Server Error`.
 #[derive(Debug)]
 pub struct State<T>(pub Arc<T>);
@@ -119,7 +119,7 @@ impl<T> Deref for State<T> {
 }
 
 impl<T: Send + Sync + 'static> FromContext for State<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.require_state().map(State)
     }
 }
@@ -132,13 +132,13 @@ pub struct Extension<T>(pub T);
 newtype_extractor!(Extension);
 
 impl<T: Clone + Send + Sync + 'static> FromContext for Extension<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.extensions()
             .get::<T>()
             .cloned()
             .map(Extension)
             .ok_or_else(|| {
-                ForgeError::internal(format!(
+                GeekError::internal(format!(
                     "request extension `{}` is missing",
                     type_name::<T>()
                 ))
@@ -151,9 +151,9 @@ impl<T: Clone + Send + Sync + 'static> FromContext for Extension<T> {
 /// Fails with `500 Internal Server Error` when no id was assigned; use
 /// `Option<RequestId>` when the middleware is optional.
 impl FromContext for RequestId {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.request_id().cloned().ok_or_else(|| {
-            ForgeError::internal(
+            GeekError::internal(
                 "no request id assigned; register `RequestIdMiddleware` before this handler",
             )
         })
@@ -165,9 +165,9 @@ impl FromContext for RequestId {
 /// Requires a JSON `Content-Type` (`415` otherwise), respects the body limit
 /// (`413`), and reports malformed (`400`) or mismatched (`422`) payloads.
 impl<T: DeserializeOwned> FromContext for Json<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         if !is_json_content_type(ctx.headers()) {
-            return Err(ForgeError::unsupported_media_type(
+            return Err(GeekError::unsupported_media_type(
                 "Expected request with `Content-Type: application/json`",
             ));
         }
@@ -177,65 +177,65 @@ impl<T: DeserializeOwned> FromContext for Json<T> {
 }
 
 impl FromContext for Bytes {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.body_bytes().await
     }
 }
 
 impl FromContext for String {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.body_text().await
     }
 }
 
 impl FromContext for Body {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.take_body().ok_or_else(|| {
-            ForgeError::internal("request body was already consumed by another extractor")
+            GeekError::internal("request body was already consumed by another extractor")
         })
     }
 }
 
 impl FromContext for HeaderMap {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(ctx.headers().clone())
     }
 }
 
 impl FromContext for Method {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(ctx.method().clone())
     }
 }
 
 impl FromContext for Uri {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(ctx.uri().clone())
     }
 }
 
 impl FromContext for Version {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(ctx.version())
     }
 }
 
 impl FromContext for PathParams {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(ctx.params().clone())
     }
 }
 
 /// Makes any extractor optional: failures become `None`.
 impl<T: FromContext + Send> FromContext for Option<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(T::from_context(ctx).await.ok())
     }
 }
 
 /// Lets the handler inspect extraction failures itself.
-impl<T: FromContext + Send> FromContext for Result<T, ForgeError> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+impl<T: FromContext + Send> FromContext for Result<T, GeekError> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         Ok(T::from_context(ctx).await)
     }
 }

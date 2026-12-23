@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn converts_into_internal_errors() {
-        let error: rustgeek_error::ForgeError = DiError::ScopeRequired { service: "X" }.into();
+        let error: rustgeek_error::GeekError = DiError::ScopeRequired { service: "X" }.into();
         assert_eq!(error.code(), "DEPENDENCY_ERROR");
         assert_eq!(error.status().as_u16(), 500);
     }

@@ -9,8 +9,8 @@ use crate::dto::{CreateProject, CreateTask, ListTasks, UpdateTask};
 use crate::model::{Activity, Project, ProjectSummary, Task};
 use crate::repository::{ProjectRepository, TaskRepository};
 
-fn project_not_found(id: i64) -> ForgeError {
-    ForgeError::not_found(format!("Project {id} not found"))
+fn project_not_found(id: i64) -> GeekError {
+    GeekError::not_found(format!("Project {id} not found"))
 }
 
 pub struct ProjectController {
@@ -52,30 +52,30 @@ impl Controller for ProjectController {
 }
 
 impl ProjectController {
-    async fn index(self: Arc<Self>) -> ForgeResult<Json<Vec<ProjectSummary>>> {
+    async fn index(self: Arc<Self>) -> GeekResult<Json<Vec<ProjectSummary>>> {
         Ok(Json(self.projects.summaries().await?))
     }
 
     async fn store(
         self: Arc<Self>,
         Valid(Json(input)): Valid<Json<CreateProject>>,
-    ) -> ForgeResult<(StatusCode, Json<Project>)> {
+    ) -> GeekResult<(StatusCode, Json<Project>)> {
         let name = input.name.trim().to_owned();
         match self.projects.create(input).await {
             Ok(project) => Ok((StatusCode::CREATED, Json(project))),
-            Err(error) if error.is_unique_violation() => Err(ForgeError::conflict(format!(
+            Err(error) if error.is_unique_violation() => Err(GeekError::conflict(format!(
                 "A project named \"{name}\" already exists"
             ))),
             Err(error) => Err(error.into()),
         }
     }
 
-    async fn show(self: Arc<Self>, Path(id): Path<i64>) -> ForgeResult<Json<Project>> {
+    async fn show(self: Arc<Self>, Path(id): Path<i64>) -> GeekResult<Json<Project>> {
         let project = self.projects.find(id).await?;
         project.map(Json).ok_or_else(|| project_not_found(id))
     }
 
-    async fn destroy(self: Arc<Self>, Path(id): Path<i64>) -> ForgeResult<StatusCode> {
+    async fn destroy(self: Arc<Self>, Path(id): Path<i64>) -> GeekResult<StatusCode> {
         if self.projects.delete(id).await? {
             Ok(StatusCode::NO_CONTENT)
         } else {
@@ -87,7 +87,7 @@ impl ProjectController {
         self: Arc<Self>,
         Path(id): Path<i64>,
         Valid(Query(filter)): Valid<Query<ListTasks>>,
-    ) -> ForgeResult<Json<Vec<Task>>> {
+    ) -> GeekResult<Json<Vec<Task>>> {
         if self.projects.find(id).await?.is_none() {
             return Err(project_not_found(id));
         }
@@ -98,14 +98,14 @@ impl ProjectController {
         self: Arc<Self>,
         Path(id): Path<i64>,
         Valid(Json(input)): Valid<Json<CreateTask>>,
-    ) -> ForgeResult<(StatusCode, Json<Task>)> {
+    ) -> GeekResult<(StatusCode, Json<Task>)> {
         Ok((
             StatusCode::CREATED,
             Json(self.tasks.create(id, input).await?),
         ))
     }
 
-    async fn complete(self: Arc<Self>, Path(id): Path<i64>) -> ForgeResult<Json<Value>> {
+    async fn complete(self: Arc<Self>, Path(id): Path<i64>) -> GeekResult<Json<Value>> {
         if self.projects.find(id).await?.is_none() {
             return Err(project_not_found(id));
         }
@@ -113,7 +113,7 @@ impl ProjectController {
         Ok(Json(json!({ "completed": completed })))
     }
 
-    async fn activity(self: Arc<Self>, Path(id): Path<i64>) -> ForgeResult<Json<Vec<Activity>>> {
+    async fn activity(self: Arc<Self>, Path(id): Path<i64>) -> GeekResult<Json<Vec<Activity>>> {
         Ok(Json(self.projects.activity(id).await?))
     }
 }
@@ -148,22 +148,22 @@ impl TaskController {
         self: Arc<Self>,
         Path(id): Path<i64>,
         Valid(Json(input)): Valid<Json<UpdateTask>>,
-    ) -> ForgeResult<Json<Task>> {
+    ) -> GeekResult<Json<Task>> {
         if input.is_empty() {
-            return Err(ForgeError::bad_request(
+            return Err(GeekError::bad_request(
                 "Provide at least one field to update",
             ));
         }
         let task = self.tasks.update(id, input).await?;
         task.map(Json)
-            .ok_or_else(|| ForgeError::not_found(format!("Task {id} not found")))
+            .ok_or_else(|| GeekError::not_found(format!("Task {id} not found")))
     }
 
-    async fn destroy(self: Arc<Self>, Path(id): Path<i64>) -> ForgeResult<StatusCode> {
+    async fn destroy(self: Arc<Self>, Path(id): Path<i64>) -> GeekResult<StatusCode> {
         if self.tasks.delete(id).await? {
             Ok(StatusCode::NO_CONTENT)
         } else {
-            Err(ForgeError::not_found(format!("Task {id} not found")))
+            Err(GeekError::not_found(format!("Task {id} not found")))
         }
     }
 }

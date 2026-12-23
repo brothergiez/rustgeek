@@ -56,7 +56,7 @@ fn load_config() -> Result<Config, ConfigError> {
 }
 
 /// Connects to the database and applies pending migrations.
-async fn connect(config: &Config) -> ForgeResult<Database> {
+async fn connect(config: &Config) -> GeekResult<Database> {
     let settings: DatabaseSettings = config.get_or_default("database")?;
     let db = database::connect(&settings).await?;
     let migrator = Migrator::from_dir(format!("{MANIFEST_DIR}/migrations"))?;
@@ -71,10 +71,10 @@ async fn connect(config: &Config) -> ForgeResult<Database> {
 }
 
 /// Reports whether the database is reachable, for load balancers.
-async fn health(Inject(db): Inject<Database>) -> ForgeResult<Json<Value>> {
+async fn health(Inject(db): Inject<Database>) -> GeekResult<Json<Value>> {
     if let Err(error) = db.ping().await {
         tracing::warn!(%error, "database unreachable");
-        return Err(ForgeError::new(
+        return Err(GeekError::new(
             StatusCode::SERVICE_UNAVAILABLE,
             "DATABASE_UNAVAILABLE",
             "The database is unreachable",
@@ -87,8 +87,8 @@ async fn health(Inject(db): Inject<Database>) -> ForgeResult<Json<Value>> {
     })))
 }
 
-fn app(config: Config, db: Database) -> Result<ForgeApp, ConfigError> {
-    let mut app = ForgeApp::from_config(config)?;
+fn app(config: Config, db: Database) -> Result<GeekApp, ConfigError> {
+    let mut app = GeekApp::from_config(config)?;
 
     app.services()
         .instance(db)
@@ -106,7 +106,7 @@ fn app(config: Config, db: Database) -> Result<ForgeApp, ConfigError> {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     let config = load_config()?;
     rustgeek::logging::init_from_config(&config)?;
 
@@ -125,7 +125,7 @@ mod tests {
 
     /// An app on a private schema of the test database, dropped afterwards.
     struct TestApp {
-        service: ForgeService,
+        service: GeekService,
         admin: Database,
         schema: String,
     }

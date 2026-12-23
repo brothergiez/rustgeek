@@ -19,7 +19,7 @@
 //!     Json(Vec::new())
 //! }
 //!
-//! let mut app = ForgeApp::new();
+//! let mut app = GeekApp::new();
 //! app.openapi(OpenApi::new("Users", "1.0.0"));
 //! app.get("/users", list_users)
 //!     .doc(OperationDoc::new().summary("List users").output::<Json<Vec<User>>>());
@@ -32,9 +32,9 @@ use rustgeek_core::{Body, Bytes, HeaderName, HeaderValue, IntoResponse, Response
 
 pub use rustgeek_openapi::*;
 
-use crate::{ForgeApp, RouteBuilder};
+use crate::{GeekApp, RouteBuilder};
 
-impl ForgeApp {
+impl GeekApp {
     /// Serves the OpenAPI document and documentation page described by `api`.
     ///
     /// The document is generated when the application is finalized, so it
@@ -47,7 +47,7 @@ impl ForgeApp {
     }
 
     /// The OpenAPI document of the routes registered so far, using the settings
-    /// given to [`ForgeApp::openapi`].
+    /// given to [`GeekApp::openapi`].
     pub fn openapi_document(&self) -> Value {
         let default;
         let api = match &self.openapi {

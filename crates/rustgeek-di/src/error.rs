@@ -1,6 +1,6 @@
 use std::fmt;
 
-use rustgeek_error::{BoxError, ForgeError};
+use rustgeek_error::{BoxError, GeekError};
 
 /// Errors reported while building a container or resolving services.
 #[derive(Debug)]
@@ -84,9 +84,9 @@ impl std::error::Error for DiError {
     }
 }
 
-impl From<DiError> for ForgeError {
+impl From<DiError> for GeekError {
     fn from(error: DiError) -> Self {
-        ForgeError::internal(error.to_string())
+        GeekError::internal(error.to_string())
             .with_code("DEPENDENCY_ERROR")
             .with_source(error)
     }

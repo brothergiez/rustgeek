@@ -7,7 +7,7 @@ pub use health_service::HealthService;
 use rustgeek::prelude::*;
 
 /// Registers the services in the dependency injection container.
-pub fn register(app: &mut ForgeApp) {
+pub fn register(app: &mut GeekApp) {
     app.services().add::<HealthService>(Lifetime::Singleton);
     // forge:services
 }

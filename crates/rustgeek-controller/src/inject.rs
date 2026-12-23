@@ -4,7 +4,7 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use rustgeek_context::RequestContext;
-use rustgeek_core::{ForgeError, ForgeResult};
+use rustgeek_core::{GeekError, GeekResult};
 use rustgeek_di::{Container, Scope};
 
 use crate::FromContext;
@@ -14,12 +14,12 @@ use crate::FromContext;
 ///
 /// Every service resolved through the scope during one request shares the same
 /// request-scoped instances, which are dropped with the request.
-pub fn request_scope(ctx: &mut RequestContext) -> ForgeResult<Scope> {
+pub fn request_scope(ctx: &mut RequestContext) -> GeekResult<Scope> {
     if let Some(scope) = ctx.extensions().get::<Scope>() {
         return Ok(scope.clone());
     }
     let container = ctx.state::<Container>().ok_or_else(|| {
-        ForgeError::internal("no dependency injection container is registered")
+        GeekError::internal("no dependency injection container is registered")
             .with_code("DEPENDENCY_ERROR")
     })?;
     let scope = container.scope();
@@ -77,7 +77,7 @@ impl<T: ?Sized> fmt::Debug for Inject<T> {
 }
 
 impl<T: ?Sized + Send + Sync + 'static> FromContext for Inject<T> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         let scope = request_scope(ctx)?;
         scope.resolve::<T>().map(Inject).map_err(Into::into)
     }

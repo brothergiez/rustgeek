@@ -62,10 +62,10 @@
 //! | Arrays | length rules on collections, [`Validator::each`], nested `Vec<T>` |
 //! | Custom and cross-field rules | [`Field::custom`], [`Validator::check`] |
 //!
-//! [`ValidationErrors`] converts into a `422 Unprocessable Entity` [`ForgeError`]
+//! [`ValidationErrors`] converts into a `422 Unprocessable Entity` [`GeekError`]
 //! with the `VALIDATION_ERROR` code and the errors grouped by field.
 //!
-//! [`ForgeError`]: rustgeek_error::ForgeError
+//! [`GeekError`]: rustgeek_error::GeekError
 
 mod errors;
 pub mod formats;

@@ -9,8 +9,8 @@ struct Note {
     title: String,
 }
 
-fn app() -> ForgeApp {
-    let mut app = ForgeApp::new();
+fn app() -> GeekApp {
+    let mut app = GeekApp::new();
     app.post("/notes", |Json(note): Json<Note>| async move {
         (StatusCode::CREATED, Json(note))
     });

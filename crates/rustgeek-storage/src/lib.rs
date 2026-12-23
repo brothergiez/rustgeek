@@ -27,7 +27,7 @@ use std::fmt;
 use std::io;
 
 use rustgeek_core::{
-    Body, BoxError, BoxFuture, ForgeError, HeaderValue, IntoResponse, Response, header,
+    Body, BoxError, BoxFuture, GeekError, HeaderValue, IntoResponse, Response, header,
 };
 
 pub use local::LocalStorage;
@@ -113,7 +113,7 @@ impl From<io::Error> for StorageError {
 
 /// An invalid key is `400`, an error of the request body keeps its own status,
 /// such as `413`, and anything else is `500`.
-impl From<StorageError> for ForgeError {
+impl From<StorageError> for GeekError {
     fn from(error: StorageError) -> Self {
         match error {
             StorageError::InvalidKey(_) => Self::bad_request("Invalid file name"),
@@ -128,7 +128,7 @@ impl From<StorageError> for ForgeError {
 
 impl IntoResponse for StorageError {
     fn into_response(self) -> Response {
-        ForgeError::from(self).into_response()
+        GeekError::from(self).into_response()
     }
 }
 

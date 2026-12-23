@@ -32,14 +32,14 @@ fn no_store() -> impl Middleware {
 fn require_api_key() -> impl Middleware {
     from_fn(|mut ctx: RequestContext, next: Next| async move {
         let api = match request_scope(&mut ctx)
-            .and_then(|scope| scope.resolve::<ApiSettings>().map_err(ForgeError::from))
+            .and_then(|scope| scope.resolve::<ApiSettings>().map_err(GeekError::from))
         {
             Ok(api) => api,
             Err(error) => return error.into_response(),
         };
         let provided = ctx.header("x-api-key").unwrap_or_default();
         if !constant_time_eq(provided.as_bytes(), api.key.expose().as_bytes()) {
-            return ForgeError::unauthorized("Missing or invalid API key").into_response();
+            return GeekError::unauthorized("Missing or invalid API key").into_response();
         }
         next.run(ctx).await
     })
@@ -61,13 +61,13 @@ impl AuthorController {
 
     /// Show an author.
     #[get("/:id<uint>", name = "authors.show", errors(404 = "No such author"))]
-    async fn show(&self, Path(id): Path<u64>) -> ForgeResult<Json<Author>> {
+    async fn show(&self, Path(id): Path<u64>) -> GeekResult<Json<Author>> {
         Ok(Json(self.authors.get(id)?))
     }
 
     /// List the books of an author.
     #[get("/:id<uint>/books", name = "authors.books", errors(404 = "No such author"))]
-    async fn books(&self, Path(id): Path<u64>) -> ForgeResult<Json<Vec<Book>>> {
+    async fn books(&self, Path(id): Path<u64>) -> GeekResult<Json<Vec<Book>>> {
         Ok(Json(self.books.by_author(id)?))
     }
 
@@ -96,7 +96,7 @@ impl BookController {
 
     /// Show a book.
     #[get("/:id<uint>", name = "books.show", errors(404 = "No such book"))]
-    async fn show(&self, Path(id): Path<u64>) -> ForgeResult<Json<Book>> {
+    async fn show(&self, Path(id): Path<u64>) -> GeekResult<Json<Book>> {
         Ok(Json(self.books.get(id)?))
     }
 
@@ -112,7 +112,7 @@ impl BookController {
     async fn store(
         &self,
         Valid(Json(input)): Valid<Json<CreateBook>>,
-    ) -> ForgeResult<(StatusCode, Json<Book>)> {
+    ) -> GeekResult<(StatusCode, Json<Book>)> {
         Ok((StatusCode::CREATED, Json(self.books.create(input)?)))
     }
 
@@ -130,7 +130,7 @@ impl BookController {
         &self,
         Path(id): Path<u64>,
         Valid(Json(input)): Valid<Json<UpdateBook>>,
-    ) -> ForgeResult<Json<Book>> {
+    ) -> GeekResult<Json<Book>> {
         Ok(Json(self.books.update(id, input)?))
     }
 
@@ -143,7 +143,7 @@ impl BookController {
         errors(404 = "No such book"),
         middleware = require_api_key()
     )]
-    async fn destroy(&self, Path(id): Path<u64>) -> ForgeResult<StatusCode> {
+    async fn destroy(&self, Path(id): Path<u64>) -> GeekResult<StatusCode> {
         self.books.delete(id)?;
         Ok(StatusCode::NO_CONTENT)
     }

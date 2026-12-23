@@ -11,7 +11,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::{ForgeApp, ForgeResult};
+use crate::{GeekApp, GeekResult};
 
 pub(crate) const VARIABLE: &str = "RUSTGEEK_INTROSPECT";
 
@@ -20,9 +20,9 @@ pub(crate) fn target() -> Option<OsString> {
     std::env::var_os(VARIABLE).filter(|path| !path.is_empty())
 }
 
-impl ForgeApp {
+impl GeekApp {
     /// Writes the description of the application to `path`.
-    pub(crate) fn write_introspection(self, path: impl AsRef<Path>) -> ForgeResult<()> {
+    pub(crate) fn write_introspection(self, path: impl AsRef<Path>) -> GeekResult<()> {
         let path = path.as_ref();
         tracing::warn!(
             path = %path.display(),
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn reports_routes() {
-        let mut app = ForgeApp::new();
+        let mut app = GeekApp::new();
         app.get("/users", || async { "users" }).name("users.index");
         app.post("/users", || async { "created" });
 

@@ -67,7 +67,7 @@ fn roles() -> Rbac {
         .inherits("admin", "editor")
 }
 
-async fn app(config: Config) -> ForgeResult<ForgeApp> {
+async fn app(config: Config) -> GeekResult<GeekApp> {
     let mut auth: AuthSettings = config.get_or_default("auth")?;
     if auth.secret.expose().is_empty() {
         tracing::warn!("auth.secret is not set; using a random secret for this run");
@@ -94,7 +94,7 @@ async fn app(config: Config) -> ForgeResult<ForgeApp> {
         )?;
     }
 
-    let mut app = ForgeApp::from_config(config)?;
+    let mut app = GeekApp::from_config(config)?;
     app.services()
         .instance(store)
         .instance(passwords)
@@ -144,7 +144,7 @@ async fn app(config: Config) -> ForgeResult<ForgeApp> {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     let config = load_config()?;
     rustgeek::logging::init_from_config(&config)?;
     app(config).await?.run().await
@@ -161,7 +161,7 @@ mod tests {
     const ADMIN: (&str, &str) = ("admin@example.com", "admin-password-123");
     const API_KEY: &str = "test-api-key-0123456789-abcdefghij";
 
-    async fn service() -> ForgeService {
+    async fn service() -> GeekService {
         let config = Config::builder()
             .source(Format::Toml, include_str!("../forge.toml"))
             .env_vars([
@@ -182,7 +182,7 @@ mod tests {
 
     /// Sends a request from `client`, the last byte of its IP address.
     async fn send_from(
-        service: &ForgeService,
+        service: &GeekService,
         client: u8,
         method: Method,
         uri: &str,
@@ -214,7 +214,7 @@ mod tests {
     }
 
     async fn call(
-        service: &ForgeService,
+        service: &GeekService,
         method: Method,
         uri: &str,
         token: &str,
@@ -225,12 +225,12 @@ mod tests {
         send_from(service, 1, method, uri, &headers, body).await
     }
 
-    async fn post(service: &ForgeService, uri: &str, body: Value) -> Reply {
+    async fn post(service: &GeekService, uri: &str, body: Value) -> Reply {
         send_from(service, 2, Method::POST, uri, &[], Some(body)).await
     }
 
     /// Returns the access and refresh tokens.
-    async fn login(service: &ForgeService, email: &str, password: &str) -> (String, String) {
+    async fn login(service: &GeekService, email: &str, password: &str) -> (String, String) {
         let reply = post(
             service,
             "/auth/login",

@@ -1,7 +1,7 @@
 use std::error::Error as StdError;
 use std::fmt;
 
-use rustgeek_error::{BoxError, ForgeError, StatusCode};
+use rustgeek_error::{BoxError, GeekError, StatusCode};
 
 /// The kind of integrity constraint a statement violated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,7 @@ impl fmt::Display for ConstraintKind {
 
 /// A database failure.
 ///
-/// Messages never contain bound parameter values. Converting into [`ForgeError`]
+/// Messages never contain bound parameter values. Converting into [`GeekError`]
 /// maps missing rows to `404`, constraint violations to `409`, an exhausted pool
 /// to `503` and everything else to a sanitized `500`.
 #[derive(Debug)]
@@ -236,26 +236,26 @@ impl StdError for DbError {
     }
 }
 
-impl From<DbError> for ForgeError {
+impl From<DbError> for GeekError {
     fn from(error: DbError) -> Self {
         match error {
-            DbError::NotFound => ForgeError::not_found("Resource not found"),
+            DbError::NotFound => GeekError::not_found("Resource not found"),
             DbError::Constraint {
                 kind: ConstraintKind::Unique,
                 ..
-            } => ForgeError::conflict("Resource already exists"),
+            } => GeekError::conflict("Resource already exists"),
             DbError::Constraint {
                 kind: ConstraintKind::ForeignKey,
                 ..
-            } => ForgeError::conflict("Resource is referenced by or references another resource"),
-            DbError::PoolTimedOut | DbError::PoolClosed => ForgeError::new(
+            } => GeekError::conflict("Resource is referenced by or references another resource"),
+            DbError::PoolTimedOut | DbError::PoolClosed => GeekError::new(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "DATABASE_UNAVAILABLE",
                 error.to_string(),
             ),
             error => {
                 let message = error.to_string();
-                ForgeError::internal(message)
+                GeekError::internal(message)
                     .with_code("DATABASE_ERROR")
                     .with_source(error)
             }
@@ -291,7 +291,7 @@ mod tests {
             ),
         ];
         for (error, status, code) in cases {
-            let error = ForgeError::from(error);
+            let error = GeekError::from(error);
             assert_eq!(error.status().as_u16(), status);
             assert_eq!(error.code(), code);
         }
@@ -299,7 +299,7 @@ mod tests {
 
     #[test]
     fn server_errors_are_sanitized() {
-        let error = ForgeError::from(DbError::Query {
+        let error = GeekError::from(DbError::Query {
             code: None,
             message: "relation \"secret_table\" does not exist".into(),
         });

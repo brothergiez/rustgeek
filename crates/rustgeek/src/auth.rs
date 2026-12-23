@@ -20,12 +20,12 @@
 //!     user.subject().to_owned()
 //! }
 //!
-//! # fn main() -> ForgeResult<()> {
+//! # fn main() -> GeekResult<()> {
 //! let config = Config::load()?;
 //! let settings: AuthSettings = config.get_or_default("auth")?;
 //! let tokens = settings.token_service()?;
 //!
-//! let mut app = ForgeApp::from_config(config)?;
+//! let mut app = GeekApp::from_config(config)?;
 //! app.group("/api", |api| {
 //!     api.middleware(Authenticate::new(tokens.clone()));
 //!     api.get("/me", me);

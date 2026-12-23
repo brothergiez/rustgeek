@@ -7,13 +7,13 @@
 
 use std::borrow::Cow;
 
-use rustgeek_core::{ForgeError, Request, Uri};
+use rustgeek_core::{GeekError, Request, Uri};
 
 /// Rewrites the path of `request` in canonical form.
 ///
 /// Empty segments and trailing slashes are removed, needless percent-encoding is
 /// decoded and the remaining escapes are written in upper case.
-pub(crate) fn canonicalize(request: &mut Request) -> Result<(), ForgeError> {
+pub(crate) fn canonicalize(request: &mut Request) -> Result<(), GeekError> {
     let uri = request.uri();
     let Cow::Owned(mut path) = canonical_path(uri.path())? else {
         return Ok(());
@@ -28,11 +28,11 @@ pub(crate) fn canonicalize(request: &mut Request) -> Result<(), ForgeError> {
     Ok(())
 }
 
-fn invalid() -> ForgeError {
-    ForgeError::bad_request("Invalid request path").with_code("INVALID_PATH")
+fn invalid() -> GeekError {
+    GeekError::bad_request("Invalid request path").with_code("INVALID_PATH")
 }
 
-fn canonical_path(path: &str) -> Result<Cow<'_, str>, ForgeError> {
+fn canonical_path(path: &str) -> Result<Cow<'_, str>, GeekError> {
     // `OPTIONS *` and `CONNECT` targets are not paths.
     let Some(rest) = path.strip_prefix('/') else {
         return Ok(Cow::Borrowed(path));
@@ -57,7 +57,7 @@ fn canonical_path(path: &str) -> Result<Cow<'_, str>, ForgeError> {
     })
 }
 
-fn push_segment(out: &mut String, segment: &str) -> Result<(), ForgeError> {
+fn push_segment(out: &mut String, segment: &str) -> Result<(), GeekError> {
     let mut parts = segment.split('%');
     out.push_str(parts.next().unwrap_or_default());
     for part in parts {

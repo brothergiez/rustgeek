@@ -99,9 +99,9 @@ impl ServerSettings {
     }
 
     /// The transport configuration described by these settings, except for
-    /// [`tls`](Self::tls), whose files [`ForgeApp::from_config`] reads.
+    /// [`tls`](Self::tls), whose files [`GeekApp::from_config`] reads.
     ///
-    /// [`ForgeApp::from_config`]: crate::ForgeApp::from_config
+    /// [`GeekApp::from_config`]: crate::GeekApp::from_config
     pub fn server_config(&self) -> ServerConfig {
         let seconds = |value: u64| (value > 0).then(|| Duration::from_secs(value));
         let mut config = ServerConfig::default()

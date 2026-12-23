@@ -6,8 +6,8 @@ use common::{call, send};
 use rustgeek::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
 use rustgeek::prelude::*;
 
-fn service() -> ForgeService {
-    let mut app = ForgeApp::new();
+fn service() -> GeekService {
+    let mut app = GeekApp::new();
     app.middleware(RequestIdMiddleware::new())
         .middleware(Logger::new().skip_path("/health"))
         .middleware(SecurityHeaders::new());
@@ -49,7 +49,7 @@ async fn secures_every_response_including_errors() {
 
 #[tokio::test]
 async fn request_id_extractor_requires_the_middleware() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/id", |id: RequestId| async move { id.to_string() });
     let response = call(&app.into_service(), Method::GET, "/id").await;
     assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);

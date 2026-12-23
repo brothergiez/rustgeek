@@ -110,8 +110,8 @@ impl UserStore {
     }
 }
 
-fn user_not_found(id: u64) -> ForgeError {
-    ForgeError::not_found(format!("User {id} not found"))
+fn user_not_found(id: u64) -> GeekError {
+    GeekError::not_found(format!("User {id} not found"))
 }
 
 async fn list_users(
@@ -133,7 +133,7 @@ async fn list_users(
     Json(users)
 }
 
-async fn get_user(State(store): State<UserStore>, Path(id): Path<u64>) -> ForgeResult<Json<User>> {
+async fn get_user(State(store): State<UserStore>, Path(id): Path<u64>) -> GeekResult<Json<User>> {
     store
         .read()
         .get(&id)
@@ -146,7 +146,7 @@ async fn create_user(
     State(store): State<UserStore>,
     request_id: RequestId,
     Valid(Json(input)): Valid<Json<CreateUser>>,
-) -> ForgeResult<(StatusCode, Json<User>)> {
+) -> GeekResult<(StatusCode, Json<User>)> {
     let id = store.next_id.fetch_add(1, Ordering::Relaxed) + 1;
     let user = User {
         id,
@@ -162,7 +162,7 @@ async fn replace_user(
     State(store): State<UserStore>,
     Path(id): Path<u64>,
     Valid(Json(input)): Valid<Json<CreateUser>>,
-) -> ForgeResult<Json<User>> {
+) -> GeekResult<Json<User>> {
     let mut users = store.write();
     let user = users.get_mut(&id).ok_or_else(|| user_not_found(id))?;
     user.name = input.name;
@@ -174,7 +174,7 @@ async fn update_user(
     State(store): State<UserStore>,
     Path(id): Path<u64>,
     Valid(Json(input)): Valid<Json<UpdateUser>>,
-) -> ForgeResult<Json<User>> {
+) -> GeekResult<Json<User>> {
     let mut users = store.write();
     let user = users.get_mut(&id).ok_or_else(|| user_not_found(id))?;
     if let Some(name) = input.name {
@@ -189,7 +189,7 @@ async fn update_user(
 async fn delete_user(
     State(store): State<UserStore>,
     Path(id): Path<u64>,
-) -> ForgeResult<StatusCode> {
+) -> GeekResult<StatusCode> {
     store
         .write()
         .remove(&id)
@@ -210,7 +210,7 @@ fn require_api_key(key: Secret<String>) -> impl Middleware {
         async move {
             let provided = ctx.header("x-api-key").unwrap_or_default();
             if !constant_time_eq(provided.as_bytes(), key.expose().as_bytes()) {
-                return ForgeError::unauthorized("Missing or invalid API key").into_response();
+                return GeekError::unauthorized("Missing or invalid API key").into_response();
             }
             next.run(ctx).await
         }
@@ -249,11 +249,11 @@ fn load_config() -> Result<Config, ConfigError> {
         .build()
 }
 
-fn app(config: Config) -> Result<ForgeApp, ConfigError> {
+fn app(config: Config) -> Result<GeekApp, ConfigError> {
     let users: UsersSettings = config.get("users")?;
     let api: ApiSettings = config.get("api")?;
 
-    let mut app = ForgeApp::from_config(config)?;
+    let mut app = GeekApp::from_config(config)?;
     app.state(UserStore::new(users));
 
     app.middleware(RequestIdMiddleware::new())
@@ -282,7 +282,7 @@ fn app(config: Config) -> Result<ForgeApp, ConfigError> {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
+async fn main() -> GeekResult<()> {
     let config = load_config()?;
     rustgeek::logging::init_from_config(&config)?;
     tracing::info!(profile = config.profile(), config = ?config, "configuration loaded");

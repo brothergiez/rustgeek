@@ -1,7 +1,7 @@
 #![allow(missing_docs)]
 
 use futures_util::stream;
-use rustgeek_core::{Body, ForgeError, IntoResponse, StatusCode};
+use rustgeek_core::{Body, GeekError, IntoResponse, StatusCode};
 use rustgeek_storage::{LocalStorage, MemoryStorage, Storage, StorageError, unique_key};
 
 async fn check(storage: &dyn Storage) {
@@ -35,11 +35,11 @@ async fn check(storage: &dyn Storage) {
     // A failed upload changes nothing and keeps the error.
     let failing = Body::from_stream(stream::iter([
         Ok("partial"),
-        Err(ForgeError::payload_too_large("too big")),
+        Err(GeekError::payload_too_large("too big")),
     ]));
     let error = storage.put("a/b.bin", failing).await.unwrap_err();
     assert_eq!(
-        ForgeError::from(error).status(),
+        GeekError::from(error).status(),
         StatusCode::PAYLOAD_TOO_LARGE
     );
     let file = storage.get("a/b.bin").await.unwrap().unwrap();

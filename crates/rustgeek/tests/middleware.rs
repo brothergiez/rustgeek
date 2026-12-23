@@ -28,7 +28,7 @@ async fn global_and_route_middleware_run_in_deterministic_order() {
     let log: Log = Arc::default();
     let handler_log = log.clone();
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(recorder(&log, "global-1"));
     app.middleware(recorder(&log, "global-2"));
     app.get("/", move || {
@@ -62,7 +62,7 @@ async fn global_and_route_middleware_run_in_deterministic_order() {
 #[tokio::test]
 async fn global_middleware_sees_unmatched_requests() {
     let log: Log = Arc::default();
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(recorder(&log, "global"));
     app.get("/known", || async { "ok" })
         .middleware(recorder(&log, "route"));
@@ -74,10 +74,10 @@ async fn global_middleware_sees_unmatched_requests() {
 
 #[tokio::test]
 async fn middleware_can_short_circuit_and_modify_responses() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
         if ctx.header("authorization").is_none() {
-            return Err(ForgeError::unauthorized("Missing credentials"));
+            return Err(GeekError::unauthorized("Missing credentials"));
         }
         let mut response = next.run(ctx).await;
         response
@@ -106,7 +106,7 @@ async fn middleware_can_intercept_errors_and_read_the_matched_route() {
     let seen: Arc<Mutex<Option<(String, String)>>> = Arc::default();
     let observed = seen.clone();
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(from_fn(move |ctx, next: Next| {
         let observed = observed.clone();
         async move {
@@ -120,7 +120,7 @@ async fn middleware_can_intercept_errors_and_read_the_matched_route() {
         }
     }));
     app.get("/users/:id", |Path(id): Path<u64>| async move {
-        Err::<&str, _>(ForgeError::not_found(format!("User {id} not found")))
+        Err::<&str, _>(GeekError::not_found(format!("User {id} not found")))
     });
 
     let response = call(&app.into_service(), Method::GET, "/users/5").await;
@@ -136,7 +136,7 @@ async fn middleware_can_pass_data_to_handlers() {
     #[derive(Clone)]
     struct CurrentUser(&'static str);
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(from_fn(|mut ctx: RequestContext, next: Next| async move {
         ctx.extensions_mut().insert(CurrentUser("ana"));
         next.run(ctx).await
@@ -154,7 +154,7 @@ async fn middleware_can_pass_data_to_handlers() {
 
 #[tokio::test]
 async fn panics_in_middleware_are_contained() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(from_fn(|_ctx: RequestContext, _next: Next| async move {
         if true {
             panic!("middleware bug");

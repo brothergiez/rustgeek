@@ -8,8 +8,8 @@ struct Item {
 }
 
 #[tokio::main]
-async fn main() -> ForgeResult<()> {
-    let mut app = ForgeApp::new();
+async fn main() -> GeekResult<()> {
+    let mut app = GeekApp::new();
     app.get("/plaintext", || async { "Hello, World!" });
     app.get("/json", || async {
         Json(rustgeek::serde_json::json!({ "message": "Hello, World!" }))

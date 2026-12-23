@@ -14,7 +14,7 @@ async fn health() -> &'static str {
     "ForgeApi is running"
 }
 
-async fn hello(Path(name): Path<String>) -> ForgeResult<Json<HelloResponse>> {
+async fn hello(Path(name): Path<String>) -> GeekResult<Json<HelloResponse>> {
     Ok(Json(HelloResponse {
         message: format!("Hello, {}!", name),
     }))
@@ -22,7 +22,7 @@ async fn hello(Path(name): Path<String>) -> ForgeResult<Json<HelloResponse>> {
 
 #[tokio::test]
 async fn initial_milestone_endpoints() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/health", health);
     app.get("/hello/:name", hello);
     let service = app.into_service();
@@ -39,7 +39,7 @@ async fn initial_milestone_endpoints() {
 
 #[tokio::test]
 async fn supports_every_http_method() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/resource", || async { "get" });
     app.post("/resource", || async { "post" });
     app.put("/resource", || async { "put" });
@@ -67,7 +67,7 @@ async fn supports_every_http_method() {
 
 #[tokio::test]
 async fn unknown_routes_return_json_404() {
-    let service = ForgeApp::new().into_service();
+    let service = GeekApp::new().into_service();
     let response = call(&service, Method::GET, "/missing").await;
 
     assert_eq!(response.status, StatusCode::NOT_FOUND);
@@ -83,7 +83,7 @@ async fn unknown_routes_return_json_404() {
 
 #[tokio::test]
 async fn wrong_methods_return_405_with_allow_header() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users", || async { "list" });
     app.post("/users", || async { "create" });
     let service = app.into_service();
@@ -96,7 +96,7 @@ async fn wrong_methods_return_405_with_allow_header() {
 
 #[tokio::test]
 async fn answers_options_automatically() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users", || async { "list" });
     let service = app.into_service();
 
@@ -107,7 +107,7 @@ async fn answers_options_automatically() {
 
 #[tokio::test]
 async fn static_routes_win_over_dynamic_routes() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users/:id", |Path(id): Path<String>| async move {
         format!("user {id}")
     });
@@ -141,7 +141,7 @@ async fn path_extraction_shapes() {
         post: u32,
     }
 
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get(
         "/tuple/:user/:post",
         |Path((user, post)): Path<(String, u32)>| async move { format!("{user}:{post}") },
@@ -172,7 +172,7 @@ async fn path_extraction_shapes() {
 
 #[tokio::test]
 async fn route_constraints_filter_matches() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/orders/:id<uint>", |Path(id): Path<u64>| async move {
         format!("order {id}")
     });
@@ -190,7 +190,7 @@ async fn route_constraints_filter_matches() {
 
 #[tokio::test]
 async fn named_routes_generate_urls() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users/:id", || async { "user" })
         .name("users.show");
 
@@ -208,14 +208,14 @@ async fn named_routes_generate_urls() {
 #[tokio::test]
 #[should_panic(expected = "is already registered")]
 async fn duplicate_routes_panic_at_registration() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.get("/users", || async { "a" });
     app.get("/users", || async { "b" });
 }
 
 #[tokio::test]
 async fn fallback_handles_unmatched_requests() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.fallback(|uri: Uri| async move {
         (StatusCode::NOT_FOUND, format!("nothing at {}", uri.path()))
     });
@@ -229,7 +229,7 @@ async fn fallback_handles_unmatched_requests() {
 
 #[tokio::test]
 async fn paths_cannot_sidestep_checks_on_them() {
-    let mut app = ForgeApp::new();
+    let mut app = GeekApp::new();
     app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
         if ctx.path().starts_with("/admin") {
             return StatusCode::FORBIDDEN.into_response();

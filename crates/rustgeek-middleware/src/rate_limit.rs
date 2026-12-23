@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use rustgeek_context::RequestContext;
 use rustgeek_core::{
-    BoxFuture, ForgeError, HeaderName, HeaderValue, IntoResponse, Response, header,
+    BoxFuture, GeekError, HeaderName, HeaderValue, IntoResponse, Response, header,
 };
 
 use crate::{Middleware, Next};
@@ -220,7 +220,7 @@ impl Middleware for RateLimit {
                 next.run(ctx).await
             } else {
                 let mut response =
-                    ForgeError::too_many_requests("Too many requests, try again later")
+                    GeekError::too_many_requests("Too many requests, try again later")
                         .into_response();
                 response.headers_mut().insert(
                     header::RETRY_AFTER,

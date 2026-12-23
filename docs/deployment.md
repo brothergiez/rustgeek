@@ -33,7 +33,7 @@ CMD ["my-app"]
 Build and run on the same Debian release, so that the C library matches. Listen
 on `0.0.0.0` inside a container: the default, `127.0.0.1`, is reachable only from
 within it. The `FORGE_` variables apply to applications built with
-`ForgeApp::from_config`.
+`GeekApp::from_config`.
 
 ## Configuration
 

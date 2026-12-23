@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use rustgeek_error::ForgeError;
+use rustgeek_error::GeekError;
 use serde::Serialize;
 
 /// The message of the `422` error produced from [`ValidationErrors`].
@@ -131,9 +131,9 @@ impl<'a> IntoIterator for &'a ValidationErrors {
     }
 }
 
-impl From<ValidationErrors> for ForgeError {
+impl From<ValidationErrors> for GeekError {
     fn from(errors: ValidationErrors) -> Self {
-        ForgeError::validation(VALIDATION_FAILED).with_details(errors)
+        GeekError::validation(VALIDATION_FAILED).with_details(errors)
     }
 }
 
@@ -183,7 +183,7 @@ mod tests {
     fn converts_into_unprocessable_entity() {
         let mut errors = ValidationErrors::new();
         errors.add("email", "Invalid email format");
-        let error = ForgeError::from(errors);
+        let error = GeekError::from(errors);
         assert_eq!(error.status().as_u16(), 422);
         assert_eq!(
             error.to_json(),

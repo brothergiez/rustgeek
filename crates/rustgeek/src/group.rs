@@ -5,11 +5,11 @@ use rustgeek_core::Method;
 use rustgeek_middleware::{BoxMiddleware, Middleware};
 use rustgeek_router::RouteError;
 
-use crate::app::{ANY_METHODS, ForgeApp, RouteBuilder, method_routes};
+use crate::app::{ANY_METHODS, GeekApp, RouteBuilder, method_routes};
 
 /// A set of routes sharing a path prefix and middleware.
 ///
-/// Created by [`ForgeApp::group`] or [`RouteGroup::group`]. Group middleware applies
+/// Created by [`GeekApp::group`] or [`RouteGroup::group`]. Group middleware applies
 /// to every route of the group, including routes of nested groups, regardless of
 /// whether it was added before or after the routes. Middleware order is always:
 /// global, outer group, inner group, route.
@@ -17,7 +17,7 @@ use crate::app::{ANY_METHODS, ForgeApp, RouteBuilder, method_routes};
 /// ```
 /// use rustgeek::prelude::*;
 ///
-/// let mut app = ForgeApp::new();
+/// let mut app = GeekApp::new();
 /// app.group("/api/v1", |api| {
 ///     api.get("/users", || async { "users" });
 ///     api.group("/admin", |admin| {
@@ -29,14 +29,14 @@ use crate::app::{ANY_METHODS, ForgeApp, RouteBuilder, method_routes};
 /// assert_eq!(routes, ["/api/v1/users", "/api/v1/admin/users/:id"]);
 /// ```
 pub struct RouteGroup<'a> {
-    app: &'a mut ForgeApp,
+    app: &'a mut GeekApp,
     prefix: String,
     middleware: Vec<BoxMiddleware>,
     endpoints: Vec<usize>,
 }
 
 impl<'a> RouteGroup<'a> {
-    pub(crate) fn new(app: &'a mut ForgeApp, prefix: String) -> Self {
+    pub(crate) fn new(app: &'a mut GeekApp, prefix: String) -> Self {
         Self {
             app,
             prefix,

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use rustgeek_context::RequestContext;
 use rustgeek_controller::FromContext;
-use rustgeek_core::{ForgeError, ForgeResult};
+use rustgeek_core::{GeekError, GeekResult};
 use serde_json::{Map, Value};
 
 use crate::{AuthError, Claims};
@@ -131,11 +131,11 @@ impl From<Claims> for Identity {
 }
 
 impl FromContext for Identity {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         ctx.extensions()
             .get::<Identity>()
             .cloned()
-            .ok_or_else(|| ForgeError::from(AuthError::MissingCredentials))
+            .ok_or_else(|| GeekError::from(AuthError::MissingCredentials))
     }
 }
 

@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 
 use rustgeek_context::RequestContext;
-use rustgeek_core::{Extensions, ForgeResult, Method};
+use rustgeek_core::{Extensions, GeekResult, Method};
 use rustgeek_di::Injectable;
 use rustgeek_middleware::{BoxMiddleware, Middleware};
 
@@ -18,7 +18,7 @@ use crate::{BoxedHandler, FromContext, Handler, request_scope};
 /// ```
 /// use std::sync::Arc;
 /// use rustgeek_controller::{Controller, ControllerRoutes, Json, Path};
-/// use rustgeek_core::ForgeResult;
+/// use rustgeek_core::GeekResult;
 /// use rustgeek_di::Injectable;
 ///
 /// struct UserService;
@@ -50,7 +50,7 @@ use crate::{BoxedHandler, FromContext, Handler, request_scope};
 /// }
 ///
 /// impl UserController {
-///     async fn show(self: Arc<Self>, Path(id): Path<u64>) -> ForgeResult<Json<String>> {
+///     async fn show(self: Arc<Self>, Path(id): Path<u64>) -> GeekResult<Json<String>> {
 ///         Ok(Json(self.users.name(id)))
 ///     }
 /// }
@@ -85,7 +85,7 @@ pub trait ControllerDefinition: Sized {
 
 /// Resolves the current request's controller instance.
 impl<C: Controller> FromContext for Arc<C> {
-    async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
         request_scope(ctx)?.resolve::<C>().map_err(Into::into)
     }
 }

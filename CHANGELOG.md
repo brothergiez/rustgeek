@@ -100,7 +100,7 @@ The *Advanced features* milestone.
   in-memory implementations.
 - `BodyLimit` middleware, to change the request body limit of some routes.
 - `ConnectionHandle` in request extensions and the `EndOnShutdown` response marker.
-- `ForgeService::container`.
+- `GeekService::container`.
 - The `media-api` example.
 
 ### Changed
@@ -132,7 +132,7 @@ The *Developer tooling* milestone.
 - `rustgeek-openapi`: OpenAPI 3.1 documents and Swagger UI at `/openapi.json` and
   `/docs` (`openapi` feature).
 - `rustgeek-testing`: `TestClient`, an in-process client (`testing` feature), and
-  `ForgeApp::into_test_client`.
+  `GeekApp::into_test_client`.
 - `Middleware::requires_authentication`, which marks protected routes in
   documentation and `forge routes`.
 - `RUSTGEEK_INTROSPECT`: serving writes the routes and OpenAPI document to the
@@ -219,7 +219,7 @@ The *Database* milestone.
 
 ### Changed
 
-- `ForgeError` stores its details boxed, so its size no longer depends on
+- `GeekError` stores its details boxed, so its size no longer depends on
   `serde_json` features.
 - `Cargo.lock` tracks the newest dependency releases. On Rust 1.85, regenerate it
   with `cargo update` (and pin `mysql_async` to 0.36 with the `mysql` feature).
@@ -244,9 +244,9 @@ The *Application layer* milestone.
   request.
 - Controllers: the `Controller` trait groups routes under a prefix with shared and
   per-route middleware, and is constructed per request through the container.
-- `ForgeApp::services`, `ForgeApp::controller` and `ForgeApp::try_into_service`; the
-  configuration loaded by `ForgeApp::from_config` is injectable.
-- `ForgeApp::error_handler` and `ErrorResponse`: one hook that every error response
+- `GeekApp::services`, `GeekApp::controller` and `GeekApp::try_into_service`; the
+  configuration loaded by `GeekApp::from_config` is injectable.
+- `GeekApp::error_handler` and `ErrorResponse`: one hook that every error response
   passes through, including `404`, `405`, timeouts, panics and middleware errors.
 - `ErrorInfo` carries the error details and exposes the sanitized
   `public_message`.
@@ -281,7 +281,7 @@ The *Core developer experience* milestone.
   (`FORGE_PROFILE`, `forge.{profile}.toml`), required keys, validation rules,
   `${VAR}` / `${VAR:-default}` secret injection, lenient typed extraction and the
   redacting `Secret<T>` wrapper. Errors and `Debug` output never include values.
-- `ForgeApp::from_config` and `ForgeApp::run`, driven by the typed `ServerSettings`.
+- `GeekApp::from_config` and `GeekApp::run`, driven by the typed `ServerSettings`.
 - `rustgeek::logging`, which configures `tracing-subscriber` from `LoggingSettings`
   in pretty, compact or JSON format, with `RUST_LOG` taking precedence.
 - `logging` and `yaml` cargo features on the `rustgeek` facade, enabled by default.
@@ -298,7 +298,7 @@ The *Foundation* milestone.
 ### Added
 
 - Cargo workspace with shared metadata, lints and a pinned stable toolchain.
-- `rustgeek-error`: unified `ForgeError` with stable codes, structured details and a
+- `rustgeek-error`: unified `GeekError` with stable codes, structured details and a
   consistent JSON error format; server errors are sanitized.
 - `rustgeek-core`: buffered and streaming `Body`, `IntoResponse`, `Html`, typed
   `AppState`, the `Service` contract, `PathParams`, `RemoteAddr`, shutdown signals and
@@ -314,8 +314,8 @@ The *Foundation* milestone.
   `State`, `Extension` and raw-request extractors.
 - `rustgeek-http`: Hyper-based HTTP/1.1 and HTTP/2 transport with graceful shutdown,
   connection limits and header read timeouts.
-- `rustgeek`: `ForgeApp` application kernel with request timeouts, automatic
-  `OPTIONS`, fallbacks, in-process testing through `ForgeService`, and the prelude.
+- `rustgeek`: `GeekApp` application kernel with request timeouts, automatic
+  `OPTIONS`, fallbacks, in-process testing through `GeekService`, and the prelude.
 - `hello-world` and `crud-api` examples.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.

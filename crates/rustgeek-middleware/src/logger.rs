@@ -20,7 +20,7 @@ use crate::{Middleware, Next};
 /// | `route` | matched route pattern, or `-` |
 /// | `latency_ms` | time spent in the inner layers, in milliseconds |
 /// | `remote_addr` | peer address, or `-` |
-/// | `error_code` | the `ForgeError` code for error responses, or `-` |
+/// | `error_code` | the `GeekError` code for error responses, or `-` |
 ///
 /// The event level follows the status: `ERROR` for `5xx`, `WARN` for `4xx` and
 /// `INFO` otherwise. Register [`RequestIdMiddleware`](crate::RequestIdMiddleware)
@@ -133,7 +133,7 @@ fn trace_id(traceparent: &str) -> Option<&str> {
 mod tests {
     use super::*;
     use crate::{Endpoint, Pipeline, RequestIdMiddleware};
-    use rustgeek_core::{Body, ForgeError, IntoResponse, Request};
+    use rustgeek_core::{Body, GeekError, IntoResponse, Request};
     use std::io::Write;
     use std::sync::{Arc, Mutex};
 
@@ -170,7 +170,7 @@ mod tests {
 
         let endpoint: Arc<dyn Endpoint> = Arc::new(|ctx: RequestContext| {
             let response = if ctx.path() == "/missing" {
-                ForgeError::not_found("nothing here").into_response()
+                GeekError::not_found("nothing here").into_response()
             } else {
                 tracing::info!("inside handler");
                 "ok".into_response()

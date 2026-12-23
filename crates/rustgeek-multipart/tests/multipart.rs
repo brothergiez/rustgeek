@@ -2,7 +2,7 @@
 
 use rustgeek_context::RequestContext;
 use rustgeek_controller::FromContext;
-use rustgeek_core::{Body, ForgeError, Request, StatusCode};
+use rustgeek_core::{Body, GeekError, Request, StatusCode};
 use rustgeek_multipart::Multipart;
 
 const BODY: &str = "--XYZ\r\n\
@@ -23,7 +23,7 @@ fn context(content_type: &str, body: Body) -> RequestContext {
     RequestContext::new(request, Default::default())
 }
 
-async fn form(ctx: &mut RequestContext) -> Result<Multipart, ForgeError> {
+async fn form(ctx: &mut RequestContext) -> Result<Multipart, GeekError> {
     Multipart::from_context(ctx).await
 }
 

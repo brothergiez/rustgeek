@@ -2,7 +2,7 @@ use std::fmt;
 use std::time::Duration;
 
 use rustgeek_core::{BoxError, BoxFuture, Bytes};
-use rustgeek_error::ForgeError;
+use rustgeek_error::GeekError;
 
 /// A cache operation failed.
 #[derive(Debug)]
@@ -46,9 +46,9 @@ impl From<serde_json::Error> for CacheError {
 }
 
 /// Cache failures are server errors; their details are not sent to clients.
-impl From<CacheError> for ForgeError {
+impl From<CacheError> for GeekError {
     fn from(error: CacheError) -> Self {
-        ForgeError::internal("cache operation failed").with_source(error)
+        GeekError::internal("cache operation failed").with_source(error)
     }
 }
 

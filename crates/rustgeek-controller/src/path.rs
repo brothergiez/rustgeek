@@ -1,6 +1,6 @@
 use std::fmt;
 
-use rustgeek_core::{ForgeError, PathParams};
+use rustgeek_core::{GeekError, PathParams};
 use serde::de::value::BorrowedStrDeserializer;
 use serde::de::{self, DeserializeSeed, EnumAccess, MapAccess, SeqAccess, Visitor};
 use serde::forward_to_deserialize_any;
@@ -90,13 +90,13 @@ impl de::Error for PathError {
     }
 }
 
-impl From<PathError> for ForgeError {
+impl From<PathError> for GeekError {
     fn from(err: PathError) -> Self {
         match err.kind {
             PathErrorKind::Invalid => {
-                ForgeError::bad_request(err.message).with_code("INVALID_PATH_PARAMETER")
+                GeekError::bad_request(err.message).with_code("INVALID_PATH_PARAMETER")
             }
-            PathErrorKind::Mismatch => ForgeError::internal(format!(
+            PathErrorKind::Mismatch => GeekError::internal(format!(
                 "Path extractor does not match the route: {}",
                 err.message
             )),
@@ -397,7 +397,7 @@ mod tests {
         params
     }
 
-    fn parse<T: DeserializeOwned>(pairs: &[(&str, &str)]) -> Result<T, ForgeError> {
+    fn parse<T: DeserializeOwned>(pairs: &[(&str, &str)]) -> Result<T, GeekError> {
         let params = params(pairs);
         T::deserialize(PathDeserializer::new(&params)).map_err(Into::into)
     }

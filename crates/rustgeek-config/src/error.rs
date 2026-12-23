@@ -2,7 +2,7 @@ use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
-use rustgeek_error::ForgeError;
+use rustgeek_error::GeekError;
 
 /// Errors produced while loading or reading configuration.
 ///
@@ -128,9 +128,9 @@ impl std::error::Error for ConfigError {
     }
 }
 
-impl From<ConfigError> for ForgeError {
+impl From<ConfigError> for GeekError {
     fn from(error: ConfigError) -> Self {
-        ForgeError::internal(error.to_string())
+        GeekError::internal(error.to_string())
             .with_code("CONFIGURATION_ERROR")
             .with_source(error)
     }

@@ -3,7 +3,7 @@
 //! ```no_run
 //! use rustgeek::prelude::*;
 //!
-//! # fn main() -> ForgeResult<()> {
+//! # fn main() -> GeekResult<()> {
 //! let config = Config::load()?;
 //! rustgeek::logging::init_from_config(&config)?;
 //! # Ok(())
@@ -11,7 +11,7 @@
 //! ```
 
 use rustgeek_config::Config;
-use rustgeek_core::{ForgeError, ForgeResult};
+use rustgeek_core::{GeekError, GeekResult};
 use tracing_subscriber::EnvFilter;
 
 use crate::settings::{LogFormat, LoggingSettings};
@@ -21,7 +21,7 @@ use crate::settings::{LogFormat, LoggingSettings};
 /// The `RUST_LOG` environment variable takes precedence over
 /// [`LoggingSettings::level`]. Fails when the filter is invalid or a global
 /// subscriber is already installed.
-pub fn init(settings: &LoggingSettings) -> ForgeResult<()> {
+pub fn init(settings: &LoggingSettings) -> GeekResult<()> {
     let filter = match std::env::var("RUST_LOG") {
         Ok(directives) if !directives.trim().is_empty() => filter(&directives)?,
         _ => filter(&settings.level)?,
@@ -38,7 +38,7 @@ pub fn init(settings: &LoggingSettings) -> ForgeResult<()> {
             .try_init(),
     };
     result.map_err(|error| {
-        ForgeError::internal("failed to initialize logging")
+        GeekError::internal("failed to initialize logging")
             .with_code("LOGGING_ERROR")
             .with_source(error)
     })
@@ -46,14 +46,14 @@ pub fn init(settings: &LoggingSettings) -> ForgeResult<()> {
 
 /// Installs the global `tracing` subscriber described by the `[logging]` section
 /// of `config`, using [`LoggingSettings`] defaults for missing values.
-pub fn init_from_config(config: &Config) -> ForgeResult<()> {
+pub fn init_from_config(config: &Config) -> GeekResult<()> {
     let settings: LoggingSettings = config.get_or_default("logging")?;
     init(&settings)
 }
 
-fn filter(directives: &str) -> ForgeResult<EnvFilter> {
+fn filter(directives: &str) -> GeekResult<EnvFilter> {
     EnvFilter::try_new(directives).map_err(|error| {
-        ForgeError::internal("invalid log filter")
+        GeekError::internal("invalid log filter")
             .with_code("LOGGING_ERROR")
             .with_source(error)
     })

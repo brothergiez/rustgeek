@@ -1,11 +1,11 @@
 use std::fmt;
 
 use rustgeek_core::{IntoResponse, Response};
-use rustgeek_error::{BoxError, ForgeError, StatusCode};
+use rustgeek_error::{BoxError, GeekError, StatusCode};
 
 /// An authentication or authorization failure.
 ///
-/// Converting it into [`ForgeError`] gives these responses:
+/// Converting it into [`GeekError`] gives these responses:
 ///
 /// | Variant | Response |
 /// |---|---|
@@ -72,7 +72,7 @@ impl std::error::Error for AuthError {
     }
 }
 
-impl From<AuthError> for ForgeError {
+impl From<AuthError> for GeekError {
     fn from(error: AuthError) -> Self {
         let (status, code) = match &error {
             AuthError::MissingCredentials => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED"),
@@ -83,16 +83,16 @@ impl From<AuthError> for ForgeError {
             AuthError::Forbidden => (StatusCode::FORBIDDEN, "FORBIDDEN"),
             AuthError::PasswordTooLong => (StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR"),
             AuthError::Configuration(_) | AuthError::Internal(_) => {
-                return ForgeError::internal("Authentication failed").with_source(error);
+                return GeekError::internal("Authentication failed").with_source(error);
             }
         };
-        ForgeError::new(status, code, error.to_string())
+        GeekError::new(status, code, error.to_string())
     }
 }
 
 impl IntoResponse for AuthError {
     fn into_response(self) -> Response {
-        ForgeError::from(self).into_response()
+        GeekError::from(self).into_response()
     }
 }
 
@@ -102,7 +102,7 @@ mod tests {
 
     #[test]
     fn hides_internal_details() {
-        let error = ForgeError::from(AuthError::internal("token store password=hunter2"));
+        let error = GeekError::from(AuthError::internal("token store password=hunter2"));
         assert_eq!(error.status(), StatusCode::INTERNAL_SERVER_ERROR);
         assert!(
             !String::from_utf8(error.to_json())
@@ -110,7 +110,7 @@ mod tests {
                 .contains("hunter2")
         );
 
-        let error = ForgeError::from(AuthError::ExpiredToken);
+        let error = GeekError::from(AuthError::ExpiredToken);
         assert_eq!(error.status(), StatusCode::UNAUTHORIZED);
         assert_eq!(error.code(), "TOKEN_EXPIRED");
     }

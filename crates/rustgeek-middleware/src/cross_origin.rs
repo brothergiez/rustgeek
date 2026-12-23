@@ -1,5 +1,5 @@
 use rustgeek_context::RequestContext;
-use rustgeek_core::{BoxFuture, ForgeError, IntoResponse, Method, Response, StatusCode, header};
+use rustgeek_core::{BoxFuture, GeekError, IntoResponse, Method, Response, StatusCode, header};
 
 use crate::{Middleware, Next};
 
@@ -123,7 +123,7 @@ impl Middleware for CrossOriginProtection {
             return Box::pin(next.run(ctx));
         }
         tracing::debug!(origin = ?ctx.header("origin"), "rejected a cross-origin request");
-        let response = ForgeError::new(
+        let response = GeekError::new(
             StatusCode::FORBIDDEN,
             "CROSS_ORIGIN_REQUEST",
             "Cross-origin requests are not allowed",

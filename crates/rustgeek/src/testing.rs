@@ -8,8 +8,8 @@
 //! ```
 //! use rustgeek::prelude::*;
 //!
-//! fn app() -> ForgeApp {
-//!     let mut app = ForgeApp::new();
+//! fn app() -> GeekApp {
+//!     let mut app = GeekApp::new();
 //!     app.get("/users", || async { "users" });
 //!     app
 //! }
@@ -26,15 +26,15 @@
 
 pub use rustgeek_testing::*;
 
-use crate::ForgeApp;
+use crate::GeekApp;
 
-impl ForgeApp {
+impl GeekApp {
     /// Finalizes the application into an in-process [`TestClient`].
     ///
     /// # Panics
     ///
     /// Panics when the application cannot be finalized, like
-    /// [`ForgeApp::into_service`].
+    /// [`GeekApp::into_service`].
     pub fn into_test_client(self) -> TestClient {
         TestClient::new(self.into_service())
     }
