@@ -7,6 +7,7 @@
 //! Applications use it through the facade's `openapi` feature, which serves the
 //! document at `/openapi.json` and Swagger UI at `/docs`.
 
+#[doc(hidden)]
 pub mod docs;
 mod document;
 mod operation;

@@ -272,6 +272,7 @@ impl OperationDoc {
     }
 
     /// Uses `tag` when no other tag was given, such as the controller's.
+    #[doc(hidden)]
     #[must_use]
     pub fn fallback_tag(mut self, tag: Option<&str>) -> Self {
         if self.tags.is_empty()

@@ -67,6 +67,7 @@ pub trait Controller: Injectable {
 ///
 /// `#[routes]` uses it to implement [`Controller`]; there is no need to implement
 /// it by hand.
+#[doc(hidden)]
 #[diagnostic::on_unimplemented(
     message = "`{Self}` needs `#[controller(\"/prefix\")]` to use `#[routes]`",
     label = "add `#[controller]` to this type"
@@ -172,6 +173,7 @@ impl<C> ControllerRoutes<C> {
     }
 
     /// Splits the declaration into controller middleware and routes.
+    #[doc(hidden)]
     pub fn into_parts(self) -> (Vec<BoxMiddleware>, Vec<ControllerRoute>) {
         (self.middleware, self.routes)
     }
@@ -216,6 +218,7 @@ impl ControllerRoute {
     }
 
     /// Takes the data attached with [`ControllerRoute::meta`].
+    #[doc(hidden)]
     pub fn take_meta(&mut self) -> Extensions {
         std::mem::take(&mut self.meta)
     }
@@ -236,6 +239,7 @@ impl ControllerRoute {
     }
 
     /// Splits the route into its method, path, handler, name and middleware.
+    #[doc(hidden)]
     pub fn into_parts(
         self,
     ) -> (

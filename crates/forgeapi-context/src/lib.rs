@@ -87,11 +87,13 @@ impl RequestContext {
     }
 
     /// Sets the captured path parameters.
+    #[doc(hidden)]
     pub fn set_params(&mut self, params: PathParams) {
         self.params = params;
     }
 
     /// Records the pattern of the route that matched this request.
+    #[doc(hidden)]
     pub fn set_route(&mut self, pattern: Arc<str>) {
         self.route = Some(pattern);
     }

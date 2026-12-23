@@ -35,6 +35,7 @@ mod row;
 mod statement;
 #[cfg(test)]
 mod testing;
+#[doc(hidden)]
 pub mod time;
 mod value;
 

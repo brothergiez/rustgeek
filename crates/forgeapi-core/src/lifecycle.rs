@@ -24,6 +24,7 @@ pub struct ConnectionHandle {
 
 impl ConnectionHandle {
     /// A handle of a server that sends `true` on `shutdown` when stopping.
+    #[doc(hidden)]
     pub fn new(shutdown: watch::Receiver<bool>) -> Self {
         Self {
             shutdown,
@@ -33,6 +34,7 @@ impl ConnectionHandle {
 
     /// Keeps `slot`, such as a connection limit permit, until every clone of the
     /// handle is dropped.
+    #[doc(hidden)]
     #[must_use]
     pub fn holding(mut self, slot: impl Any + Send + Sync) -> Self {
         self._slot = Some(Arc::new(slot));
@@ -99,6 +101,7 @@ pub async fn shutdown_signal() {
 pin_project! {
     /// A future that converts a panic raised while polling the inner future into an
     /// `Err` holding the panic payload. Created by [`catch_unwind_future`].
+    #[doc(hidden)]
     pub struct CatchUnwind<F> {
         #[pin]
         inner: F,
@@ -108,6 +111,7 @@ pin_project! {
 /// Wraps a future so that a panic inside it is captured instead of unwinding
 /// through the caller. The kernel uses this to turn handler panics into
 /// `500 Internal Server Error` responses.
+#[doc(hidden)]
 pub fn catch_unwind_future<F: Future>(future: F) -> CatchUnwind<F> {
     CatchUnwind { inner: future }
 }
@@ -126,6 +130,7 @@ impl<F: Future> Future for CatchUnwind<F> {
 }
 
 /// Extracts a human-readable message from a panic payload.
+#[doc(hidden)]
 pub fn panic_message(payload: &(dyn Any + Send)) -> &str {
     if let Some(message) = payload.downcast_ref::<&'static str>() {
         message

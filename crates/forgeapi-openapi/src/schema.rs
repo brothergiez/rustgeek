@@ -305,6 +305,7 @@ impl ObjectSchema {
 }
 
 /// Adds validation keywords to a schema, matching the schema's type.
+#[doc(hidden)]
 pub mod constraint {
     use serde_json::{Value, json};
 
