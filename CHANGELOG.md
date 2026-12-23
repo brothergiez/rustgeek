@@ -7,6 +7,78 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
+The *Production release* milestone. The public API is now stable; see
+[stability](docs/stability.md).
+
+### Upgrading from 0.7
+
+- `forgeapi-postgres` no longer re-exports `PgConfig` or offers `from_config()`
+  and `config()`; `forgeapi-mysql` no longer re-exports `MySqlOpts` or offers
+  `from_opts()` and `opts()`. Configure connections through the URL.
+- `forgeapi-redis` `connect()` and `ping()` return `CacheError`, and
+  `RedisError` is no longer re-exported.
+- The error enums, job, token and file records, `Lookup`, `Match`, `Constraint`,
+  `Number`, `ErrorBody`, `ErrorInfo` and `RouteDoc` are `#[non_exhaustive]`.
+  Match them with `..` or a wildcard arm and build them with their constructors.
+- `Handler`, `Dependency`, `Dependencies` and `MongoResultExt` are sealed.
+- `QueueStore` has a new required method, `postpone()`.
+- `ServerConfig` and `[server]` have new defaults: at most 10,000 connections,
+  60 seconds idle, 30 seconds for a client that stops reading and 100 HTTP/2
+  streams per connection.
+- Request paths are canonicalized before routing: empty segments are removed and
+  unreserved characters decoded; dot segments and broken escapes get `400`.
+- The memory cache is limited to 64 MiB by default.
+- `verify_ca` and `verify_identity` without `require_ssl=true` are errors.
+
+### Added
+
+- HTTPS in the server (`tls` feature and `[server.tls]`), and TLS connections to
+  PostgreSQL, MySQL (`require_ssl`, `ssl_ca`) and Redis (`rediss://`).
+- `CrossOriginProtection` middleware against cross-site request forgery.
+- `Metrics` middleware and `app.metrics`, serving Prometheus metrics at
+  `/metrics`, with database statistics through `forgeapi::database::observe`.
+- `Health` checks and `app.health`, serving `/health`, `/health/live` and
+  `/health/ready`.
+- The `trace_id` of a W3C `traceparent` header in request logs.
+- `Database::statistics`.
+- Criterion benchmarks and a load comparison with Axum, Actix Web, Fastify and
+  ASP.NET Core; see [benchmarks](benchmarks/README.md).
+- Security policy, deployment and stability documentation.
+- CI checks for TLS, benchmark regressions, API compatibility and packaging, and
+  a release workflow for version tags.
+
+### Security
+
+- Request paths could bypass path checks with `//admin` or `/%61dmin`, and skip
+  route middleware with encoded characters.
+- Responses to requests authenticated by a custom header could be cached and
+  served to others.
+- A client could hold connections open forever, and a large invalid array could
+  produce hundreds of thousands of validation messages.
+- Cancelled or failed database operations could leave a pooled connection inside
+  a transaction; PostgreSQL silently rolled back commits of aborted
+  transactions, and MySQL ran statements outside a transaction after a deadlock.
+- An empty `Expr::all` or `not_in` let `UPDATE` and `DELETE` match every row.
+- Rate limit keys, the memory cache and uploads of the media example were
+  unbounded; error messages could forge log lines.
+- PostgreSQL and MySQL connections were always unencrypted.
+
+### Fixed
+
+- Timeouts and panics now pass through global middleware, so their responses get
+  CORS and security headers and are logged.
+- Single-instance scheduled tasks could overlap across instances.
+- Workers could use up the attempts of jobs they did not know during a rolling
+  deploy.
+- Redis queue commands timed out too early.
+- `count()` with `group_by` counted rows of the first group only.
+- A MongoDB limit of zero returned everything.
+- Abandoned uploads left temporary files behind.
+- Enabling several TLS features could panic for lack of a rustls provider.
+- Introspection could overwrite files.
+
 ## [0.7.0] - 2026-12-23
 
 The *Advanced features* milestone.
@@ -39,7 +111,7 @@ The *Advanced features* milestone.
 
 ### Known limitations
 
-- Redis and PostgreSQL connections are not encrypted.
+- Redis, PostgreSQL and MySQL connections are not encrypted.
 
 ## [0.6.0] - 2026-12-23
 
@@ -248,11 +320,12 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.7.0...HEAD
-[0.7.0]: https://github.com/brothergiez/forge-api/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/brothergiez/forge-api/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/brothergiez/forge-api/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/brothergiez/forge-api/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/brothergiez/forge-api/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/brothergiez/forge-api/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/brothergiez/forge-api/releases/tag/v0.1.0
+[Unreleased]: https://github.com/brothergiez/forge-api/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/brothergiez/forge-api/compare/508873c...v1.0.0
+[0.7.0]: https://github.com/brothergiez/forge-api/compare/83cc79d...508873c
+[0.6.0]: https://github.com/brothergiez/forge-api/compare/8104cdc...83cc79d
+[0.5.0]: https://github.com/brothergiez/forge-api/compare/dca687c...8104cdc
+[0.4.0]: https://github.com/brothergiez/forge-api/compare/680a34c...dca687c
+[0.3.0]: https://github.com/brothergiez/forge-api/compare/e39c458...680a34c
+[0.2.0]: https://github.com/brothergiez/forge-api/compare/7a833d3...e39c458
+[0.1.0]: https://github.com/brothergiez/forge-api/commits/7a833d3
