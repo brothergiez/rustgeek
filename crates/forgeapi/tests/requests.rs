@@ -167,6 +167,39 @@ async fn slow_handlers_time_out() {
 }
 
 #[tokio::test]
+async fn global_middleware_sees_timeouts_and_panics() {
+    let mut app = ForgeApp::new();
+    app.request_timeout(Some(Duration::from_millis(20)));
+    app.middleware(from_fn(|ctx: RequestContext, next: Next| async move {
+        let mut response = next.run(ctx).await;
+        response
+            .headers_mut()
+            .insert("x-seen", forgeapi::HeaderValue::from_static("yes"));
+        response
+    }));
+    app.get("/slow", || async {
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        "done"
+    });
+    app.get("/boom", || async {
+        if true {
+            panic!("boom");
+        }
+        "unreachable"
+    });
+    let service = app.into_service();
+
+    for (path, status) in [
+        ("/slow", StatusCode::REQUEST_TIMEOUT),
+        ("/boom", StatusCode::INTERNAL_SERVER_ERROR),
+    ] {
+        let response = call(&service, Method::GET, path).await;
+        assert_eq!(response.status, status);
+        assert_eq!(response.header("x-seen"), Some("yes"), "{path}");
+    }
+}
+
+#[tokio::test]
 async fn supports_custom_extractors_and_response_types() {
     struct ApiKey(String);
 

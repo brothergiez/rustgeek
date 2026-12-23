@@ -1,5 +1,8 @@
+use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
+
+use tokio::time::Instant;
 
 use forgeapi_context::RequestContext;
 use forgeapi_controller::BoxedHandler;
@@ -52,6 +55,36 @@ struct RoutingEndpoint {
     router: Router<usize>,
     routes: Vec<Pipeline>,
     fallback: Option<Pipeline>,
+}
+
+/// How much longer than the route the global middleware may take.
+const TIMEOUT_GRACE: Duration = Duration::from_secs(1);
+
+/// When the current request times out.
+#[derive(Clone, Copy)]
+struct Deadline(Instant);
+
+/// Runs `call`, turning a panic or a missed deadline into an error response.
+async fn guarded(call: impl Future<Output = Response>, deadline: Option<Instant>) -> Response {
+    let call = catch_unwind_future(call);
+    let outcome = match deadline {
+        Some(deadline) => match tokio::time::timeout_at(deadline, call).await {
+            Ok(outcome) => outcome,
+            Err(_) => {
+                return ForgeError::new(
+                    StatusCode::REQUEST_TIMEOUT,
+                    "REQUEST_TIMEOUT",
+                    "The request took too long to process",
+                )
+                .into_response();
+            }
+        },
+        None => call.await,
+    };
+    outcome.unwrap_or_else(|payload| {
+        tracing::error!(panic = panic_message(&*payload), "request handler panicked");
+        ForgeError::internal("request handler panicked").into_response()
+    })
 }
 
 fn handler_endpoint(handler: BoxedHandler) -> Arc<dyn Endpoint> {
@@ -166,33 +199,28 @@ impl Kernel {
         let mut ctx = RequestContext::new(request, self.state.clone());
         ctx.set_body_limit(self.body_limit);
 
-        let pipeline = self.pipeline.clone();
-        let call = catch_unwind_future(async move { pipeline.call(ctx).await });
-        let outcome = match self.request_timeout {
-            Some(timeout) => match tokio::time::timeout(timeout, call).await {
-                Ok(outcome) => outcome,
-                Err(_) => {
-                    return ForgeError::new(
-                        StatusCode::REQUEST_TIMEOUT,
-                        "REQUEST_TIMEOUT",
-                        "The request took too long to process",
-                    )
-                    .into_response();
-                }
-            },
-            None => call.await,
-        };
+        // The route is held to the deadline, so that global middleware still sees
+        // the response. The later one covers the middleware itself.
+        let deadline = self
+            .request_timeout
+            .and_then(|timeout| Instant::now().checked_add(timeout));
+        if let Some(deadline) = deadline {
+            ctx.extensions_mut().insert(Deadline(deadline));
+        }
 
-        outcome.unwrap_or_else(|payload| {
-            tracing::error!(panic = panic_message(&*payload), "request handler panicked");
-            ForgeError::internal("request handler panicked").into_response()
-        })
+        let pipeline = self.pipeline.clone();
+        let deadline = deadline.and_then(|deadline| deadline.checked_add(TIMEOUT_GRACE));
+        guarded(async move { pipeline.call(ctx).await }, deadline).await
     }
 }
 
 impl Endpoint for RoutingEndpoint {
     fn call(&self, mut ctx: RequestContext) -> BoxFuture<'static, Response> {
         let method = ctx.method().clone();
+        let deadline = ctx
+            .extensions()
+            .get::<Deadline>()
+            .map(|deadline| deadline.0);
 
         let response = match self.router.lookup(&method, ctx.path()) {
             Lookup::Found(found) => {
@@ -201,7 +229,7 @@ impl Endpoint for RoutingEndpoint {
                 ctx.set_params(found.params);
                 ctx.set_route(route.clone());
                 return Box::pin(async move {
-                    let mut response = pipeline.call(ctx).await;
+                    let mut response = guarded(pipeline.call(ctx), deadline).await;
                     response.extensions_mut().insert(MatchedRoute(route));
                     response
                 });
@@ -211,7 +239,7 @@ impl Endpoint for RoutingEndpoint {
             }
             Lookup::MethodNotAllowed { allowed } => method_not_allowed(&method, &allowed),
             Lookup::NotFound => match &self.fallback {
-                Some(fallback) => return fallback.call(ctx),
+                Some(fallback) => return Box::pin(guarded(fallback.call(ctx), deadline)),
                 None => ForgeError::not_found(format!("No route matches {method} {}", ctx.path()))
                     .into_response(),
             },
