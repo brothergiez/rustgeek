@@ -1,0 +1,193 @@
+#![allow(missing_docs)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+/// A fresh directory, removed when dropped.
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new(name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("forge-cli-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn workspace() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn forge(directory: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(args)
+        .current_dir(directory)
+        .env_remove("DATABASE_URL")
+        .output()
+        .unwrap()
+}
+
+#[track_caller]
+fn succeed(output: Output) -> String {
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[track_caller]
+fn fail(output: Output) -> String {
+    assert!(!output.status.success());
+    String::from_utf8(output.stderr).unwrap()
+}
+
+fn read(path: PathBuf) -> String {
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+fn scaffold(temp: &TempDir) -> PathBuf {
+    let workspace = workspace();
+    let checkout = workspace.to_str().unwrap();
+    succeed(forge(&temp.0, &["new", "demo-api", "--path", checkout]));
+    temp.0.join("demo-api")
+}
+
+const GENERATORS: [[&str; 2]; 5] = [
+    ["make:controller", "UserController"],
+    ["make:service", "user"],
+    ["make:model", "User"],
+    ["make:middleware", "AuthMiddleware"],
+    ["make:migration", "create_users"],
+];
+
+#[test]
+fn creates_a_project() {
+    let temp = TempDir::new("new");
+    let project = scaffold(&temp);
+
+    for path in [
+        "Cargo.toml",
+        "forge.toml",
+        ".env.example",
+        "README.md",
+        "migrations",
+        "tests",
+        "src/main.rs",
+        "src/app.rs",
+        "src/routes.rs",
+        "src/controllers",
+        "src/services",
+        "src/repositories",
+        "src/models",
+        "src/requests",
+        "src/middleware",
+        "src/config",
+    ] {
+        assert!(project.join(path).exists(), "{path}");
+    }
+    let manifest = read(project.join("Cargo.toml"));
+    assert!(manifest.contains("name = \"demo-api\""), "{manifest}");
+    assert!(!manifest.contains("{{"), "{manifest}");
+    assert!(read(project.join("src/main.rs")).contains("demo_api::app::build"));
+
+    let error = fail(forge(&temp.0, &["new", "demo-api"]));
+    assert!(error.contains("not empty"), "{error}");
+    for name in ["test", "type", "1api"] {
+        fail(forge(&temp.0, &["new", name]));
+        assert!(!temp.0.join(name).exists(), "{name}");
+    }
+}
+
+#[test]
+fn generators_wire_new_items_into_the_project() {
+    let temp = TempDir::new("make");
+    let project = scaffold(&temp);
+    // Generators work from any directory of the project.
+    let source = project.join("src");
+
+    for args in GENERATORS {
+        succeed(forge(&source, &args));
+    }
+
+    assert!(read(source.join("routes.rs")).contains("    app.controller::<UserController>();"));
+    let controllers = read(source.join("controllers/mod.rs"));
+    assert!(controllers.contains("mod user_controller;\npub use user_controller::UserController;"));
+    assert!(read(source.join("controllers/user_controller.rs")).contains("\"/users\""));
+    assert!(
+        read(source.join("services/mod.rs"))
+            .contains("    app.services().add::<UserService>(Lifetime::Singleton);")
+    );
+    assert!(read(source.join("models/mod.rs")).contains("pub use user::User;"));
+    assert!(read(source.join("middleware/mod.rs")).contains("pub use auth_middleware::"));
+    assert_eq!(fs::read_dir(project.join("migrations")).unwrap().count(), 3);
+
+    let error = fail(forge(&project, &["make:model", "user"]));
+    assert!(error.contains("already exists"), "{error}");
+    fail(forge(&project, &["make:model", "../escape"]));
+}
+
+#[test]
+fn explains_how_to_register_without_markers() {
+    let temp = TempDir::new("markers");
+    let project = scaffold(&temp);
+    fs::write(project.join("src/routes.rs"), "// hand written\n").unwrap();
+
+    let output = succeed(forge(&project, &["make:controller", "Post"]));
+
+    assert!(
+        output.contains("app.controller::<PostController>();"),
+        "{output}"
+    );
+    assert_eq!(read(project.join("src/routes.rs")), "// hand written\n");
+}
+
+#[test]
+fn migrations_need_a_database_url() {
+    let temp = TempDir::new("database");
+    let project = scaffold(&temp);
+
+    let error = fail(forge(&project, &["migrate:status"]));
+
+    assert!(error.contains("DATABASE_URL"), "{error}");
+}
+
+/// Compiles a generated project, which takes a while. Run it with
+/// `cargo test -p forgeapi-cli -- --ignored`.
+#[test]
+#[ignore = "compiles a whole project"]
+fn generated_project_builds_and_passes_its_tests() {
+    let temp = TempDir::new("build");
+    let project = scaffold(&temp);
+    for args in GENERATORS {
+        succeed(forge(&project, &args));
+    }
+    let cargo = |args: &[&str]| {
+        let output = Command::new(env!("CARGO"))
+            .args(args)
+            .current_dir(&project)
+            .env("CARGO_TARGET_DIR", temp.0.join("target"))
+            .output()
+            .unwrap();
+        succeed(output);
+    };
+
+    cargo(&["fmt", "--check"]);
+    cargo(&["clippy", "--all-targets", "--", "-D", "warnings"]);
+    cargo(&["test"]);
+
+    let routes = succeed(forge(&project, &["routes"]));
+    assert!(routes.contains("/users/:id<uint>"), "{routes}");
+    succeed(forge(&project, &["openapi:generate"]));
+    assert!(read(project.join("openapi.json")).contains("\"/users/{id}\""));
+}
