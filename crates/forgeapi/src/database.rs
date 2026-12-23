@@ -27,6 +27,7 @@
 use std::time::Duration;
 
 use forgeapi_config::Secret;
+use forgeapi_middleware::Metrics;
 use serde::Deserialize;
 
 pub use forgeapi_database::*;
@@ -109,6 +110,53 @@ impl DatabaseSettings {
     }
 }
 
+/// Exports the query and pool statistics of `database` with the request
+/// metrics, as `database_queries_total`, `database_query_errors_total`,
+/// `database_query_seconds_total`, `database_connections`,
+/// `database_connections_idle` and `database_connections_max`.
+///
+/// ```ignore
+/// app.metrics(forgeapi::database::observe(Metrics::new(), &db));
+/// ```
+///
+/// # Panics
+///
+/// Panics when `metrics` already observes a database.
+#[must_use]
+#[allow(clippy::cast_precision_loss)]
+pub fn observe(metrics: Metrics, database: &Database) -> Metrics {
+    let db = || database.clone();
+    let (queries, errors, seconds) = (db(), db(), db());
+    let (connections, idle, max) = (db(), db(), db());
+    metrics
+        .counter("database_queries_total", "Statements run.", move || {
+            queries.statistics().queries as f64
+        })
+        .counter(
+            "database_query_errors_total",
+            "Statements that failed.",
+            move || errors.statistics().errors as f64,
+        )
+        .counter(
+            "database_query_seconds_total",
+            "Time spent running statements.",
+            move || seconds.statistics().query_time.as_secs_f64(),
+        )
+        .gauge("database_connections", "Open connections.", move || {
+            f64::from(connections.statistics().connections)
+        })
+        .gauge(
+            "database_connections_idle",
+            "Idle connections.",
+            move || f64::from(idle.statistics().idle_connections),
+        )
+        .gauge(
+            "database_connections_max",
+            "Largest number of connections.",
+            move || f64::from(max.statistics().max_connections),
+        )
+}
+
 /// Connects to the SQL database described by `settings`, choosing the driver
 /// from the URL scheme (`postgres`, `postgresql` or `mysql`), and checks that it
 /// is reachable.
@@ -161,6 +209,19 @@ mod tests {
         assert_eq!(options.get_min_connections(), 1);
         assert_eq!(options.get_acquire_timeout(), Duration::from_secs(5));
         assert_eq!(settings.slow_query_threshold(), None);
+    }
+
+    #[cfg(feature = "postgres")]
+    #[test]
+    fn exports_statistics_without_connecting() {
+        let driver = forgeapi_postgres::PgDriver::new("postgres://app@localhost/app").unwrap();
+        let database = Database::new(driver, PoolOptions::new().max_connections(3));
+        let metrics = observe(Metrics::new(), &database).render();
+        assert!(metrics.contains("database_queries_total 0\n"), "{metrics}");
+        assert!(
+            metrics.contains("database_connections_max 3\n"),
+            "{metrics}"
+        );
     }
 
     #[tokio::test]
