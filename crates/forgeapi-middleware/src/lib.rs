@@ -18,6 +18,7 @@
 //! - [`RequestIdMiddleware`]: assigns and propagates request ids.
 //! - [`Logger`]: structured request logging with `tracing`.
 //! - [`SecurityHeaders`]: secure default response headers.
+//! - [`Cors`]: cross-origin resource sharing, including preflight requests.
 //!
 //! ```
 //! use forgeapi_core::{IntoResponse, StatusCode};
@@ -31,11 +32,13 @@
 //! });
 //! ```
 
+mod cors;
 mod logger;
 mod pipeline;
 mod request_id;
 mod security;
 
+pub use cors::Cors;
 pub use logger::Logger;
 pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
 pub use request_id::{REQUEST_ID_HEADER, RequestIdMiddleware, generate_request_id};
