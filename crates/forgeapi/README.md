@@ -24,6 +24,9 @@ async fn main() -> ForgeResult<()> {
 |---|---|---|
 | `logging` | yes | `forgeapi::logging`, built on `tracing-subscriber` |
 | `yaml` | yes | YAML configuration files |
+| `macros` | yes | `#[derive(Validate, Injectable)]`, `#[controller]` and `#[routes]` |
+| `openapi` | no | `forgeapi::openapi`: OpenAPI 3.1, `#[derive(ApiSchema)]` and Swagger UI |
+| `testing` | no | `forgeapi::testing`: an in-process test client |
 | `auth` | no | `forgeapi::auth`: passwords, JWT, refresh tokens, guards, RBAC, API keys |
 | `database` | no | `forgeapi::database`: query builder, transactions, migrations |
 | `postgres` | no | the PostgreSQL driver (implies `database`) |

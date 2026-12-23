@@ -31,6 +31,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 
 - [Features](#features)
 - [Quick start](#quick-start)
+- [Command line tool](#command-line-tool)
 - [Routing](#routing)
 - [Handlers and extractors](#handlers-and-extractors)
 - [Responses](#responses)
@@ -41,6 +42,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Validation](#validation)
 - [Dependency injection](#dependency-injection)
 - [Controllers](#controllers)
+- [OpenAPI](#openapi)
 - [Databases](#databases)
 - [Security](#security)
 - [Configuration](#configuration)
@@ -83,6 +85,9 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Production safeguards**: request body limits, request timeouts, panic
   isolation, connection limits, header read timeouts and graceful shutdown.
 - **HTTP/1.1 and HTTP/2** through Hyper, with automatic `HEAD` and `OPTIONS` handling.
+- **Developer tooling**: the `forge` CLI scaffolds projects, generates code and runs
+  migrations; derive and attribute macros remove boilerplate.
+- **OpenAPI 3.1**: documents generated from your types, served with Swagger UI.
 - **Testable by design**: drive the full application in-process, without a TCP socket.
 - **Modular workspace**: each concern lives in its own crate behind a single facade.
 
@@ -136,6 +141,54 @@ $ curl http://127.0.0.1:3000/hello/sugianto
 ```
 
 The server stops gracefully on `Ctrl+C` or `SIGTERM`, draining in-flight requests.
+
+## Command line tool
+
+`forge` creates projects and works on them:
+
+```bash
+cargo install --git https://github.com/brothergiez/forge-api forgeapi-cli
+
+forge new my-api
+cd my-api
+forge serve                        # http://127.0.0.1:3000/health and /docs
+
+forge make:controller UserController
+forge make:service UserService
+forge make:migration create_users
+DATABASE_URL=postgres://app:secret@localhost/app forge migrate
+forge routes
+forge test
+```
+
+A new project is laid out in layers, with a test that runs the application in
+process:
+
+```text
+my-api/
+├── Cargo.toml  forge.toml  .env.example  README.md
+├── migrations/
+├── tests/api.rs
+└── src/
+    ├── main.rs  lib.rs  app.rs  routes.rs
+    ├── controllers/  services/  repositories/
+    ├── models/  requests/  middleware/
+    └── config/
+```
+
+| Command | What it does |
+|---|---|
+| `forge new <name>` | Creates a project; `--path <checkout>` depends on a local ForgeApi |
+| `forge serve`, `build`, `test`, `check` | Runs the matching cargo command; extra arguments are passed on |
+| `forge make:controller`, `make:service`, `make:model`, `make:middleware` | Creates the file and registers it above the `// forge:...` comments |
+| `forge make:migration <name>` | Creates the up and down scripts of a migration |
+| `forge migrate`, `migrate:status`, `migrate:rollback` | Applies, lists and reverts migrations (PostgreSQL, MySQL) |
+| `forge routes` | Lists every route with its name and whether it needs authentication |
+| `forge openapi:generate` | Writes `openapi.json` |
+
+The migration commands are also available as `forge migrate create|up|status|rollback`.
+`routes` and `openapi:generate` build the application and run it with
+`FORGEAPI_INTROSPECT` set, so `run()` reports the routes instead of listening.
 
 ## Routing
 
@@ -490,6 +543,29 @@ expresses cross-field rules such as password confirmation. Rules on an absent
 `Option` are skipped, which makes partial updates straightforward. `Valid` works with
 `Json`, `Query` and `Path`.
 
+The same rules can be derived from attributes. Error keys follow serde's `rename`
+and `rename_all`:
+
+```rust
+#[derive(Deserialize, Validate)]
+struct CreateUser {
+    #[validate(required, length(min = 3, max = 50))]
+    name: String,
+    #[validate(required, email)]
+    email: String,
+    #[validate(range(min = 18, max = 120))]
+    age: u8,
+    #[validate(url)]
+    website: Option<String>,
+    #[validate(length(max = 5), each(required, length(max = 20)))]
+    tags: Vec<String>,
+}
+```
+
+Also available: `one_of("a", "b")`, `matches(predicate, message = "..")`,
+`custom = function`, `nested`, `message = ".."` after any rule, and
+`#[validate(custom = function)]` on the struct for cross-field rules.
+
 ## Dependency injection
 
 Register services on the application's container. Factories declare their
@@ -536,6 +612,17 @@ impl Injectable for UserService {
 app.services().add::<UserService>(Lifetime::Singleton);
 ```
 
+`#[derive(Injectable)]` writes that implementation for you, resolving every field
+from the container (fields marked `#[inject(default)]` use `Default`):
+
+```rust
+#[derive(Injectable)]
+struct UserService {
+    users: Arc<dyn UserRepository>,
+    mailer: Arc<Mailer>,
+}
+```
+
 The container is validated when the application starts: missing dependencies,
 circular dependencies (reported with the full cycle) and singletons that would capture
 request-scoped services fail fast with a descriptive error. Use `Option<Arc<T>>` for
@@ -546,8 +633,44 @@ registered as services.
 ## Controllers
 
 A controller groups related routes under a prefix. It is constructed per request by
-the container, so it receives its services through `Injectable`, and its handlers are
-methods taking `self: Arc<Self>` followed by ordinary extractors:
+the container, so its fields are its services. `#[controller]` declares it and
+`#[routes]` registers the methods of its `impl` block:
+
+```rust
+#[controller("/api/v1/users")]
+struct UserController {
+    users: Arc<UserService>,
+}
+
+#[routes]
+impl UserController {
+    #[get]
+    async fn index(&self) -> Json<Vec<User>> {
+        Json(self.users.list())
+    }
+
+    #[get("/:id<uint>", name = "users.show")]
+    async fn show(&self, Path(id): Path<u64>) -> ForgeResult<Json<User>> {
+        Ok(Json(self.users.get(id)?))
+    }
+
+    #[post(middleware = require_api_key())]
+    async fn store(
+        &self,
+        Valid(Json(input)): Valid<Json<CreateUser>>,
+    ) -> ForgeResult<(StatusCode, Json<User>)> {
+        Ok((StatusCode::CREATED, Json(self.users.create(input)?)))
+    }
+}
+
+app.controller::<UserController>();
+```
+
+Methods take `&self` or `self: Arc<Self>`. `#[controller(..., middleware = expr)]`
+adds middleware to every route.
+
+The macros are optional. They expand to the `Controller` trait, which can be written
+by hand:
 
 ```rust
 struct UserController {
@@ -606,6 +729,65 @@ Service     ─ business rules, domain errors
     │
 Repository  ─ data access behind a trait, swappable implementations
 ```
+
+## OpenAPI
+
+Enable the `openapi` feature and describe the API once:
+
+```toml
+forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["openapi"] }
+```
+
+```rust
+#[derive(Deserialize, Validate, ApiSchema)]
+struct CreateUser {
+    /// Shown on the profile page.
+    #[validate(required, length(max = 50))]
+    name: String,
+    #[validate(email)]
+    email: String,
+}
+
+#[derive(Serialize, ApiSchema)]
+struct User {
+    id: u64,
+    name: String,
+}
+
+#[controller("/api/v1/users", tag = "Users")]
+struct UserController;
+
+#[routes]
+impl UserController {
+    /// Register a user.
+    #[post(status = 201, errors(409 = "The email is already registered"))]
+    async fn store(
+        &self,
+        Valid(Json(input)): Valid<Json<CreateUser>>,
+    ) -> ForgeResult<(StatusCode, Json<User>)> {
+        Ok((StatusCode::CREATED, Json(User { id: 1, name: input.name })))
+    }
+}
+
+app.openapi(OpenApi::new("Users", "1.0.0").bearer_auth());
+app.controller::<UserController>();
+```
+
+The document is served at `/openapi.json` and Swagger UI at `/docs`.
+
+- **Schemas** follow serde attributes, `///` comments and `#[validate]` rules.
+  `#[schema(description, format, example, with)]` refines a field.
+- **Routes** declared with `#[routes]` are described by their argument and return
+  types and doc comments, refined by `summary`, `description`, `status`, `tag`,
+  `operation_id`, `errors(..)`, `deprecated`, `hidden`, `secured` and `public`.
+- **Other routes** are listed too; add details with
+  `.doc(OperationDoc::new().summary("..").output::<Json<User>>())`.
+- **Security**: routes behind `Authenticate` or `Require` are marked as protected.
+  Declare the scheme with `bearer_auth()` or `api_key("x-api-key")`, and use
+  `secured` for custom authentication.
+
+Swagger UI is loaded from a CDN with integrity hashes. Use `without_docs()` to serve
+only the document, for example in production.
 
 ## Databases
 
@@ -1094,23 +1276,30 @@ The `logging` and `yaml` features are enabled by default and can be disabled wit
 
 ## Testing
 
-A finalized application is a `ForgeService`, which can process requests in-process
-without a TCP listener. Register in-memory or fake implementations of your services
-to test controllers in isolation:
+The `testing` feature runs requests through the whole application, including
+routing, middleware, extractors and dependency injection, without a TCP listener:
+
+```toml
+[dev-dependencies]
+forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["testing"] }
+```
 
 ```rust
 #[tokio::test]
 async fn returns_users() {
-    let mut app = ForgeApp::new();
-    app.get("/users", || async { Json(json!([])) });
-    let service = app.into_service();
+    let app = build_test_app().into_test_client();
 
-    let request = Request::builder().uri("/users").body(Body::empty()).unwrap();
-    let response = service.handle(request).await;
+    let response = app.get("/users").send().await;
 
-    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.json::<Value>(), json!([]));
 }
 ```
+
+Requests accept `.json()`, `.form()`, `.query()`, `.header()`, `.bearer()` and
+`.remote_addr()`; responses offer `.assert_status()`, `.header()`, `.text()` and
+`.json()`. Register in-memory or fake implementations of your services to test
+controllers in isolation.
 
 ## Architecture
 
@@ -1136,6 +1325,10 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`forgeapi-mysql`](crates/forgeapi-mysql) | MySQL driver (`mysql` feature) |
 | [`forgeapi-mongodb`](crates/forgeapi-mongodb) | MongoDB adapter (`mongodb` feature) |
 | [`forgeapi-auth`](crates/forgeapi-auth) | Passwords, JWT, sessions, guards, RBAC and API keys (`auth` feature) |
+| [`forgeapi-macros`](crates/forgeapi-macros) | Derive and attribute macros (`macros` feature, on by default) |
+| [`forgeapi-openapi`](crates/forgeapi-openapi) | OpenAPI 3.1 and Swagger UI (`openapi` feature) |
+| [`forgeapi-testing`](crates/forgeapi-testing) | In-process test client (`testing` feature) |
+| [`forgeapi-cli`](crates/forgeapi-cli) | The `forge` command line tool |
 
 ```mermaid
 flowchart TD
@@ -1154,6 +1347,12 @@ flowchart TD
     Facade -. optional .-> Auth[forgeapi-auth]
     Auth --> Controller
     Auth --> Middleware
+    Facade -. optional .-> Macros[forgeapi-macros]
+    Facade -. optional .-> OpenAPI[forgeapi-openapi]
+    Facade -. optional .-> Testing[forgeapi-testing]
+    OpenAPI --> Core
+    Testing --> Core
+    CLI[forgeapi-cli] --> Facade
     Middleware --> Context
     Config --> Error
     Controller --> Context[forgeapi-context]
@@ -1207,7 +1406,7 @@ each crate is tested independently.
 |---|---|---|
 | [`hello-world`](examples/hello-world) | The v0.1.0 milestone API | `cargo run -p hello-world` |
 | [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
-| [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers, dependency injection, validated DTOs, domain errors and a centralized error handler | `cargo run -p layered-api` |
+| [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers declared with macros, dependency injection, derived validation, domain errors and OpenAPI documentation | `cargo run -p layered-api` |
 | [`tasks-api`](examples/tasks-api) | Projects and tasks in PostgreSQL: migrations, the query builder and raw SQL, a transaction, constraint errors as `404`/`409`, a health check and docker-compose | `docker compose -f examples/tasks-api/docker-compose.yml up -d && cargo run -p tasks-api` |
 | [`authentication`](examples/authentication) | A secured API: registration, login, refresh token rotation, role and permission guards, ownership checks, API keys, CORS and rate limiting | `ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-me-please cargo run -p authentication` |
 
@@ -1231,6 +1430,7 @@ cargo build --workspace                                       # build everything
 cargo test --workspace                                        # run all tests
 cargo clippy --workspace --all-targets -- -D warnings         # lint
 cargo fmt --all                                               # format
+cargo test -p forgeapi-cli -- --ignored                       # build a generated project
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
