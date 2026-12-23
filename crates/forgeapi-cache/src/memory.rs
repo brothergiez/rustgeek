@@ -10,7 +10,11 @@ use crate::store::{CacheError, CacheStore};
 /// The default number of entries a [`MemoryCache`] holds.
 const DEFAULT_CAPACITY: usize = 10_000;
 
-/// A cache inside the process, evicting the least recently used entry when full.
+/// The default size of the keys and values a [`MemoryCache`] holds: 64 MiB.
+const DEFAULT_MAX_BYTES: usize = 64 * 1024 * 1024;
+
+/// A cache inside the process, evicting the least recently used entries when it
+/// holds too many or too much.
 ///
 /// Each instance of an application has its own contents; use a shared store such
 /// as Redis when they must agree.
@@ -18,6 +22,7 @@ const DEFAULT_CAPACITY: usize = 10_000;
 pub struct MemoryCache {
     entries: Mutex<Entries>,
     capacity: usize,
+    max_bytes: usize,
 }
 
 #[derive(Debug, Default)]
@@ -26,6 +31,8 @@ struct Entries {
     /// Keys by the time of their last use, oldest first.
     recency: BTreeMap<u64, String>,
     clock: u64,
+    /// Total length of the keys and values.
+    bytes: usize,
 }
 
 #[derive(Debug)]
@@ -46,6 +53,7 @@ impl Entries {
     fn remove(&mut self, key: &str) -> Option<Entry> {
         let entry = self.values.remove(key)?;
         self.recency.remove(&entry.used);
+        self.bytes -= key.len() + entry.value.len();
         Some(entry)
     }
 
@@ -63,14 +71,27 @@ impl Entries {
         Some(entry)
     }
 
-    fn insert(&mut self, key: &str, value: Bytes, ttl: Option<Duration>, capacity: usize) {
+    fn insert(
+        &mut self,
+        key: &str,
+        value: Bytes,
+        ttl: Option<Duration>,
+        capacity: usize,
+        max_bytes: usize,
+    ) {
         self.remove(key);
-        while self.values.len() >= capacity {
+        let size = key.len() + value.len();
+        // Too large to ever fit, so not worth emptying the cache for.
+        if size > max_bytes {
+            return;
+        }
+        while self.values.len() >= capacity || self.bytes + size > max_bytes {
             let Some((_, oldest)) = self.recency.pop_first() else {
                 break;
             };
-            self.values.remove(&oldest);
+            self.remove(&oldest);
         }
+        self.bytes += size;
         self.clock += 1;
         self.recency.insert(self.clock, key.to_owned());
         // A time too far to represent means no expiry.
@@ -94,17 +115,26 @@ impl Default for MemoryCache {
 }
 
 impl MemoryCache {
-    /// A cache of up to 10,000 entries.
+    /// A cache of up to 10,000 entries and 64 MiB.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// A cache of up to `capacity` entries, at least one.
+    /// A cache of up to `capacity` entries, at least one, and 64 MiB.
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             entries: Mutex::default(),
             capacity: capacity.max(1),
+            max_bytes: DEFAULT_MAX_BYTES,
         }
+    }
+
+    /// Limits the total length of the keys and values. A value that does not
+    /// fit by itself is not stored.
+    #[must_use]
+    pub fn max_bytes(mut self, bytes: usize) -> Self {
+        self.max_bytes = bytes;
+        self
     }
 
     fn lock(&self) -> MutexGuard<'_, Entries> {
@@ -137,7 +167,8 @@ impl CacheStore for MemoryCache {
         value: Bytes,
         ttl: Option<Duration>,
     ) -> BoxFuture<'a, Result<(), CacheError>> {
-        self.lock().insert(key, value, ttl, self.capacity);
+        self.lock()
+            .insert(key, value, ttl, self.capacity, self.max_bytes);
         ready(Ok(()))
     }
 
@@ -150,7 +181,7 @@ impl CacheStore for MemoryCache {
         let mut entries = self.lock();
         let absent = entries.touch(key).is_none();
         if absent {
-            entries.insert(key, value, ttl, self.capacity);
+            entries.insert(key, value, ttl, self.capacity, self.max_bytes);
         }
         ready(Ok(absent))
     }
@@ -211,6 +242,30 @@ mod tests {
         assert_eq!(get(&cache, "b").await, None);
         assert!(get(&cache, "a").await.is_some());
         assert!(get(&cache, "c").await.is_some());
+    }
+
+    #[tokio::test]
+    async fn stays_within_its_size() {
+        let cache = MemoryCache::new().max_bytes(10);
+        cache.set("a", Bytes::from("1234"), None).await.unwrap();
+        cache.set("b", Bytes::from("1234"), None).await.unwrap();
+        cache.set("c", Bytes::from("1234"), None).await.unwrap();
+        assert_eq!(cache.len(), 2);
+        assert_eq!(get(&cache, "a").await, None);
+
+        // Replacing and deleting give the space back.
+        cache.set("b", Bytes::from("1"), None).await.unwrap();
+        cache.delete("c").await.unwrap();
+        cache.set("d", Bytes::from("123456"), None).await.unwrap();
+        assert_eq!(cache.len(), 2);
+
+        // Too large for the whole cache.
+        cache
+            .set("e", Bytes::from("1234567890"), None)
+            .await
+            .unwrap();
+        assert_eq!(get(&cache, "e").await, None);
+        assert_eq!(cache.len(), 2);
     }
 
     #[tokio::test]
