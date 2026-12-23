@@ -83,7 +83,13 @@ tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true, features = ["env-filter", "json"] }
 
 [dev-dependencies]
+criterion.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
+
+[[bench]]
+name = "framework"
+harness = false
+required-features = ["auth", "postgres"]
 
 [lints]
 workspace = true

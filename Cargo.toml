@@ -46,6 +46,7 @@ argon2 = "0.6"
 base64 = "0.23"
 bytes = "1"
 clap = "4.6"
+criterion = { version = "0.8", default-features = false, features = ["async_tokio", "cargo_bench_support"] }
 futures-core = "0.3"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 getrandom = "0.4"
