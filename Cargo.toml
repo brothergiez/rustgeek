@@ -15,6 +15,7 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 [workspace.dependencies]
 # Internal crates
 forgeapi = { path = "crates/forgeapi", version = "0.4.0" }
+forgeapi-auth = { path = "crates/forgeapi-auth", version = "0.4.0" }
 forgeapi-core = { path = "crates/forgeapi-core", version = "0.4.0" }
 forgeapi-config = { path = "crates/forgeapi-config", version = "0.4.0", default-features = false }
 forgeapi-context = { path = "crates/forgeapi-context", version = "0.4.0" }
@@ -32,6 +33,7 @@ forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.4.0" }
 forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.4.0" }
 
 # Infrastructure
+argon2 = "0.6"
 bytes = "1"
 futures-core = "0.3"
 http = "1"
@@ -61,6 +63,13 @@ rust_2018_idioms = { level = "warn", priority = -1 }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Password hashing is unusably slow without optimizations.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
 
 [profile.release]
 lto = "thin"
