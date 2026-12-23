@@ -1475,6 +1475,22 @@ app.body_limit(10 * 1024 * 1024)                       // default: 2 MiB
 app.listen_with_shutdown("0.0.0.0:8080", my_shutdown_signal()).await?;
 ```
 
+### HTTPS
+
+With the `tls` feature, the server speaks HTTPS itself, with TLS 1.2 and 1.3 and
+HTTP/2:
+
+```toml
+[server.tls]
+cert = "certs/fullchain.pem"   # the server's certificate first
+key = "certs/privkey.pem"
+```
+
+Or in code, with `ServerConfig::default().tls(TlsConfig::from_pem_files(cert, key)?)`.
+Certificates are read at startup, so restart after renewing them. An application
+whose configuration asks for TLS does not start without the feature, rather than
+serving plain text.
+
 ## Logging
 
 ForgeApi logs through [`tracing`](https://docs.rs/tracing).

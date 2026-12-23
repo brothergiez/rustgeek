@@ -46,6 +46,8 @@ realtime = ["dep:forgeapi-realtime"]
 multipart = ["dep:forgeapi-multipart"]
 ## File storage, in `forgeapi::storage`.
 storage = ["dep:forgeapi-storage"]
+## Serving HTTPS.
+tls = ["forgeapi-http/tls"]
 
 [dependencies]
 forgeapi-auth = { workspace = true, optional = true }

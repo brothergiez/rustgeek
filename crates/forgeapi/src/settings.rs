@@ -1,5 +1,6 @@
 //! Typed settings for the configuration sections ForgeApi reads itself.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use forgeapi_config::ConfigError;
@@ -45,6 +46,25 @@ pub struct ServerSettings {
     /// Seconds a client may accept no data before it is disconnected; `0`
     /// disables the timeout. Defaults to `30`.
     pub write_timeout: u64,
+    /// The certificate to serve HTTPS with, in the `[server.tls]` section.
+    /// Requires the `tls` feature.
+    pub tls: Option<TlsSettings>,
+}
+
+/// The `[server.tls]` configuration section.
+///
+/// ```toml
+/// [server.tls]
+/// cert = "certs/fullchain.pem"
+/// key = "certs/privkey.pem"
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TlsSettings {
+    /// The certificate chain in PEM format, the server's certificate first.
+    pub cert: PathBuf,
+    /// The private key in PEM format.
+    pub key: PathBuf,
 }
 
 impl Default for ServerSettings {
@@ -58,6 +78,7 @@ impl Default for ServerSettings {
             max_connections: Some(10_000),
             idle_timeout: 60,
             write_timeout: 30,
+            tls: None,
         }
     }
 }
@@ -77,7 +98,10 @@ impl ServerSettings {
         (self.request_timeout > 0).then(|| Duration::from_secs(self.request_timeout))
     }
 
-    /// The transport configuration described by these settings.
+    /// The transport configuration described by these settings, except for
+    /// [`tls`](Self::tls), whose files [`ForgeApp::from_config`] reads.
+    ///
+    /// [`ForgeApp::from_config`]: crate::ForgeApp::from_config
     pub fn server_config(&self) -> ServerConfig {
         let seconds = |value: u64| (value > 0).then(|| Duration::from_secs(value));
         let mut config = ServerConfig::default()

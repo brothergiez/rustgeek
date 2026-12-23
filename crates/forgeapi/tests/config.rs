@@ -73,3 +73,11 @@ async fn enforces_configured_limits() {
     let response = call(&service, Method::GET, "/slow").await;
     assert_eq!(response.status, StatusCode::REQUEST_TIMEOUT);
 }
+
+#[test]
+fn refuses_to_start_without_the_configured_certificate() {
+    let settings = "[server.tls]\ncert = \"missing.pem\"\nkey = \"missing.key\"\n";
+    let error = ForgeApp::from_config(config(settings)).unwrap_err();
+    // Plain HTTP instead would be a silent downgrade.
+    assert!(error.to_string().contains("server.tls"), "{error}");
+}

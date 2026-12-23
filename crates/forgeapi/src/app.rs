@@ -17,7 +17,7 @@ use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 use crate::group::{RouteGroup, join_paths};
 use crate::introspect;
 use crate::kernel::{ForgeService, KernelParts};
-use crate::settings::ServerSettings;
+use crate::settings::{ServerSettings, TlsSettings};
 
 /// Default time a request may take to produce a response: 30 seconds.
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -43,6 +43,10 @@ pub struct ForgeApp {
     request_timeout: Option<Duration>,
     server: ServerConfig,
     settings: ServerSettings,
+    /// From `[server.tls]`, kept apart so that replacing the server
+    /// configuration cannot drop it.
+    #[cfg(feature = "tls")]
+    tls: Option<forgeapi_http::TlsConfig>,
     config: Option<Arc<Config>>,
     #[cfg(feature = "openapi")]
     pub(crate) openapi: Option<forgeapi_openapi::OpenApi>,
@@ -98,6 +102,8 @@ impl ForgeApp {
             request_timeout: Some(DEFAULT_REQUEST_TIMEOUT),
             server: ServerConfig::default(),
             settings: ServerSettings::default(),
+            #[cfg(feature = "tls")]
+            tls: None,
             config: None,
             #[cfg(feature = "openapi")]
             openapi: None,
@@ -130,11 +136,31 @@ impl ForgeApp {
         app.body_limit = settings.body_limit;
         app.request_timeout = settings.request_timeout();
         app.server = settings.server_config();
+        if let Some(tls) = &settings.tls {
+            app.load_tls(tls)?;
+        }
         app.settings = settings;
         app.state.insert_arc(Arc::clone(&config));
         app.services.instance_arc(Arc::clone(&config));
         app.config = Some(config);
         Ok(app)
+    }
+
+    #[cfg(feature = "tls")]
+    fn load_tls(&mut self, tls: &TlsSettings) -> Result<(), ConfigError> {
+        let tls = forgeapi_http::TlsConfig::from_pem_files(&tls.cert, &tls.key)
+            .map_err(|error| ConfigError::validation(format!("server.tls: {error}")))?;
+        self.tls = Some(tls);
+        Ok(())
+    }
+
+    /// Failing beats serving what was meant to be HTTPS in plain text.
+    #[cfg(not(feature = "tls"))]
+    #[allow(clippy::unused_self)]
+    fn load_tls(&mut self, _: &TlsSettings) -> Result<(), ConfigError> {
+        Err(ConfigError::validation(
+            "server.tls requires the `tls` feature of forgeapi",
+        ))
     }
 
     /// The configuration the application was created from, if any.
@@ -489,7 +515,12 @@ impl ForgeApp {
         if let Some(path) = introspect::target() {
             return self.write_introspection(path);
         }
-        let config = self.server.clone();
+        #[cfg_attr(not(feature = "tls"), allow(unused_mut))]
+        let mut config = self.server.clone();
+        #[cfg(feature = "tls")]
+        if config.tls.is_none() {
+            config.tls.clone_from(&self.tls);
+        }
         let service = self.try_into_service().map_err(ForgeError::from)?;
         tracing::info!(
             routes = service.route_count(),
