@@ -9,6 +9,7 @@ Authentication and authorization for the
 - `Rbac`: role to permission mapping with inheritance.
 - `TokenService`: login sessions with rotating refresh tokens, reuse detection,
   immediate revocation and a pluggable `TokenStore`.
+- `ApiKeys`: `x-api-key` authentication with constant-time comparison.
 - `Jwt` and `Claims`: access tokens signed with HS256, RS256 or EdDSA, one
   algorithm per key, with expiry, issuer and audience checks.
 - `PasswordHasher`: Argon2id password hashing with OWASP parameters, run off the

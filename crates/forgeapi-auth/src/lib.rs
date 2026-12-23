@@ -4,6 +4,7 @@
 //! - [`Require`]: route guards for roles, permissions and custom policies.
 //! - [`Rbac`]: role to permission mapping with inheritance.
 //! - [`TokenService`]: sessions with rotating, revocable refresh tokens.
+//! - [`ApiKeys`]: API key authentication for machine clients.
 //! - [`Jwt`] and [`Claims`]: signed access tokens (HS256, RS256, EdDSA).
 //! - [`PasswordHasher`]: Argon2id password hashing that does not block the
 //!   async runtime.
@@ -13,6 +14,7 @@
 //! The cryptography comes from established libraries; this crate implements none
 //! of its own.
 
+mod api_key;
 mod authenticate;
 mod error;
 mod guard;
@@ -24,6 +26,7 @@ mod rbac;
 mod store;
 mod tokens;
 
+pub use api_key::ApiKeys;
 pub use authenticate::{Authenticate, Authenticator};
 pub use error::AuthError;
 pub use guard::Require;
