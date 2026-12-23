@@ -164,6 +164,10 @@ impl Authenticate {
 }
 
 impl Middleware for Authenticate {
+    fn requires_authentication(&self) -> bool {
+        !self.optional
+    }
+
     fn handle<'a>(&'a self, mut ctx: RequestContext, next: Next) -> BoxFuture<'a, Response> {
         Box::pin(async move {
             // The future must not borrow the context, whose body is not `Sync`.

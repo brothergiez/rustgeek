@@ -84,6 +84,10 @@ impl Require {
 }
 
 impl Middleware for Require {
+    fn requires_authentication(&self) -> bool {
+        true
+    }
+
     fn handle<'a>(&'a self, ctx: RequestContext, next: Next) -> BoxFuture<'a, Response> {
         match self.check(&ctx) {
             Ok(()) => Box::pin(next.run(ctx)),

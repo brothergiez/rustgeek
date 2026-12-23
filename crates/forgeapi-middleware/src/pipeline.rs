@@ -30,6 +30,12 @@ use forgeapi_core::{BoxFuture, IntoResponse, Response};
 pub trait Middleware: Send + Sync + 'static {
     /// Processes a request, usually by calling [`Next::run`] exactly once.
     fn handle<'a>(&'a self, ctx: RequestContext, next: Next) -> BoxFuture<'a, Response>;
+
+    /// Whether requests without valid credentials are rejected. Tooling such as
+    /// OpenAPI generation uses it to mark protected routes.
+    fn requires_authentication(&self) -> bool {
+        false
+    }
 }
 
 /// A shared, type-erased middleware.
@@ -38,6 +44,10 @@ pub type BoxMiddleware = Arc<dyn Middleware>;
 impl<M: Middleware + ?Sized> Middleware for Arc<M> {
     fn handle<'a>(&'a self, ctx: RequestContext, next: Next) -> BoxFuture<'a, Response> {
         (**self).handle(ctx, next)
+    }
+
+    fn requires_authentication(&self) -> bool {
+        (**self).requires_authentication()
     }
 }
 
