@@ -316,6 +316,21 @@ pub mod constraint {
         }
     }
 
+    /// The value must be present: `null` is not allowed, and strings, arrays
+    /// and objects must not be empty.
+    pub fn required(schema: &mut Value) {
+        if let Some(Value::Array(types)) = schema.get_mut("type") {
+            types.retain(|kind| kind != "null");
+            if let [kind] = types.as_slice() {
+                schema["type"] = kind.clone();
+            }
+        }
+        if let Some(Value::Array(values)) = schema.get_mut("enum") {
+            values.retain(|value| !value.is_null());
+        }
+        length(schema, Some(1), None);
+    }
+
     /// `minLength`, `minItems` or `minProperties`, and their maximums.
     pub fn length(schema: &mut Value, min: Option<u64>, max: Option<u64>) {
         let unit = if is(schema, "string") {
@@ -429,6 +444,11 @@ mod tests {
         assert_eq!(
             schema,
             json!({ "type": ["string", "null"], "minLength": 1, "maxLength": 3, "enum": ["a", null] })
+        );
+        constraint::required(&mut schema);
+        assert_eq!(
+            schema,
+            json!({ "type": "string", "minLength": 1, "maxLength": 3, "enum": ["a"] })
         );
     }
 }

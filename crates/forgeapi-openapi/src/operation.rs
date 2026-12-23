@@ -271,6 +271,17 @@ impl OperationDoc {
         self
     }
 
+    /// Uses `tag` when no other tag was given, such as the controller's.
+    #[must_use]
+    pub fn fallback_tag(mut self, tag: Option<&str>) -> Self {
+        if self.tags.is_empty()
+            && let Some(tag) = tag
+        {
+            self.tags.push(tag.to_owned());
+        }
+        self
+    }
+
     /// Marks the route as deprecated.
     #[must_use]
     pub fn deprecated(mut self) -> Self {
