@@ -18,7 +18,9 @@ use serde::{Deserialize, Serialize};
 /// request_timeout = 30     # seconds, 0 disables the timeout
 /// body_limit = 2097152     # bytes
 /// shutdown_timeout = 30    # seconds
-/// max_connections = 10000  # optional
+/// max_connections = 10000  # 0 removes the limit
+/// idle_timeout = 60        # seconds, 0 disables the timeout
+/// write_timeout = 30       # seconds, 0 disables the timeout
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -34,8 +36,15 @@ pub struct ServerSettings {
     pub body_limit: usize,
     /// Seconds to wait for in-flight requests during shutdown. Defaults to `30`.
     pub shutdown_timeout: u64,
-    /// Maximum number of concurrent connections. Unlimited by default.
+    /// Maximum number of concurrent connections; `0` removes the limit.
+    /// Defaults to 10,000.
     pub max_connections: Option<usize>,
+    /// Seconds a connection may stay without a request in progress; `0`
+    /// disables the timeout. Defaults to `60`.
+    pub idle_timeout: u64,
+    /// Seconds a client may accept no data before it is disconnected; `0`
+    /// disables the timeout. Defaults to `30`.
+    pub write_timeout: u64,
 }
 
 impl Default for ServerSettings {
@@ -46,7 +55,9 @@ impl Default for ServerSettings {
             request_timeout: 30,
             body_limit: DEFAULT_BODY_LIMIT,
             shutdown_timeout: 30,
-            max_connections: None,
+            max_connections: Some(10_000),
+            idle_timeout: 60,
+            write_timeout: 30,
         }
     }
 }
@@ -68,12 +79,13 @@ impl ServerSettings {
 
     /// The transport configuration described by these settings.
     pub fn server_config(&self) -> ServerConfig {
-        let config =
-            ServerConfig::default().shutdown_timeout(Duration::from_secs(self.shutdown_timeout));
-        match self.max_connections {
-            Some(limit) => config.max_connections(limit),
-            None => config,
-        }
+        let seconds = |value: u64| (value > 0).then(|| Duration::from_secs(value));
+        let mut config = ServerConfig::default()
+            .shutdown_timeout(Duration::from_secs(self.shutdown_timeout))
+            .idle_timeout(seconds(self.idle_timeout))
+            .write_timeout(seconds(self.write_timeout));
+        config.max_connections = self.max_connections.filter(|&limit| limit > 0);
+        config
     }
 }
 

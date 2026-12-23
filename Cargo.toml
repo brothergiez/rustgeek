@@ -53,7 +53,7 @@ http = "1"
 http-body = "1"
 http-body-util = "0.1"
 hyper = "1"
-hyper-util = "0.1"
+hyper-util = "0.1.22"
 jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs", "use_pem"] }
 mongodb = "3"
 mysql_async = { version = "0.37", default-features = false, features = ["minimal-rust"] }

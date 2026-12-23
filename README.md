@@ -1463,7 +1463,10 @@ app.body_limit(10 * 1024 * 1024)                       // default: 2 MiB
     .request_timeout(Some(Duration::from_secs(10)))    // default: 30 s
     .server_config(
         ServerConfig::default()
-            .max_connections(10_000)                   // default: unlimited
+            .max_connections(50_000)                   // default: 10,000
+            .idle_timeout(Some(Duration::from_secs(30)))  // default: 60 s
+            .write_timeout(Some(Duration::from_secs(10))) // default: 30 s
+            .max_concurrent_streams(50)                // default: 100, HTTP/2
             .shutdown_timeout(Duration::from_secs(15)) // default: 30 s
             .header_read_timeout(Some(Duration::from_secs(5))),
     );

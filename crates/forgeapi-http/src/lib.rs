@@ -2,8 +2,8 @@
 //!
 //! [`Server`] accepts connections on a [`TcpListener`], serves HTTP/1.1 and HTTP/2
 //! with Hyper, and forwards every request to a [`Service`]. It handles graceful
-//! shutdown, connection limits and header read timeouts; it knows nothing about
-//! routing or handlers.
+//! shutdown, connection limits and the timeouts that stop slow or silent clients
+//! from holding connections; it knows nothing about routing or handlers.
 //!
 //! ```no_run
 //! use forgeapi_core::{IntoResponse, Request, service_fn};
@@ -17,6 +17,8 @@
 //!     .await
 //! # }
 //! ```
+
+mod guard;
 
 use std::convert::Infallible;
 use std::future::Future;
@@ -34,9 +36,15 @@ use http_body::Body as _;
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder;
-use hyper_util::server::graceful::GracefulShutdown;
 use tokio::net::{TcpListener, ToSocketAddrs};
 use tokio::sync::{Semaphore, watch};
+use tokio::task::JoinSet;
+
+use crate::guard::{InFlight, Tracked, WriteTimeout, idle};
+
+/// How long a connection being closed for being idle may take to send what is
+/// left.
+const CLOSE_GRACE: Duration = Duration::from_secs(30);
 
 /// Transport-level configuration.
 #[derive(Debug, Clone)]
@@ -46,22 +54,36 @@ pub struct ServerConfig {
     /// signal. Defaults to 30 seconds.
     pub shutdown_timeout: Duration,
     /// Maximum number of concurrent connections. When the limit is reached, new
-    /// connections wait in the OS accept backlog. Defaults to no limit.
+    /// connections wait in the OS accept backlog. Defaults to 10,000; `None`
+    /// removes the limit.
     pub max_connections: Option<usize>,
     /// Maximum time a client may take to send request headers. Defaults to
     /// 30 seconds.
     pub header_read_timeout: Option<Duration>,
     /// Whether HTTP/1.1 keep-alive is enabled. Defaults to `true`.
     pub keep_alive: bool,
+    /// Closes a connection that has had no request in progress for this long.
+    /// A response still being produced, such as an event stream, keeps it open.
+    /// Defaults to 60 seconds.
+    pub idle_timeout: Option<Duration>,
+    /// Closes a connection when the client accepts no data for this long.
+    /// Defaults to 30 seconds.
+    pub write_timeout: Option<Duration>,
+    /// Maximum number of requests in progress on one HTTP/2 connection.
+    /// Defaults to 100.
+    pub max_concurrent_streams: u32,
 }
 
 impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             shutdown_timeout: Duration::from_secs(30),
-            max_connections: None,
+            max_connections: Some(10_000),
             header_read_timeout: Some(Duration::from_secs(30)),
             keep_alive: true,
+            idle_timeout: Some(Duration::from_secs(60)),
+            write_timeout: Some(Duration::from_secs(30)),
+            max_concurrent_streams: 100,
         }
     }
 }
@@ -85,6 +107,27 @@ impl ServerConfig {
     #[must_use]
     pub fn header_read_timeout(mut self, timeout: Option<Duration>) -> Self {
         self.header_read_timeout = timeout;
+        self
+    }
+
+    /// Sets [`ServerConfig::idle_timeout`].
+    #[must_use]
+    pub fn idle_timeout(mut self, timeout: Option<Duration>) -> Self {
+        self.idle_timeout = timeout;
+        self
+    }
+
+    /// Sets [`ServerConfig::write_timeout`].
+    #[must_use]
+    pub fn write_timeout(mut self, timeout: Option<Duration>) -> Self {
+        self.write_timeout = timeout;
+        self
+    }
+
+    /// Sets [`ServerConfig::max_concurrent_streams`].
+    #[must_use]
+    pub fn max_concurrent_streams(mut self, streams: u32) -> Self {
+        self.max_concurrent_streams = streams;
         self
     }
 
@@ -126,7 +169,8 @@ impl Server {
     }
 
     /// Serves `service` until `signal` resolves, then drains in-flight
-    /// connections for at most [`ServerConfig::shutdown_timeout`].
+    /// connections for at most [`ServerConfig::shutdown_timeout`] and closes
+    /// those that remain. Dropping the future closes them at once.
     ///
     /// Every request carries a [`ConnectionHandle`], and responses marked with
     /// [`EndOnShutdown`] are ended when the server starts shutting down.
@@ -138,7 +182,7 @@ impl Server {
         let Self { listener, config } = self;
         let service = Arc::new(service);
         let builder = connection_builder(&config);
-        let graceful = GracefulShutdown::new();
+        let mut connections = JoinSet::new();
         let (stop, stopped) = watch::channel(false);
         let limiter = config.max_connections.map(|n| Arc::new(Semaphore::new(n)));
 
@@ -146,6 +190,9 @@ impl Server {
 
         let mut signal = std::pin::pin!(signal);
         loop {
+            // Forget the connections that have ended.
+            while connections.try_join_next().is_some() {}
+
             let permit = match &limiter {
                 Some(limiter) => tokio::select! {
                     permit = limiter.clone().acquire_owned() => match permit {
@@ -174,10 +221,13 @@ impl Server {
 
             let service = service.clone();
             let handle = ConnectionHandle::new(stopped.clone()).holding(permit);
+            let requests = Arc::new(watch::Sender::new(0));
+            let mut in_flight = requests.subscribe();
             let hyper_service =
                 hyper::service::service_fn(move |request: hyper::Request<Incoming>| {
                     let service = service.clone();
                     let handle = handle.clone();
+                    let request_in_flight = InFlight::start(&requests);
                     async move {
                         let mut request = request.map(Body::new);
                         request.extensions_mut().insert(RemoteAddr(remote));
@@ -186,17 +236,37 @@ impl Server {
                         if response.extensions().get::<EndOnShutdown>().is_some() {
                             response = response.map(|body| until_shutdown(body, handle));
                         }
-                        Ok::<_, Infallible>(response)
+                        Ok::<_, Infallible>(response.map(|body| Tracked {
+                            body,
+                            _in_flight: request_in_flight,
+                        }))
                     }
                 });
 
+            let stream = WriteTimeout::new(stream, config.write_timeout);
             let connection = builder
                 .serve_connection_with_upgrades(TokioIo::new(stream), hyper_service)
                 .into_owned();
-            let connection = graceful.watch(connection);
+            let mut stopped = stopped.clone();
+            let idle_timeout = config.idle_timeout;
 
-            tokio::spawn(async move {
-                if let Err(err) = connection.await {
+            connections.spawn(async move {
+                let mut connection = std::pin::pin!(connection);
+                let result = tokio::select! {
+                    result = connection.as_mut() => result,
+                    () = async { drop(stopped.wait_for(|stop| *stop).await) } => {
+                        connection.as_mut().graceful_shutdown();
+                        connection.await
+                    }
+                    () = idle(&mut in_flight, idle_timeout) => {
+                        connection.as_mut().graceful_shutdown();
+                        tokio::select! {
+                            result = connection => result,
+                            () = idle(&mut in_flight, Some(CLOSE_GRACE)) => return,
+                        }
+                    }
+                };
+                if let Err(err) = result {
                     tracing::debug!(error = %err, peer = %remote, "connection closed with error");
                 }
             });
@@ -207,19 +277,16 @@ impl Server {
 
         drop(stopped);
         stop.send_replace(true);
-        let drained = async {
-            graceful.shutdown().await;
-            // Upgraded connections are no longer tracked by Hyper.
-            stop.closed().await;
-        };
-
+        // Every connection holds a receiver, as do upgraded ones through their
+        // handle.
         tokio::select! {
-            () = drained => tracing::info!("all connections closed"),
+            () = stop.closed() => tracing::info!("all connections closed"),
             () = tokio::time::sleep(config.shutdown_timeout) => {
                 tracing::warn!(
                     timeout = ?config.shutdown_timeout,
                     "shutdown timeout elapsed, closing remaining connections"
                 );
+                connections.shutdown().await;
             }
         }
 
@@ -273,7 +340,13 @@ fn connection_builder(config: &ServerConfig) -> Builder<TokioExecutor> {
     if let Some(timeout) = config.header_read_timeout {
         http1.header_read_timeout(timeout);
     }
-    builder.http2().timer(TokioTimer::new());
+    builder
+        .http2()
+        .timer(TokioTimer::new())
+        .max_concurrent_streams(config.max_concurrent_streams)
+        // Notices peers that vanished without closing the connection.
+        .keep_alive_interval(Duration::from_secs(30))
+        .keep_alive_timeout(Duration::from_secs(20));
     builder
 }
 
@@ -387,6 +460,74 @@ mod tests {
             .expect("the endless body delayed shutdown");
         // The chunked body was completed, not cut off.
         assert!(received.ends_with(b"0\r\n\r\n"), "{received:?}");
+    }
+
+    async fn serve<S: Service>(config: ServerConfig, service: S) -> (SocketAddr, TestServer) {
+        let server = Server::bind("127.0.0.1:0", config).await.unwrap();
+        let addr = server.local_addr().unwrap();
+        let (stop, stopped) = oneshot::channel::<()>();
+        let task = tokio::spawn(server.serve_with_shutdown(service, async {
+            stopped.await.ok();
+        }));
+        (addr, TestServer { stop, task })
+    }
+
+    struct TestServer {
+        stop: oneshot::Sender<()>,
+        task: tokio::task::JoinHandle<io::Result<()>>,
+    }
+
+    /// Everything the server sends before closing the connection.
+    async fn until_closed(stream: &mut TcpStream) -> String {
+        let mut received = Vec::new();
+        tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut received))
+            .await
+            .expect("the connection stayed open")
+            .ok();
+        String::from_utf8_lossy(&received).into_owned()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn closes_idle_connections() {
+        let config = ServerConfig::default().idle_timeout(Some(Duration::from_millis(200)));
+        let service = service_fn(|_: Request| async {
+            // Longer than the idle timeout: a request in progress is not idle.
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            "done".into_response()
+        });
+        let (addr, _server) = serve(config, service).await;
+
+        // Never sends a byte.
+        let mut silent = TcpStream::connect(addr).await.unwrap();
+        assert_eq!(until_closed(&mut silent).await, "");
+
+        // Kept alive after its response.
+        let mut kept = TcpStream::connect(addr).await.unwrap();
+        kept.write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            .await
+            .unwrap();
+        assert!(until_closed(&mut kept).await.ends_with("done"));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn closes_remaining_connections_after_the_shutdown_timeout() {
+        let config = ServerConfig::default().shutdown_timeout(Duration::from_millis(200));
+        let (started, mut starting) = tokio::sync::mpsc::unbounded_channel();
+        let service = service_fn(move |_: Request| {
+            started.send(()).unwrap();
+            std::future::pending::<forgeapi_core::Response>()
+        });
+        let (addr, server) = serve(config, service).await;
+        let mut stream = TcpStream::connect(addr).await.unwrap();
+        stream
+            .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            .await
+            .unwrap();
+        starting.recv().await.unwrap();
+
+        server.stop.send(()).unwrap();
+        server.task.await.unwrap().unwrap();
+        assert_eq!(until_closed(&mut stream).await, "");
     }
 
     #[tokio::test(flavor = "multi_thread")]
