@@ -42,6 +42,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Dependency injection](#dependency-injection)
 - [Controllers](#controllers)
 - [Databases](#databases)
+- [Security](#security)
 - [Configuration](#configuration)
 - [Logging](#logging)
 - [Testing](#testing)
@@ -74,6 +75,8 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Databases**: SQL-first access to PostgreSQL and MySQL with native drivers,
   connection pooling, a query builder, transactions and versioned migrations,
   plus a MongoDB adapter. Constraint violations become `409`/`404` responses.
+- **Security**: Argon2id passwords, JWT, rotating refresh tokens, route guards,
+  role-based access control, API keys, CORS and rate limiting.
 - **Layered configuration**: TOML, YAML, JSON, `.env` files and environment
   variables, with profiles, validation, `${VAR}` secret injection and redacted secrets.
 - **Structured logging**: `tracing` spans per request, in pretty, compact or JSON format.
@@ -407,6 +410,8 @@ app.middleware(RequestIdMiddleware::new())          // x-request-id in and out
 | `RequestIdMiddleware` | Reuses a well-formed incoming `x-request-id` or generates a UUID v4, exposes it through the `RequestId` extractor and echoes it in the response. |
 | `Logger` | Runs each request in a `tracing` span with method, path and request ID, then logs status, route, latency, client address and error code: `ERROR` for `5xx`, `WARN` for `4xx`, `INFO` otherwise. |
 | `SecurityHeaders` | Adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy` and cross-origin policies without overriding handler headers; HSTS is opt-in. |
+| `Cors` | Answers preflight requests and adds CORS headers for the origins you list. See [Security](#cors). |
+| `RateLimit` | Limits requests per client, answering `429`. See [Security](#rate-limiting). |
 
 ## Route groups
 
@@ -803,6 +808,177 @@ let page = users.find(doc! {}).sort(doc! { "name": 1 }).limit(20).fetch_all().aw
 
 See [`tasks-api`](examples/tasks-api) for a complete database-driven API.
 
+## Security
+
+CORS and rate limiting are built-in middleware. Authentication and authorization
+come with the `auth` feature:
+
+```toml
+[dependencies]
+forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["auth"] }
+```
+
+### Passwords
+
+```rust
+use forgeapi::auth::PasswordHasher;
+
+let passwords = PasswordHasher::new(); // Argon2id, 19 MiB, 2 iterations
+
+let hash = passwords.hash(input.password).await?; // store this string
+
+// Pass `None` for unknown accounts: it takes just as long and returns false.
+let user = find_user(&input.email).await?;
+let valid = passwords
+    .verify(input.password, user.as_ref().map(|user| user.password_hash.as_str()))
+    .await?;
+```
+
+Hashing runs on blocking threads, at most one per CPU core at a time, so login
+bursts cannot exhaust memory or stall other requests. `needs_rehash` finds hashes
+to upgrade when you raise the cost.
+
+### Tokens and sessions
+
+```toml
+[auth]
+secret = "${JWT_SECRET}"   # at least 32 bytes
+issuer = "my-api"
+access_ttl = 900           # seconds
+refresh_ttl = 1209600      # idle lifetime of a session
+session_ttl = 7776000      # maximum lifetime of a session
+```
+
+```rust
+use forgeapi::auth::{AuthSettings, Claims};
+
+let settings: AuthSettings = config.get_or_default("auth")?;
+let tokens = settings.token_service()?;
+
+// Login: a short-lived access token and a single-use refresh token.
+let pair = tokens.issue(Claims::new(user.id.to_string()).role(&user.role)).await?;
+
+// Refresh: rotates the refresh token and may reload the claims.
+let pair = tokens
+    .refresh_with(&request.refresh_token, |claims| async move { load_claims(&claims.sub).await })
+    .await?;
+
+tokens.revoke(&request.refresh_token).await?;  // log out
+tokens.revoke_subject(&user_id).await?;        // log out everywhere
+```
+
+Refresh tokens are random and stored only as digests. Presenting a used one means
+it was copied, so the whole session is revoked. Access tokens of revoked sessions
+are rejected immediately. Sessions are kept in memory by default; implement
+`TokenStore` to keep them in your database.
+
+To verify tokens without sessions, use `Jwt` directly, with `Jwt::hs256`,
+`Jwt::rs256` or `Jwt::eddsa`, or `rs256_verifier`/`eddsa_verifier` for tokens
+issued elsewhere. Each `Jwt` accepts exactly one algorithm.
+
+### Guards and roles
+
+`Authenticate` identifies the caller; handlers receive the `Identity`; `Require`
+guards routes:
+
+```rust
+use forgeapi::auth::{Authenticate, Identity, Rbac, Require};
+
+let roles = Rbac::new()
+    .role("viewer", ["posts:read"])
+    .role("editor", ["posts:write"])
+    .role("admin", ["posts:delete", "users:*"])
+    .inherits("editor", "viewer")
+    .inherits("admin", "editor");
+
+app.group("/api", |api| {
+    api.middleware(Authenticate::new(tokens.clone()).rbac(roles));
+    api.get("/me", |user: Identity| async move { user.subject().to_owned() });
+    api.post("/posts", create_post).middleware(Require::permission("posts:write"));
+    api.group("/admin", |admin| {
+        admin.middleware(Require::role("admin"));
+        admin.get("/users", list_users);
+    });
+});
+```
+
+`Require` also offers `authenticated`, `any_role`, `all_permissions` and
+`policy(|user, request| …)`. Checks that depend on data, such as ownership, go in
+the handler:
+
+```rust
+if post.author_id != user.subject() {
+    user.require_permission("posts:delete")?; // 403 Forbidden
+}
+```
+
+`Authenticate::new(…).optional()` lets anonymous requests through (still rejecting
+bad credentials), and `Option<Identity>` receives them. Implement
+`Authenticator` to accept other credentials.
+
+### API keys
+
+Machine clients send `x-api-key`:
+
+```rust
+use forgeapi::auth::{ApiKeys, Authenticate, Identity};
+
+let keys = ApiKeys::new().key(service_key, Identity::new("billing").role("service"))?;
+let authenticate = Authenticate::new(keys); // or Authenticate::new(tokens).or(keys)
+```
+
+Keys are generated with `ApiKeys::generate()`, kept only as digests and compared in
+constant time.
+
+### CORS
+
+```rust
+use forgeapi::middleware::Cors;
+
+app.middleware(
+    Cors::new()
+        .allow_origin("https://app.example.com")
+        .allow_credentials(true),
+);
+```
+
+Or configure it per environment with a `[cors]` section and
+`forgeapi::settings::CorsSettings::build`. No origin is allowed by default, and
+credentials can never be combined with `*`. Register CORS globally: preflight
+requests match no route.
+
+### Rate limiting
+
+```rust
+use std::time::Duration;
+use forgeapi::middleware::RateLimit;
+
+app.middleware(RateLimit::per_minute(300));                  // every request
+
+app.post("/auth/login", login)                               // slow down guessing
+    .middleware(RateLimit::new(10, Duration::from_secs(60)));
+```
+
+Clients are identified by IP address (IPv6 by `/64` network) and receive
+`retry-after` and `ratelimit-*` headers. Behind a reverse proxy, use `key_by` with
+a header the proxy sets. Counters are per process.
+
+### Responses
+
+| Situation | Response |
+|---|---|
+| No credentials | `401 UNAUTHORIZED` with `www-authenticate` |
+| Invalid, expired or revoked token | `401 INVALID_TOKEN`, `TOKEN_EXPIRED`, `TOKEN_REVOKED` |
+| Unknown API key | `401 INVALID_API_KEY` |
+| Missing role or permission | `403 FORBIDDEN` |
+| Rate limit exceeded | `429 TOO_MANY_REQUESTS` |
+
+ForgeApi serves plain HTTP: terminate TLS in a reverse proxy or load balancer in
+front of it. Authentication uses headers rather than cookies, so cross-site
+request forgery does not apply; cookie sessions are not provided yet.
+
+See [`authentication`](examples/authentication) for a complete secured API.
+
 ## Configuration
 
 ForgeApi loads layered configuration with `forgeapi::config`. `Config::load()` reads
@@ -959,6 +1135,7 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`forgeapi-postgres`](crates/forgeapi-postgres) | PostgreSQL driver (`postgres` feature) |
 | [`forgeapi-mysql`](crates/forgeapi-mysql) | MySQL driver (`mysql` feature) |
 | [`forgeapi-mongodb`](crates/forgeapi-mongodb) | MongoDB adapter (`mongodb` feature) |
+| [`forgeapi-auth`](crates/forgeapi-auth) | Passwords, JWT, sessions, guards, RBAC and API keys (`auth` feature) |
 
 ```mermaid
 flowchart TD
@@ -974,6 +1151,9 @@ flowchart TD
     MySQL --> Database
     Mongo --> Database
     Database --> Error
+    Facade -. optional .-> Auth[forgeapi-auth]
+    Auth --> Controller
+    Auth --> Middleware
     Middleware --> Context
     Config --> Error
     Controller --> Context[forgeapi-context]
@@ -1029,6 +1209,7 @@ each crate is tested independently.
 | [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
 | [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers, dependency injection, validated DTOs, domain errors and a centralized error handler | `cargo run -p layered-api` |
 | [`tasks-api`](examples/tasks-api) | Projects and tasks in PostgreSQL: migrations, the query builder and raw SQL, a transaction, constraint errors as `404`/`409`, a health check and docker-compose | `docker compose -f examples/tasks-api/docker-compose.yml up -d && cargo run -p tasks-api` |
+| [`authentication`](examples/authentication) | A secured API: registration, login, refresh token rotation, role and permission guards, ownership checks, API keys, CORS and rate limiting | `ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-me-please cargo run -p authentication` |
 
 ## Roadmap
 
