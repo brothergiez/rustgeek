@@ -1,4 +1,4 @@
-//! Lets tooling, such as the `forge` CLI, ask an application about itself.
+//! Lets tooling, such as the `geek` CLI, ask an application about itself.
 //!
 //! When the `RUSTGEEK_INTROSPECT` environment variable names a file, serving the
 //! application writes its routes and OpenAPI document to that file and returns

@@ -45,7 +45,7 @@ The integration tests run against a real server when
 ```sh
 docker run -d --name rustgeek-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
 docker exec rustgeek-mongo mongosh --eval 'rs.initiate()'
-RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true' \
+RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/geek_test?directConnection=true' \
     cargo test -p rustgeek-mongodb
 ```
 

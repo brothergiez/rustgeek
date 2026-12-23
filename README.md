@@ -94,7 +94,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
   isolation, connection limits, header read timeouts and graceful shutdown.
 - **HTTP/1.1 and HTTP/2** through Hyper, over TLS if wanted, with automatic `HEAD`
   and `OPTIONS` handling.
-- **Developer tooling**: the `forge` CLI scaffolds projects, generates code and runs
+- **Developer tooling**: the `geek` CLI scaffolds projects, generates code and runs
   migrations; derive and attribute macros remove boilerplate.
 - **OpenAPI 3.1**: documents generated from your types, served with Swagger UI.
 - **Caching**: in memory or Redis, with TTLs, namespaces, invalidation and response
@@ -159,21 +159,21 @@ The server stops gracefully on `Ctrl+C` or `SIGTERM`, draining in-flight request
 
 ## Command line tool
 
-`forge` creates projects and works on them:
+`geek` creates projects and works on them:
 
 ```bash
 cargo install --git https://github.com/brothergiez/rustgeek rustgeek-cli
 
-forge new my-api
+geek new my-api
 cd my-api
-forge serve                        # http://127.0.0.1:3000/health and /docs
+geek serve                        # http://127.0.0.1:3000/health and /docs
 
-forge make:controller UserController
-forge make:service UserService
-forge make:migration create_users
-DATABASE_URL=postgres://app:secret@localhost/app forge migrate
-forge routes
-forge test
+geek make:controller UserController
+geek make:service UserService
+geek make:migration create_users
+DATABASE_URL=postgres://app:secret@localhost/app geek migrate
+geek routes
+geek test
 ```
 
 A new project is laid out in layers, with a test that runs the application in
@@ -181,7 +181,7 @@ process:
 
 ```text
 my-api/
-├── Cargo.toml  forge.toml  .env.example  README.md
+├── Cargo.toml  geek.toml  .env.example  README.md
 ├── migrations/
 ├── tests/api.rs
 └── src/
@@ -193,15 +193,15 @@ my-api/
 
 | Command | What it does |
 |---|---|
-| `forge new <name>` | Creates a project; `--path <checkout>` depends on a local ForgeApi |
-| `forge serve`, `build`, `test`, `check` | Runs the matching cargo command; extra arguments are passed on |
-| `forge make:controller`, `make:service`, `make:model`, `make:middleware` | Creates the file and registers it above the `// forge:...` comments |
-| `forge make:migration <name>` | Creates the up and down scripts of a migration |
-| `forge migrate`, `migrate:status`, `migrate:rollback` | Applies, lists and reverts migrations (PostgreSQL, MySQL) |
-| `forge routes` | Lists every route with its name and whether it needs authentication |
-| `forge openapi:generate` | Writes `openapi.json` |
+| `geek new <name>` | Creates a project; `--path <checkout>` depends on a local ForgeApi |
+| `geek serve`, `build`, `test`, `check` | Runs the matching cargo command; extra arguments are passed on |
+| `geek make:controller`, `make:service`, `make:model`, `make:middleware` | Creates the file and registers it above the `// geek:...` comments |
+| `geek make:migration <name>` | Creates the up and down scripts of a migration |
+| `geek migrate`, `migrate:status`, `migrate:rollback` | Applies, lists and reverts migrations (PostgreSQL, MySQL) |
+| `geek routes` | Lists every route with its name and whether it needs authentication |
+| `geek openapi:generate` | Writes `openapi.json` |
 
-The migration commands are also available as `forge migrate create|up|status|rollback`.
+The migration commands are also available as `geek migrate create|up|status|rollback`.
 `routes` and `openapi:generate` build the application and run it with
 `RUSTGEEK_INTROSPECT` set, so `run()` reports the routes instead of listening.
 
@@ -999,10 +999,10 @@ for status in migrator.status(&db).await? {
 Migrator::create("migrations", "add_user_roles")?; // new timestamped up/down pair
 ```
 
-Applied migrations are recorded with a checksum in `forge_migrations`, so an
+Applied migrations are recorded with a checksum in `geek_migrations`, so an
 edited or deleted migration stops the run instead of drifting silently. A
 database lock prevents two instances from migrating at once. On PostgreSQL each
-migration runs in a transaction (opt out with a `-- forge:no-transaction` line,
+migration runs in a transaction (opt out with a `-- geek:no-transaction` line,
 for example for `CREATE INDEX CONCURRENTLY`); MySQL commits DDL implicitly.
 Migrations can also be embedded with `Migration::new(version, name, include_str!(…))`.
 
@@ -1414,16 +1414,16 @@ See [`authentication`](examples/authentication) for a complete secured API.
 ForgeApi loads layered configuration with `rustgeek::config`. `Config::load()` reads
 the conventional sources, from lowest to highest precedence:
 
-1. `forge.toml`, `forge.yaml`, `forge.yml` or `forge.json`,
-2. the active profile's overlay, such as `forge.production.toml`,
-3. environment variables prefixed with `FORGE_`, using `__` for nesting:
-   `FORGE_SERVER__PORT=8080` sets `server.port`.
+1. `geek.toml`, `geek.yaml`, `geek.yml` or `geek.json`,
+2. the active profile's overlay, such as `geek.production.toml`,
+3. environment variables prefixed with `GEEK_`, using `__` for nesting:
+   `GEEK_SERVER__PORT=8080` sets `server.port`.
 
-The profile comes from `FORGE_PROFILE` and defaults to `development`. A `.env` file is
+The profile comes from `GEEK_PROFILE` and defaults to `development`. A `.env` file is
 read too, without modifying the process environment.
 
 ```toml
-# forge.toml
+# geek.toml
 [server]
 host = "0.0.0.0"
 port = 3000
@@ -1637,7 +1637,7 @@ ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-realtime`](crates/rustgeek-realtime) | Server-sent events and WebSockets (`realtime` feature) |
 | [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
 | [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
-| [`rustgeek-cli`](crates/rustgeek-cli) | The `forge` command line tool |
+| [`rustgeek-cli`](crates/rustgeek-cli) | The `geek` command line tool |
 
 ```mermaid
 flowchart TD
@@ -1746,7 +1746,7 @@ numbers, the hardware they come from and how to reproduce them are in
 | Example | Description | Run |
 |---|---|---|
 | [`hello-world`](examples/hello-world) | The v0.1.0 milestone API | `cargo run -p hello-world` |
-| [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `forge.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
+| [`crud-api`](examples/crud-api) | Users CRUD with route groups, built-in and custom middleware, validation, `geek.toml` configuration, profiles and an injected API key | `cargo run -p crud-api` |
 | [`layered-api`](examples/layered-api) | A library catalog in layers: repositories behind traits, services, controllers declared with macros, dependency injection, derived validation, domain errors and OpenAPI documentation | `cargo run -p layered-api` |
 | [`tasks-api`](examples/tasks-api) | Projects and tasks in PostgreSQL: migrations, the query builder and raw SQL, a transaction, constraint errors as `404`/`409`, a health check and docker-compose | `docker compose -f examples/tasks-api/docker-compose.yml up -d && cargo run -p tasks-api` |
 | [`media-api`](examples/media-api) | Uploads stored on disk and processed by a background job, a scheduled cleanup, response caching, server-sent events and a WebSocket; Redis optional | `cargo run -p media-api` |
@@ -1761,7 +1761,7 @@ numbers, the hardware they come from and how to reproduce them are in
 | `v0.3.0` | Application layer | Controllers, dependency injection, request validation, centralized errors | ✅ Done |
 | `v0.4.0` | Database | PostgreSQL, MySQL and MongoDB adapters, pooling, transactions, query builder, migrations | ✅ Done |
 | `v0.5.0` | Security | JWT, Argon2id passwords, guards, RBAC, CORS, rate limiting | ✅ Done |
-| `v0.6.0` | Developer tooling | `forge` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | ✅ Done |
+| `v0.6.0` | Developer tooling | `geek` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | ✅ Done |
 | `v0.7.0` | Advanced features | Redis, caching, background jobs, scheduler, SSE, WebSocket, multipart, file storage | ✅ Done |
 | `v1.0.0` | Production release | Security review, TLS, observability, benchmarks, documentation, API stability | ✅ Done |
 
@@ -1781,16 +1781,16 @@ The database and Redis integration tests run against real servers when their URL
 otherwise they are skipped:
 
 ```bash
-docker run -d --name forge-pg -e POSTGRES_PASSWORD=forge -p 55432:5432 postgres:17-alpine
-docker run -d --name forge-mysql -e MYSQL_ROOT_PASSWORD=forge -e MYSQL_DATABASE=forge_test \
+docker run -d --name geek-pg -e POSTGRES_PASSWORD=geek -p 55432:5432 postgres:17-alpine
+docker run -d --name geek-mysql -e MYSQL_ROOT_PASSWORD=geek -e MYSQL_DATABASE=geek_test \
     -p 53306:3306 mysql:8.4
-docker run -d --name forge-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
-docker exec forge-mongo mongosh --eval 'rs.initiate()'
-docker run -d --name forge-redis -p 56379:6379 redis:8-alpine
+docker run -d --name geek-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
+docker exec geek-mongo mongosh --eval 'rs.initiate()'
+docker run -d --name geek-redis -p 56379:6379 redis:8-alpine
 
-export RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:forge@localhost:55432/postgres
-export RUSTGEEK_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test
-export RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true'
+export RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:geek@localhost:55432/postgres
+export RUSTGEEK_TEST_MYSQL_URL=mysql://root:geek@localhost:53306/geek_test
+export RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/geek_test?directConnection=true'
 export RUSTGEEK_TEST_REDIS_URL=redis://127.0.0.1:56379
 cargo test --workspace --all-features
 ```

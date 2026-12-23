@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as `v1.0.0` runs every check, builds the `forge` binaries,
+# Pushing a tag such as `v1.0.0` runs every check, builds the `geek` binaries,
 # publishes the crates and creates the GitHub release. Crates are published only
 # when the `CARGO_REGISTRY_TOKEN` secret is set.
 
@@ -59,22 +59,22 @@ jobs:
       - name: Package
         shell: bash
         run: |
-          name="forge-$GITHUB_REF_NAME-${{ matrix.target }}"
+          name="geek-$GITHUB_REF_NAME-${{ matrix.target }}"
           mkdir "$name"
           cp LICENSE README.md "$name/"
           if [[ "${{ matrix.os }}" == windows-latest ]]; then
-            cp "target/${{ matrix.target }}/release/forge.exe" "$name/"
+            cp "target/${{ matrix.target }}/release/geek.exe" "$name/"
             7z a "$name.zip" "$name"
           else
-            cp "target/${{ matrix.target }}/release/forge" "$name/"
+            cp "target/${{ matrix.target }}/release/geek" "$name/"
             tar -czf "$name.tar.gz" "$name"
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: forge-${{ matrix.target }}
+          name: geek-${{ matrix.target }}
           path: |
-            forge-*.tar.gz
-            forge-*.zip
+            geek-*.tar.gz
+            geek-*.zip
           if-no-files-found: error
 
   publish:
@@ -113,6 +113,6 @@ jobs:
             found && /^## / { exit }
             found && !/^\[.*\]: / { print }
           ' CHANGELOG.md > notes.md
-          (cd dist && sha256sum forge-* > SHA256SUMS)
+          (cd dist && sha256sum geek-* > SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "ForgeApi $version" --notes-file notes.md --verify-tag

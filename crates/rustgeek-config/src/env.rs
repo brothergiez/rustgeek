@@ -80,7 +80,7 @@ pub(crate) fn is_variable_name(name: &str) -> bool {
 /// Builds a table from variables named `{prefix}_{SEGMENT}__{SEGMENT}`.
 ///
 /// Segments are lowercased and `__` separates nesting levels, so
-/// `FORGE_DATABASE__MAX_CONNECTIONS` becomes `database.max_connections`. Values
+/// `GEEK_DATABASE__MAX_CONNECTIONS` becomes `database.max_connections`. Values
 /// stay strings; typed extraction converts them.
 pub(crate) fn env_layer(vars: &HashMap<String, String>, prefix: &str, skip: &str) -> Value {
     let marker = format!("{prefix}_");
@@ -226,14 +226,14 @@ EMPTY=
     #[test]
     fn maps_prefixed_variables_to_keys() {
         let vars = vars(&[
-            ("FORGE_SERVER__PORT", "8080"),
-            ("FORGE_DATABASE__MAX_CONNECTIONS", "5"),
-            ("FORGE_PROFILE", "production"),
-            ("FORGE_BROKEN__", "x"),
+            ("GEEK_SERVER__PORT", "8080"),
+            ("GEEK_DATABASE__MAX_CONNECTIONS", "5"),
+            ("GEEK_PROFILE", "production"),
+            ("GEEK_BROKEN__", "x"),
             ("OTHER_SERVER__PORT", "1"),
         ]);
         assert_eq!(
-            env_layer(&vars, "FORGE", "FORGE_PROFILE"),
+            env_layer(&vars, "GEEK", "GEEK_PROFILE"),
             json!({ "server": { "port": "8080" }, "database": { "max_connections": "5" } })
         );
     }

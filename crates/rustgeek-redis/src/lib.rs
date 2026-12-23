@@ -35,7 +35,7 @@ pub use queue::RedisQueue;
 pub use rustgeek_cache::CacheError;
 
 /// The prefix of every key unless another one is chosen.
-const DEFAULT_PREFIX: &str = "forge";
+const DEFAULT_PREFIX: &str = "geek";
 
 /// How long the queue waits for an answer. Giving up sooner could lose a
 /// reservation the server went on to make, delaying the job until its lease ends.
@@ -96,7 +96,7 @@ impl Redis {
         })
     }
 
-    /// Starts every key with `prefix` instead of `forge`, to share a database
+    /// Starts every key with `prefix` instead of `geek`, to share a database
     /// between applications.
     #[must_use]
     pub fn prefix(mut self, prefix: impl Into<String>) -> Self {

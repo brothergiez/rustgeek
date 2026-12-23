@@ -51,9 +51,9 @@ The integration tests run against a real server when `RUSTGEEK_TEST_MYSQL_URL`
 is set:
 
 ```sh
-docker run -d --name rustgeek-mysql -e MYSQL_ROOT_PASSWORD=forge \
-    -e MYSQL_DATABASE=forge_test -p 53306:3306 mysql:8.4
-RUSTGEEK_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test \
+docker run -d --name rustgeek-mysql -e MYSQL_ROOT_PASSWORD=geek \
+    -e MYSQL_DATABASE=geek_test -p 53306:3306 mysql:8.4
+RUSTGEEK_TEST_MYSQL_URL=mysql://root:geek@localhost:53306/geek_test \
     cargo test -p rustgeek-mysql
 ```
 

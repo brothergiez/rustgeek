@@ -8,7 +8,7 @@ use crate::queue::QueueError;
 use crate::store::{FailedJob, NewJob, QueueSize, QueueStore, ReservedJob, lease_deadline};
 
 /// The default table.
-const TABLE: &str = "forge_jobs";
+const TABLE: &str = "geek_jobs";
 
 /// A queue in a PostgreSQL or MySQL 8 table. Workers take jobs with
 /// `FOR UPDATE SKIP LOCKED`, so they do not wait for each other.
@@ -74,7 +74,7 @@ fn unsigned<T: TryFrom<i64> + Default>(value: i64) -> T {
 }
 
 impl DatabaseQueue {
-    /// A queue in the table `forge_jobs`.
+    /// A queue in the table `geek_jobs`.
     pub fn new(db: Database) -> Self {
         Self {
             db,

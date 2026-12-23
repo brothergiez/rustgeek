@@ -32,7 +32,7 @@ mkdir -p "$certs"
 ) >/dev/null 2>&1
 
 docker run -d --name rustgeek-tls-pg -p 127.0.0.1:55433:5432 -v "$certs:/certs:ro" \
-    -e POSTGRES_PASSWORD=forge --entrypoint sh postgres:17-alpine -c '
+    -e POSTGRES_PASSWORD=geek --entrypoint sh postgres:17-alpine -c '
         cp /certs/server.crt /certs/server.key /var/lib/postgresql/
         chown postgres /var/lib/postgresql/server.*
         chmod 600 /var/lib/postgresql/server.key
@@ -41,7 +41,7 @@ docker run -d --name rustgeek-tls-pg -p 127.0.0.1:55433:5432 -v "$certs:/certs:r
             -c ssl_key_file=/var/lib/postgresql/server.key' >/dev/null
 
 docker run -d --name rustgeek-tls-mysql -p 127.0.0.1:53307:3306 -v "$certs:/certs:ro" \
-    -e MYSQL_ROOT_PASSWORD=forge -e MYSQL_DATABASE=forge_test mysql:8.4 \
+    -e MYSQL_ROOT_PASSWORD=geek -e MYSQL_DATABASE=geek_test mysql:8.4 \
     --ssl-ca=/certs/ca.crt --ssl-cert=/certs/server.crt --ssl-key=/certs/server.key \
     --require-secure-transport=ON >/dev/null
 
@@ -60,12 +60,12 @@ wait_for() {
 }
 # Over TCP, which the servers open only once initialized.
 wait_for docker exec rustgeek-tls-pg pg_isready -h 127.0.0.1 -U postgres
-wait_for docker exec rustgeek-tls-mysql mysql -h 127.0.0.1 -uroot -pforge -e 'SELECT 1'
+wait_for docker exec rustgeek-tls-mysql mysql -h 127.0.0.1 -uroot -pgeek -e 'SELECT 1'
 wait_for docker exec rustgeek-tls-redis redis-cli --tls --cacert /certs/ca.crt -h localhost ping
 
 cat <<EOF
 export RUSTGEEK_TEST_TLS_CA=$certs/ca.crt
-export RUSTGEEK_TEST_POSTGRES_TLS_URL=postgres://postgres:forge@localhost:55433/postgres
-export RUSTGEEK_TEST_MYSQL_TLS_URL=mysql://root:forge@localhost:53307/forge_test
+export RUSTGEEK_TEST_POSTGRES_TLS_URL=postgres://postgres:geek@localhost:55433/postgres
+export RUSTGEEK_TEST_MYSQL_TLS_URL=mysql://root:geek@localhost:53307/geek_test
 export RUSTGEEK_TEST_REDIS_TLS_URL=rediss://localhost:56381
 EOF

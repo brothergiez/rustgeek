@@ -3,8 +3,8 @@
 //! They run when `RUSTGEEK_TEST_MYSQL_URL` is set, for example:
 //!
 //! ```text
-//! docker run -d --name rustgeek-mysql -e MYSQL_ROOT_PASSWORD=forge -e MYSQL_DATABASE=forge_test -p 53306:3306 mysql:8.4
-//! RUSTGEEK_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test cargo test -p rustgeek-mysql
+//! docker run -d --name rustgeek-mysql -e MYSQL_ROOT_PASSWORD=geek -e MYSQL_DATABASE=geek_test -p 53306:3306 mysql:8.4
+//! RUSTGEEK_TEST_MYSQL_URL=mysql://root:geek@localhost:53306/geek_test cargo test -p rustgeek-mysql
 //! ```
 
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -343,7 +343,7 @@ mod tests {
 
     #[test]
     fn round_trips_claims() {
-        let jwt = jwt().issuer("forge").audience("web");
+        let jwt = jwt().issuer("geek").audience("web");
         let token = jwt
             .sign(
                 Claims::new("42")
@@ -360,7 +360,7 @@ mod tests {
         assert_eq!(claims.permissions, ["a:b"]);
         assert_eq!(claims.extra["tenant"], "acme");
         assert_eq!(claims.exp - claims.iat, 900);
-        assert_eq!(claims.iss.as_deref(), Some("forge"));
+        assert_eq!(claims.iss.as_deref(), Some("geek"));
         assert!(claims.jti.is_some());
         assert_ne!(token, jwt.sign(Claims::new("42")).unwrap());
     }
@@ -375,7 +375,7 @@ mod tests {
         for result in [
             jwt().verify(&tampered),
             other.verify(&token),
-            jwt().issuer("forge").verify(&token),
+            jwt().issuer("geek").verify(&token),
             jwt().audience("web").verify(&token),
             jwt().verify(&jwt().audience("web").sign(Claims::new("42")).unwrap()),
             jwt().verify("not.a.token"),

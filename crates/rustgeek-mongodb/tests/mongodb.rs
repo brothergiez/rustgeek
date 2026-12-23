@@ -6,7 +6,7 @@
 //! ```text
 //! docker run -d --name rustgeek-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
 //! docker exec rustgeek-mongo mongosh --eval 'rs.initiate()'
-//! RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true' cargo test -p rustgeek-mongodb
+//! RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/geek_test?directConnection=true' cargo test -p rustgeek-mongodb
 //! ```
 
 use std::sync::atomic::{AtomicUsize, Ordering};

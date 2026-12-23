@@ -1,4 +1,4 @@
-# Production overrides, loaded when FORGE_PROFILE=production.
+# Production overrides, loaded when GEEK_PROFILE=production.
 
 [server]
 host = "0.0.0.0"

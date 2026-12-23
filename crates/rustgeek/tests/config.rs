@@ -11,8 +11,8 @@ use rustgeek::prelude::*;
 fn config(toml: &str) -> Config {
     Config::builder()
         .source(Format::Toml, toml)
-        .env_prefix("FORGE_TEST")
-        .env_vars([("FORGE_TEST_APP__NAME", "from-env")])
+        .env_prefix("GEEK_TEST")
+        .env_vars([("GEEK_TEST_APP__NAME", "from-env")])
         .build()
         .unwrap()
 }

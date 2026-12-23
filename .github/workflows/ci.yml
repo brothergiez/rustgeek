@@ -86,7 +86,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      # Create a project with `forge`, add to it with the generators, then
+      # Create a project with `geek`, add to it with the generators, then
       # format, lint and test it.
       - run: cargo test -p rustgeek-cli -- --ignored
 
@@ -109,8 +109,8 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_PASSWORD: forge
-          POSTGRES_DB: forge_test
+          POSTGRES_PASSWORD: geek
+          POSTGRES_DB: geek_test
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres"
@@ -118,11 +118,11 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_ROOT_PASSWORD: forge
-          MYSQL_DATABASE: forge_test
+          MYSQL_ROOT_PASSWORD: geek
+          MYSQL_DATABASE: geek_test
         ports: ["3306:3306"]
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -pforge"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pgeek"
           --health-interval 5s --health-timeout 5s --health-retries 30
       redis:
         image: redis:8-alpine
@@ -131,9 +131,9 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      RUSTGEEK_TEST_POSTGRES_URL: postgres://postgres:forge@localhost:5432/forge_test
-      RUSTGEEK_TEST_MYSQL_URL: mysql://root:forge@127.0.0.1:3306/forge_test
-      RUSTGEEK_TEST_MONGODB_URL: mongodb://localhost:27017/forge_test?directConnection=true
+      RUSTGEEK_TEST_POSTGRES_URL: postgres://postgres:geek@localhost:5432/geek_test
+      RUSTGEEK_TEST_MYSQL_URL: mysql://root:geek@127.0.0.1:3306/geek_test
+      RUSTGEEK_TEST_MONGODB_URL: mongodb://localhost:27017/geek_test?directConnection=true
       RUSTGEEK_TEST_REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4

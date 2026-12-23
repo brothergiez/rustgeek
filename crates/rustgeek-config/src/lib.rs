@@ -10,7 +10,7 @@
 //! conventional sources:
 //!
 //! ```toml
-//! # forge.toml
+//! # geek.toml
 //! [server]
 //! host = "0.0.0.0"
 //! port = 3000
@@ -20,8 +20,8 @@
 //! ```
 //!
 //! Any key can then be overridden from the environment, such as
-//! `FORGE_SERVER__PORT=8080`, and `FORGE_PROFILE=production` additionally loads
-//! `forge.production.toml`.
+//! `GEEK_SERVER__PORT=8080`, and `GEEK_PROFILE=production` additionally loads
+//! `geek.production.toml`.
 //!
 //! Extraction is lenient about scalar types, because environment variables and
 //! `${VAR}` interpolation always produce strings: `"3000"` deserializes into a
@@ -271,7 +271,7 @@ mod tests {
     }
 
     #[test]
-    fn converts_into_internal_forge_errors() {
+    fn converts_into_internal_geek_errors() {
         let error: rustgeek_error::GeekError = ConfigError::validation("bad").into();
         assert_eq!(
             error.status(),

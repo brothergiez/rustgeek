@@ -1,4 +1,4 @@
-//! `forge new`.
+//! `geek new`.
 
 use std::fs;
 use std::path::Path;
@@ -34,7 +34,7 @@ macro_rules! template {
 /// The files of a new project.
 const FILES: &[(&str, &str)] = &[
     ("Cargo.toml", template!("Cargo.toml.tmpl")),
-    ("forge.toml", template!("forge.toml.tmpl")),
+    ("geek.toml", template!("geek.toml.tmpl")),
     (".env.example", template!("env.example.tmpl")),
     (".gitignore", template!("gitignore.tmpl")),
     ("README.md", template!("README.md.tmpl")),
@@ -99,7 +99,7 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
     }
 
     println!("created {}\n", directory.display());
-    println!("next:\n  cd {}\n  forge serve", directory.display());
+    println!("next:\n  cd {}\n  geek serve", directory.display());
     Ok(())
 }
 

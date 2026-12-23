@@ -48,10 +48,10 @@ const MANIFEST_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
 fn load_config() -> Result<Config, ConfigError> {
     Config::builder()
-        .file(format!("{MANIFEST_DIR}/forge.toml"))
-        .optional_file(format!("{MANIFEST_DIR}/forge.{{profile}}.toml"))
+        .file(format!("{MANIFEST_DIR}/geek.toml"))
+        .optional_file(format!("{MANIFEST_DIR}/geek.{{profile}}.toml"))
         .env_file(".env")
-        .env_prefix("FORGE")
+        .env_prefix("GEEK")
         .build()
 }
 
@@ -154,7 +154,7 @@ mod tests {
             let separator = if url.contains('?') { '&' } else { '?' };
             let scoped = format!("{url}{separator}options=-csearch_path%3D{schema}");
             let config = Config::builder()
-                .source(Format::Toml, include_str!("../forge.toml"))
+                .source(Format::Toml, include_str!("../geek.toml"))
                 .env_vars([("DATABASE_URL", scoped)])
                 .build()
                 .unwrap();

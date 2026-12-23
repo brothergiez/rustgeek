@@ -14,7 +14,7 @@
 //! curl -X DELETE http://127.0.0.1:3000/api/v1/users/1 -H 'x-api-key: dev-secret'
 //!
 //! # Override any setting from the environment:
-//! FORGE_SERVER__PORT=8080 API_KEY=s3cret cargo run -p crud-api
+//! GEEK_SERVER__PORT=8080 API_KEY=s3cret cargo run -p crud-api
 //! ```
 
 use std::collections::BTreeMap;
@@ -232,10 +232,10 @@ fn response_time() -> impl Middleware {
 
 fn load_config() -> Result<Config, ConfigError> {
     Config::builder()
-        .file(format!("{CONFIG_DIR}/forge.toml"))
-        .optional_file(format!("{CONFIG_DIR}/forge.{{profile}}.toml"))
+        .file(format!("{CONFIG_DIR}/geek.toml"))
+        .optional_file(format!("{CONFIG_DIR}/geek.{{profile}}.toml"))
         .env_file(".env")
-        .env_prefix("FORGE")
+        .env_prefix("GEEK")
         .require("api.key")
         .validate(|config| {
             let settings: UsersSettings = config.get("users")?;

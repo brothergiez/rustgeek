@@ -45,11 +45,11 @@ async fn serves_over_tcp() {
 
     let response = raw_request(
         addr,
-        "POST /echo HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nConnection: close\r\n\r\nforge",
+        "POST /echo HTTP/1.1\r\nHost: localhost\r\nContent-Length: 4\r\nConnection: close\r\n\r\ngeek",
     )
     .await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
-    assert!(response.ends_with("forge"), "{response}");
+    assert!(response.ends_with("geek"), "{response}");
 
     let response = raw_request(
         addr,

@@ -64,7 +64,7 @@ async fn memory() {
 
 #[tokio::test]
 async fn local() {
-    let root = std::env::temp_dir().join(unique_key("forge-storage-test"));
+    let root = std::env::temp_dir().join(unique_key("geek-storage-test"));
     let storage = LocalStorage::new(&root);
     check(&storage).await;
 

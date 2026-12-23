@@ -1,7 +1,7 @@
 # Configuration for the tasks-api example.
 #
 # Every key can be overridden with an environment variable, for example
-# FORGE_SERVER__PORT=8080 or FORGE_DATABASE__MAX_CONNECTIONS=20.
+# GEEK_SERVER__PORT=8080 or GEEK_DATABASE__MAX_CONNECTIONS=20.
 
 [server]
 host = "127.0.0.1"
@@ -15,7 +15,7 @@ format = "pretty"
 
 [database]
 # Matches docker-compose.yml. Set DATABASE_URL in production.
-url = "${DATABASE_URL:-postgres://forge:forge@localhost:5432/forge}"
+url = "${DATABASE_URL:-postgres://geek:geek@localhost:5432/geek}"
 max_connections = 10
 min_connections = 1
 acquire_timeout = 5

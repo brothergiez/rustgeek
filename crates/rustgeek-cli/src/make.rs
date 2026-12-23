@@ -84,18 +84,18 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
             Kind::Model => "src/models/mod.rs",
             Kind::Middleware => "src/middleware/mod.rs",
         },
-        marker: "// forge:modules",
+        marker: "// geek:modules",
         lines: format!("mod {module};\npub use {module}::{export};"),
     }];
     match kind {
         Kind::Controller => registrations.push(Registration {
             file: "src/routes.rs",
-            marker: "// forge:controllers",
+            marker: "// geek:controllers",
             lines: format!("app.controller::<{type_name}>();"),
         }),
         Kind::Service => registrations.push(Registration {
             file: "src/services/mod.rs",
-            marker: "// forge:services",
+            marker: "// geek:services",
             lines: format!("app.services().add::<{type_name}>(Lifetime::Singleton);"),
         }),
         Kind::Model | Kind::Middleware => {}

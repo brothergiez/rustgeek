@@ -1,2 +1,2 @@
-# Embedded into `forge`, so keep them the same on every platform.
+# Embedded into `geek`, so keep them the same on every platform.
 crates/rustgeek-cli/templates/** text eol=lf

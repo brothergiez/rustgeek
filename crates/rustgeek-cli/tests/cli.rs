@@ -9,7 +9,7 @@ struct TempDir(PathBuf);
 
 impl TempDir {
     fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("forge-cli-{}-{name}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("geek-cli-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
         Self(path)
@@ -26,8 +26,8 @@ fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn forge(directory: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_forge"))
+fn geek(directory: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_geek"))
         .args(args)
         .current_dir(directory)
         .env_remove("DATABASE_URL")
@@ -59,7 +59,7 @@ fn read(path: PathBuf) -> String {
 fn scaffold(temp: &TempDir) -> PathBuf {
     let workspace = workspace();
     let checkout = workspace.to_str().unwrap();
-    succeed(forge(&temp.0, &["new", "demo-api", "--path", checkout]));
+    succeed(geek(&temp.0, &["new", "demo-api", "--path", checkout]));
     temp.0.join("demo-api")
 }
 
@@ -78,7 +78,7 @@ fn creates_a_project() {
 
     for path in [
         "Cargo.toml",
-        "forge.toml",
+        "geek.toml",
         ".env.example",
         "README.md",
         "migrations",
@@ -101,10 +101,10 @@ fn creates_a_project() {
     assert!(!manifest.contains("{{"), "{manifest}");
     assert!(read(project.join("src/main.rs")).contains("demo_api::app::build"));
 
-    let error = fail(forge(&temp.0, &["new", "demo-api"]));
+    let error = fail(geek(&temp.0, &["new", "demo-api"]));
     assert!(error.contains("not empty"), "{error}");
     for name in ["test", "type", "1api"] {
-        fail(forge(&temp.0, &["new", name]));
+        fail(geek(&temp.0, &["new", name]));
         assert!(!temp.0.join(name).exists(), "{name}");
     }
 }
@@ -113,7 +113,7 @@ fn creates_a_project() {
 fn depends_on_the_git_repository_by_default() {
     let temp = TempDir::new("git");
 
-    succeed(forge(&temp.0, &["new", "api"]));
+    succeed(geek(&temp.0, &["new", "api"]));
 
     let project = temp.0.join("api");
     let manifest = read(project.join("Cargo.toml"));
@@ -132,7 +132,7 @@ fn generators_wire_new_items_into_the_project() {
     let source = project.join("src");
 
     for args in GENERATORS {
-        succeed(forge(&source, &args));
+        succeed(geek(&source, &args));
     }
 
     assert!(read(source.join("routes.rs")).contains("    app.controller::<UserController>();"));
@@ -147,9 +147,9 @@ fn generators_wire_new_items_into_the_project() {
     assert!(read(source.join("middleware/mod.rs")).contains("pub use auth_middleware::"));
     assert_eq!(fs::read_dir(project.join("migrations")).unwrap().count(), 3);
 
-    let error = fail(forge(&project, &["make:model", "user"]));
+    let error = fail(geek(&project, &["make:model", "user"]));
     assert!(error.contains("already exists"), "{error}");
-    fail(forge(&project, &["make:model", "../escape"]));
+    fail(geek(&project, &["make:model", "../escape"]));
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn explains_how_to_register_without_markers() {
     let project = scaffold(&temp);
     fs::write(project.join("src/routes.rs"), "// hand written\n").unwrap();
 
-    let output = succeed(forge(&project, &["make:controller", "Post"]));
+    let output = succeed(geek(&project, &["make:controller", "Post"]));
 
     assert!(
         output.contains("app.controller::<PostController>();"),
@@ -172,7 +172,7 @@ fn migrations_need_a_database_url() {
     let temp = TempDir::new("database");
     let project = scaffold(&temp);
 
-    let error = fail(forge(&project, &["migrate:status"]));
+    let error = fail(geek(&project, &["migrate:status"]));
 
     assert!(error.contains("DATABASE_URL"), "{error}");
 }
@@ -185,7 +185,7 @@ fn generated_project_builds_and_passes_its_tests() {
     let temp = TempDir::new("build");
     let project = scaffold(&temp);
     for args in GENERATORS {
-        succeed(forge(&project, &args));
+        succeed(geek(&project, &args));
     }
     let cargo = |args: &[&str]| {
         let output = Command::new(env!("CARGO"))
@@ -201,8 +201,8 @@ fn generated_project_builds_and_passes_its_tests() {
     cargo(&["clippy", "--all-targets", "--", "-D", "warnings"]);
     cargo(&["test"]);
 
-    let routes = succeed(forge(&project, &["routes"]));
+    let routes = succeed(geek(&project, &["routes"]));
     assert!(routes.contains("/users/:id<uint>"), "{routes}");
-    succeed(forge(&project, &["openapi:generate"]));
+    succeed(geek(&project, &["openapi:generate"]));
     assert!(read(project.join("openapi.json")).contains("\"/users/{id}\""));
 }

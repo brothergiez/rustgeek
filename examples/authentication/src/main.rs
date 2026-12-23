@@ -51,10 +51,10 @@ struct Bootstrap {
 
 fn load_config() -> Result<Config, ConfigError> {
     Config::builder()
-        .file(format!("{MANIFEST_DIR}/forge.toml"))
-        .optional_file(format!("{MANIFEST_DIR}/forge.{{profile}}.toml"))
+        .file(format!("{MANIFEST_DIR}/geek.toml"))
+        .optional_file(format!("{MANIFEST_DIR}/geek.{{profile}}.toml"))
         .env_file(".env")
-        .env_prefix("FORGE")
+        .env_prefix("GEEK")
         .build()
 }
 
@@ -163,7 +163,7 @@ mod tests {
 
     async fn service() -> GeekService {
         let config = Config::builder()
-            .source(Format::Toml, include_str!("../forge.toml"))
+            .source(Format::Toml, include_str!("../geek.toml"))
             .env_vars([
                 ("ADMIN_EMAIL", ADMIN.0),
                 ("ADMIN_PASSWORD", ADMIN.1),

@@ -10,7 +10,7 @@ use crate::value::{insert, merge, segments};
 use crate::{Config, ConfigError, DEFAULT_PROFILE, Format};
 
 /// The environment variable prefix used by [`ConfigBuilder::standard_sources`].
-pub const DEFAULT_ENV_PREFIX: &str = "FORGE";
+pub const DEFAULT_ENV_PREFIX: &str = "GEEK";
 
 const CONFIG_EXTENSIONS: [&str; 4] = ["toml", "yaml", "yml", "json"];
 
@@ -37,7 +37,7 @@ enum Layer {
 /// # Profiles
 ///
 /// The active profile is the one set with [`ConfigBuilder::profile`], otherwise
-/// the `{PREFIX}_PROFILE` environment variable (`FORGE_PROFILE` by default),
+/// the `{PREFIX}_PROFILE` environment variable (`GEEK_PROFILE` by default),
 /// otherwise `development`.
 ///
 /// # Secret injection
@@ -83,15 +83,15 @@ impl ConfigBuilder {
     /// Adds the conventional ForgeApi sources:
     ///
     /// 1. the optional `.env` file,
-    /// 2. the optional `forge.toml`, `forge.yaml`, `forge.yml` and `forge.json` files,
-    /// 3. the optional `forge.{profile}.*` files with the same extensions,
-    /// 4. environment variables prefixed with `FORGE_`.
+    /// 2. the optional `geek.toml`, `geek.yaml`, `geek.yml` and `geek.json` files,
+    /// 3. the optional `geek.{profile}.*` files with the same extensions,
+    /// 4. environment variables prefixed with `GEEK_`.
     pub fn standard_sources(mut self) -> Self {
         for extension in CONFIG_EXTENSIONS {
-            self = self.optional_file(format!("forge.{extension}"));
+            self = self.optional_file(format!("geek.{extension}"));
         }
         for extension in CONFIG_EXTENSIONS {
-            self = self.optional_file(format!("forge.{{profile}}.{extension}"));
+            self = self.optional_file(format!("geek.{{profile}}.{extension}"));
         }
         self.env_file(".env").env_prefix(DEFAULT_ENV_PREFIX)
     }
@@ -105,7 +105,7 @@ impl ConfigBuilder {
     /// Reads environment variables named `{prefix}_{KEY}` as configuration.
     ///
     /// Double underscores separate nesting levels and names are lowercased, so
-    /// with the prefix `FORGE`, `FORGE_DATABASE__MAX_CONNECTIONS` sets
+    /// with the prefix `GEEK`, `GEEK_DATABASE__MAX_CONNECTIONS` sets
     /// `database.max_connections`. The prefix also selects the profile variable,
     /// `{prefix}_PROFILE`.
     pub fn env_prefix(mut self, prefix: impl Into<String>) -> Self {
@@ -173,7 +173,7 @@ impl ConfigBuilder {
     }
 
     /// Adds a configuration file that is skipped when it does not exist, such as
-    /// `forge.{profile}.toml`.
+    /// `geek.{profile}.toml`.
     pub fn optional_file(mut self, path: impl Into<String>) -> Self {
         self.layers.push(Layer::File {
             path: path.into(),
@@ -420,11 +420,11 @@ mod tests {
     fn loads_files_with_profile_overlays() {
         let dir = TempDir::new("profiles");
         let base = dir.write(
-            "forge.toml",
+            "geek.toml",
             "[server]\nhost = \"127.0.0.1\"\nport = 3000\n\n[logging]\nlevel = \"info\"\n",
         );
-        dir.write("forge.production.json", r#"{ "server": { "port": 80 } }"#);
-        let overlay = dir.path("forge.{profile}.json");
+        dir.write("geek.production.json", r#"{ "server": { "port": 80 } }"#);
+        let overlay = dir.path("geek.{profile}.json");
 
         let config = ConfigBuilder::new()
             .profile("production")
@@ -447,13 +447,13 @@ mod tests {
     fn reports_missing_and_unsupported_files() {
         let dir = TempDir::new("missing");
         let error = ConfigBuilder::new()
-            .file(dir.path("forge.toml"))
+            .file(dir.path("geek.toml"))
             .build()
             .unwrap_err();
         assert!(matches!(error, ConfigError::NotFound { .. }), "{error}");
 
         let error = ConfigBuilder::new()
-            .optional_file(dir.path("forge.ini"))
+            .optional_file(dir.path("geek.ini"))
             .build()
             .unwrap_err();
         assert!(
@@ -485,7 +485,7 @@ mod tests {
             .env_vars([
                 ("APP_SERVER__PORT", "8080"),
                 ("APP_SERVER__HOST", "b"),
-                ("FORGE_SERVER__PORT", "1"),
+                ("GEEK_SERVER__PORT", "1"),
             ])
             .set("server.host", "c")
             .build()
@@ -498,7 +498,7 @@ mod tests {
     #[test]
     fn ignores_environment_without_prefix() {
         let config = ConfigBuilder::new()
-            .env_vars([("FORGE_SERVER__PORT", "1")])
+            .env_vars([("GEEK_SERVER__PORT", "1")])
             .build()
             .unwrap();
         assert!(!config.contains("server.port"));
@@ -506,7 +506,7 @@ mod tests {
 
     #[test]
     fn resolves_profiles_from_the_environment() {
-        let vars = [("FORGE_PROFILE", "staging")];
+        let vars = [("GEEK_PROFILE", "staging")];
         let config = ConfigBuilder::new().env_vars(vars).build().unwrap();
         assert_eq!(config.profile(), "staging");
 
@@ -531,7 +531,7 @@ mod tests {
         let dir = TempDir::new("dotenv");
         let env_file = dir.write(
             ".env",
-            "DATABASE_PASSWORD=from-file\nDATABASE_HOST=file-host\nFORGE_PROFILE=production\n",
+            "DATABASE_PASSWORD=from-file\nDATABASE_HOST=file-host\nGEEK_PROFILE=production\n",
         );
         let config = ConfigBuilder::new()
             .env_file(&env_file)

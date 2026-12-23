@@ -119,8 +119,8 @@ The *Developer tooling* milestone.
 
 ### Added
 
-- `rustgeek-cli`: the `forge` command line tool.
-  - `forge new` scaffolds a layered project with a passing test.
+- `rustgeek-cli`: the `geek` command line tool.
+  - `geek new` scaffolds a layered project with a passing test.
   - `make:controller`, `make:service`, `make:model`, `make:middleware` and
     `make:migration`.
   - `migrate`, `migrate:status` and `migrate:rollback` (also
@@ -134,7 +134,7 @@ The *Developer tooling* milestone.
 - `rustgeek-testing`: `TestClient`, an in-process client (`testing` feature), and
   `GeekApp::into_test_client`.
 - `Middleware::requires_authentication`, which marks protected routes in
-  documentation and `forge routes`.
+  documentation and `geek routes`.
 - `RUSTGEEK_INTROSPECT`: serving writes the routes and OpenAPI document to the
   named file instead of listening.
 
@@ -277,8 +277,8 @@ The *Core developer experience* milestone.
 - `MatchedRoute` and `ErrorInfo` response extensions, which let middleware see the
   matched route pattern and the error behind an error response.
 - `rustgeek-config`: layered configuration from defaults, TOML, YAML and JSON files,
-  `.env` files, `FORGE_`-prefixed environment variables and overrides, with profiles
-  (`FORGE_PROFILE`, `forge.{profile}.toml`), required keys, validation rules,
+  `.env` files, `GEEK_`-prefixed environment variables and overrides, with profiles
+  (`GEEK_PROFILE`, `geek.{profile}.toml`), required keys, validation rules,
   `${VAR}` / `${VAR:-default}` secret injection, lenient typed extraction and the
   redacting `Secret<T>` wrapper. Errors and `Debug` output never include values.
 - `GeekApp::from_config` and `GeekApp::run`, driven by the typed `ServerSettings`.
@@ -288,7 +288,7 @@ The *Core developer experience* milestone.
 
 ### Changed
 
-- The `crud-api` example serves `/api/v1/users`, loads `forge.toml` with a production
+- The `crud-api` example serves `/api/v1/users`, loads `geek.toml` with a production
   profile, protects writes with an injected API key and uses the built-in middleware.
 
 ## [0.1.0] - 2026-12-22

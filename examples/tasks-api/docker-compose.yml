@@ -6,13 +6,13 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: forge
-      POSTGRES_PASSWORD: forge
-      POSTGRES_DB: forge
+      POSTGRES_USER: geek
+      POSTGRES_PASSWORD: geek
+      POSTGRES_DB: geek
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "forge"]
+      test: ["CMD", "pg_isready", "-U", "geek"]
       interval: 2s
       timeout: 5s
       retries: 30

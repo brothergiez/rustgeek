@@ -1,8 +1,8 @@
 # Configuration for the crud-api example.
 #
 # Every key can be overridden with an environment variable, for example
-# FORGE_SERVER__PORT=8080, and FORGE_PROFILE=production additionally loads
-# forge.production.toml.
+# GEEK_SERVER__PORT=8080, and GEEK_PROFILE=production additionally loads
+# geek.production.toml.
 
 [server]
 host = "127.0.0.1"

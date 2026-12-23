@@ -11,7 +11,7 @@ releases. CI compares the public API with the previous release using
   their features.
 - Behaviour that applications depend on: routing rules, the JSON error format
   and error codes, configuration keys, metric names and the health endpoints.
-- The `forge` command line: its commands and options. The code it generates may
+- The `geek` command line: its commands and options. The code it generates may
   improve in any release.
 
 ## What may change in a minor release

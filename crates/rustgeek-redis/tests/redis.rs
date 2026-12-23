@@ -21,7 +21,7 @@ async fn redis(test: &str) -> Option<Redis> {
         .as_nanos();
     let redis = Redis::connect(&url).await.unwrap();
     redis.ping().await.unwrap();
-    Some(redis.prefix(format!("forge-test-{test}-{unique}")))
+    Some(redis.prefix(format!("geek-test-{test}-{unique}")))
 }
 
 #[tokio::test]

@@ -16,9 +16,9 @@ use std::sync::Arc;
 /// struct Config { name: &'static str }
 ///
 /// let mut state = AppState::new();
-/// state.insert(Config { name: "forge" });
+/// state.insert(Config { name: "geek" });
 ///
-/// assert_eq!(state.get::<Config>().unwrap().name, "forge");
+/// assert_eq!(state.get::<Config>().unwrap().name, "geek");
 /// ```
 #[derive(Clone, Default)]
 pub struct AppState {

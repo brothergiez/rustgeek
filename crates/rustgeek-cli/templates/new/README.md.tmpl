@@ -3,7 +3,7 @@
 A REST API built with [ForgeApi](https://github.com/brothergiez/rustgeek).
 
 ```bash
-forge serve              # or: cargo run
+geek serve              # or: cargo run
 curl http://127.0.0.1:3000/health
 open http://127.0.0.1:3000/docs
 ```
@@ -27,13 +27,13 @@ open http://127.0.0.1:3000/docs
 ## Commands
 
 ```bash
-forge make:controller UserController
-forge make:service UserService
-forge make:model User
-forge make:middleware AuthMiddleware
-forge make:migration create_users
-forge migrate            # needs DATABASE_URL
-forge routes
-forge openapi:generate
-forge test
+geek make:controller UserController
+geek make:service UserService
+geek make:model User
+geek make:middleware AuthMiddleware
+geek make:migration create_users
+geek migrate            # needs DATABASE_URL
+geek routes
+geek openapi:generate
+geek test
 ```

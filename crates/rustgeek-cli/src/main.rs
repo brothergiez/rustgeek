@@ -1,4 +1,4 @@
-//! `forge`, the command line tool of the ForgeApi framework.
+//! `geek`, the command line tool of the ForgeApi framework.
 
 mod make;
 mod migrate;
@@ -19,7 +19,7 @@ use crate::project::Project;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Debug, Parser)]
-#[command(name = "forge", version, about = "Build REST APIs with ForgeApi")]
+#[command(name = "geek", version, about = "Build REST APIs with ForgeApi")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn passes_flags_to_cargo() {
-        let cli = Cli::parse_from(["forge", "build", "--release", "--locked"]);
+        let cli = Cli::parse_from(["geek", "build", "--release", "--locked"]);
         let Command::Build(cargo) = cli.command else {
             panic!("expected build");
         };

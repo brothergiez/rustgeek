@@ -83,7 +83,7 @@ fn settings() -> Result<DatabaseSettings> {
     if settings.url.expose().is_empty() {
         let url = std::env::var("DATABASE_URL").unwrap_or_default();
         if url.is_empty() {
-            return Err("set DATABASE_URL, or `database.url` in forge.toml".into());
+            return Err("set DATABASE_URL, or `database.url` in geek.toml".into());
         }
         settings.url = DatabaseSettings::new(url).url;
     }

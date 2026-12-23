@@ -22,7 +22,7 @@ impl PrivateDir {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let path = std::env::temp_dir().join(format!("forge-{}-{nanos}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("geek-{}-{nanos}", std::process::id()));
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
@@ -58,7 +58,7 @@ fn inspect(project: &Project, args: &[String]) -> Result<Value> {
     Ok(serde_json::from_str(&report)?)
 }
 
-/// `forge routes`.
+/// `geek routes`.
 pub(crate) fn routes(project: &Project, args: &[String]) -> Result<()> {
     let report = inspect(project, args)?;
     print!("{}", table(&report));
@@ -94,7 +94,7 @@ fn table(report: &Value) -> String {
         .collect()
 }
 
-/// `forge openapi:generate`.
+/// `geek openapi:generate`.
 pub(crate) fn openapi(project: &Project, output: &Path, args: &[String]) -> Result<()> {
     let report = inspect(project, args)?;
     let document = &report["openapi"];

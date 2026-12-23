@@ -1,6 +1,6 @@
 [package]
 name = "rustgeek-cli"
-description = "The `forge` command line tool of the ForgeApi framework"
+description = "The `geek` command line tool of the ForgeApi framework"
 readme = "README.md"
 version.workspace = true
 edition.workspace = true
@@ -12,7 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [[bin]]
-name = "forge"
+name = "geek"
 path = "src/main.rs"
 
 [dependencies]

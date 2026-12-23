@@ -1,7 +1,7 @@
 //! SQL migrations.
 //!
 //! Migrations are versioned SQL scripts applied in version order and recorded in
-//! a history table (`forge_migrations` by default) with a checksum, so edited or
+//! a history table (`geek_migrations` by default) with a checksum, so edited or
 //! missing migrations are detected. A database lock prevents two processes from
 //! migrating at the same time.
 //!
@@ -15,7 +15,7 @@
 //! ```
 //!
 //! On PostgreSQL every migration runs in a transaction, unless its script
-//! contains the line `-- forge:no-transaction` (for example for
+//! contains the line `-- geek:no-transaction` (for example for
 //! `CREATE INDEX CONCURRENTLY`). MySQL commits DDL implicitly, so a failed
 //! migration may be partially applied there.
 
@@ -31,8 +31,8 @@ use crate::pool::PooledConnection;
 use crate::statement::Statement;
 use crate::value::Value;
 
-const NO_TRANSACTION: &str = "-- forge:no-transaction";
-const DEFAULT_TABLE: &str = "forge_migrations";
+const NO_TRANSACTION: &str = "-- geek:no-transaction";
+const DEFAULT_TABLE: &str = "geek_migrations";
 
 /// One versioned migration.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -293,7 +293,7 @@ impl Migrator {
         Ok(migrator)
     }
 
-    /// Uses another history table than `forge_migrations`.
+    /// Uses another history table than `geek_migrations`.
     pub fn table(mut self, table: impl Into<String>) -> Self {
         self.table = table.into();
         self
@@ -745,9 +745,9 @@ mod tests {
 
     #[test]
     fn lock_keys_are_stable_and_positive() {
-        assert_eq!(lock_key("forge_migrations"), lock_key("forge_migrations"));
-        assert_ne!(lock_key("forge_migrations"), lock_key("other"));
-        assert!(lock_key("forge_migrations") >= 0);
+        assert_eq!(lock_key("geek_migrations"), lock_key("geek_migrations"));
+        assert_ne!(lock_key("geek_migrations"), lock_key("other"));
+        assert!(lock_key("geek_migrations") >= 0);
     }
 
     #[test]
@@ -892,17 +892,17 @@ mod tests {
 
         let log = state.log();
         assert_eq!(log[0], "1: query SELECT pg_advisory_lock($1)");
-        assert!(log[1].starts_with("1: batch CREATE TABLE IF NOT EXISTS \"forge_migrations\""));
+        assert!(log[1].starts_with("1: batch CREATE TABLE IF NOT EXISTS \"geek_migrations\""));
         assert_eq!(
             log[2],
-            "1: query SELECT version, name, checksum, applied_at FROM \"forge_migrations\" ORDER BY version"
+            "1: query SELECT version, name, checksum, applied_at FROM \"geek_migrations\" ORDER BY version"
         );
         assert_eq!(
             &log[3..],
             [
                 "1: batch BEGIN",
                 "1: batch CREATE TABLE posts (id INT)",
-                "1: execute INSERT INTO \"forge_migrations\" (version, name, checksum) VALUES ($1, $2, $3)",
+                "1: execute INSERT INTO \"geek_migrations\" (version, name, checksum) VALUES ($1, $2, $3)",
                 "1: batch COMMIT",
                 "1: query SELECT pg_advisory_unlock($1)",
             ]
@@ -962,7 +962,7 @@ mod tests {
     async fn no_transaction_directive_skips_the_transaction() {
         let state = MockState::new();
         let db = database(&state);
-        let sql = "-- forge:no-transaction\nCREATE INDEX CONCURRENTLY idx ON users (id)";
+        let sql = "-- geek:no-transaction\nCREATE INDEX CONCURRENTLY idx ON users (id)";
         Migrator::new()
             .migration(Migration::new(1, "index_users", sql))
             .run(&db)
@@ -991,9 +991,11 @@ mod tests {
         );
         let log = state.log();
         assert!(log.contains(&"1: batch DROP TABLE posts".to_owned()));
-        assert!(log.contains(
-            &"1: execute DELETE FROM \"forge_migrations\" WHERE version = $1".to_owned()
-        ));
+        assert!(
+            log.contains(
+                &"1: execute DELETE FROM \"geek_migrations\" WHERE version = $1".to_owned()
+            )
+        );
         assert!(!log.iter().any(|entry| entry.contains("DROP TABLE users")));
     }
 

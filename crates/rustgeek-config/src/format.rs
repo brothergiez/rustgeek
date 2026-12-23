@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn detects_formats() {
-        assert_eq!(Format::from_path("forge.toml"), Some(Format::Toml));
+        assert_eq!(Format::from_path("geek.toml"), Some(Format::Toml));
         assert_eq!(Format::from_path("config/app.JSON"), Some(Format::Json));
         assert_eq!(Format::from_path("app.yml"), Some(Format::Yaml));
         assert_eq!(Format::from_path("app.ini"), None);
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn parses_toml_and_json() {
         let toml = Format::Toml
-            .parse("[server]\nport = 3000\nhost = \"0.0.0.0\"\n", "forge.toml")
+            .parse("[server]\nport = 3000\nhost = \"0.0.0.0\"\n", "geek.toml")
             .unwrap();
         assert_eq!(
             toml,
@@ -111,7 +111,7 @@ mod tests {
         );
 
         let json = Format::Json
-            .parse(r#"{"server":{"port":3000}}"#, "forge.json")
+            .parse(r#"{"server":{"port":3000}}"#, "geek.json")
             .unwrap();
         assert_eq!(json, json!({ "server": { "port": 3000 } }));
         assert_eq!(Format::Toml.parse("", "empty.toml").unwrap(), json!({}));
@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn parses_yaml() {
         let yaml = Format::Yaml
-            .parse("server:\n  port: 3000\n  tags: [a, b]\n", "forge.yaml")
+            .parse("server:\n  port: 3000\n  tags: [a, b]\n", "geek.yaml")
             .unwrap();
         assert_eq!(
             yaml,
@@ -133,14 +133,14 @@ mod tests {
     #[test]
     fn reports_errors_without_values() {
         let error = Format::Toml
-            .parse("[database]\npassword = \"hunter2\nport = 1\n", "forge.toml")
+            .parse("[database]\npassword = \"hunter2\nport = 1\n", "geek.toml")
             .unwrap_err();
         let message = error.to_string();
-        assert!(message.contains("forge.toml"), "{message}");
+        assert!(message.contains("geek.toml"), "{message}");
         assert!(message.contains("line 2"), "{message}");
         assert!(!message.contains("hunter2"), "{message}");
 
-        let error = Format::Json.parse("[1, 2]", "forge.json").unwrap_err();
+        let error = Format::Json.parse("[1, 2]", "geek.json").unwrap_err();
         assert!(error.to_string().contains("top level"), "{error}");
     }
 }

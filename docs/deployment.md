@@ -21,18 +21,18 @@ RUN cargo build --release --locked
 FROM debian:trixie-slim
 WORKDIR /app
 COPY --from=build /app/target/release/my-app /usr/local/bin/my-app
-COPY forge*.toml ./
+COPY geek*.toml ./
 COPY migrations ./migrations
 USER 65532
-ENV FORGE_PROFILE=production
-ENV FORGE_SERVER__HOST=0.0.0.0
+ENV GEEK_PROFILE=production
+ENV GEEK_SERVER__HOST=0.0.0.0
 EXPOSE 3000
 CMD ["my-app"]
 ```
 
 Build and run on the same Debian release, so that the C library matches. Listen
 on `0.0.0.0` inside a container: the default, `127.0.0.1`, is reachable only from
-within it. The `FORGE_` variables apply to applications built with
+within it. The `GEEK_` variables apply to applications built with
 `GeekApp::from_config`.
 
 ## Configuration
@@ -41,7 +41,7 @@ Keep secrets out of files and refer to them as `${DATABASE_URL}`. A missing
 variable without a default stops the application at startup.
 
 ```toml
-# forge.production.toml
+# geek.production.toml
 [server]
 host = "0.0.0.0"
 request_timeout = 30
@@ -102,7 +102,7 @@ Give the orchestrator more time than that, for example
 ## Database migrations
 
 Run migrations once per release, before the new version serves traffic, with
-`forge migrate` or in code:
+`geek migrate` or in code:
 
 ```rust
 Migrator::from_dir("migrations")?.run(&db).await?;

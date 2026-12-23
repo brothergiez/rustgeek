@@ -167,7 +167,7 @@ async fn injects_configuration() {
     struct Settings(String);
 
     let config = Config::builder()
-        .source(Format::Toml, "[app]\nname = \"forge\"\n")
+        .source(Format::Toml, "[app]\nname = \"geek\"\n")
         .build()
         .unwrap();
     let mut app = GeekApp::from_config(config).unwrap();
@@ -178,7 +178,7 @@ async fn injects_configuration() {
     });
 
     let response = call(&app.into_service(), Method::GET, "/").await;
-    assert_eq!(response.text(), "forge");
+    assert_eq!(response.text(), "geek");
 }
 
 #[tokio::test]

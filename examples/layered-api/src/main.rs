@@ -54,10 +54,10 @@ const CONFIG_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
 fn load_config() -> Result<Config, ConfigError> {
     Config::builder()
-        .file(format!("{CONFIG_DIR}/forge.toml"))
-        .optional_file(format!("{CONFIG_DIR}/forge.{{profile}}.toml"))
+        .file(format!("{CONFIG_DIR}/geek.toml"))
+        .optional_file(format!("{CONFIG_DIR}/geek.{{profile}}.toml"))
         .env_file(".env")
-        .env_prefix("FORGE")
+        .env_prefix("GEEK")
         .require("api.key")
         .build()
 }
@@ -144,7 +144,7 @@ mod tests {
 
     fn client() -> TestClient {
         let config = Config::builder()
-            .source(Format::Toml, include_str!("../forge.toml"))
+            .source(Format::Toml, include_str!("../geek.toml"))
             .env_vars([("API_KEY", KEY)])
             .build()
             .unwrap();

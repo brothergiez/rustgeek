@@ -46,8 +46,8 @@ The integration tests run against a real server when
 `RUSTGEEK_TEST_POSTGRES_URL` is set:
 
 ```sh
-docker run -d --name rustgeek-pg -e POSTGRES_PASSWORD=forge -p 55432:5432 postgres:17-alpine
-RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:forge@localhost:55432/postgres \
+docker run -d --name rustgeek-pg -e POSTGRES_PASSWORD=geek -p 55432:5432 postgres:17-alpine
+RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:geek@localhost:55432/postgres \
     cargo test -p rustgeek-postgres
 ```
 
