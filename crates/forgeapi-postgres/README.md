@@ -29,7 +29,16 @@ let user: User = db
 - Unique, foreign key, not-null and check violations map to
   `DbError::Constraint`, which ForgeApi turns into `409 Conflict` where relevant.
 
-TLS is not supported yet.
+## TLS
+
+By default the connection is encrypted when the server offers it, without
+checking who the server is. Add `sslmode=require` to require TLS with a valid
+certificate for the host, and `sslrootcert=/path/to/ca.pem` for a private
+authority:
+
+```text
+postgres://app:secret@db.internal/app?sslmode=require&sslrootcert=/etc/ssl/db-ca.pem
+```
 
 ## Testing
 

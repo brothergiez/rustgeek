@@ -822,7 +822,7 @@ appears in logs:
 
 ```toml
 [database]
-url = "${DATABASE_URL}"        # postgres://… or mysql://…
+url = "${DATABASE_URL}"        # postgres://… or mysql://…, see TLS below
 max_connections = 10
 min_connections = 1
 acquire_timeout = 30           # seconds
@@ -843,6 +843,18 @@ app.services().instance(db); // inject Arc<Database> into services and handlers
 `Database` is cheap to clone. Connections are checked before reuse, recycled
 after `max_lifetime`, and a request waiting longer than `acquire_timeout` fails
 with `503 Service Unavailable`.
+
+**TLS to the database.** Over an untrusted network, require it in the URL, which
+also verifies the server's certificate:
+
+| Database | Require TLS | Private authority |
+|---|---|---|
+| PostgreSQL | `?sslmode=require` | `?sslrootcert=/path/to/ca.pem` |
+| MySQL | `?require_ssl=true` | `?ssl_ca=/path/to/ca.pem` |
+| MongoDB | `?tls=true` | `?tlsCAFile=/path/to/ca.pem` |
+
+PostgreSQL encrypts by default when the server offers it, without verifying;
+MySQL does not encrypt by default.
 
 ### Queries
 
@@ -1051,6 +1063,8 @@ let redis = Redis::connect("redis://127.0.0.1:6379").await?.prefix("my-api");
 let cache = redis.cache();
 let queue = redis.queue();
 ```
+
+A `rediss://` URL connects over TLS.
 
 ## Background jobs
 
@@ -1369,8 +1383,8 @@ a header the proxy sets. Counters are per process.
 | Missing role or permission | `403 FORBIDDEN` |
 | Rate limit exceeded | `429 TOO_MANY_REQUESTS` |
 
-ForgeApi serves plain HTTP: terminate TLS in a reverse proxy or load balancer in
-front of it. Authentication uses headers rather than cookies, so cross-site
+Serve it over HTTPS, either with the [`tls` feature](#https) or a reverse proxy
+in front. Authentication uses headers rather than cookies, so cross-site
 request forgery does not apply; cookie sessions are not provided yet.
 
 See [`authentication`](examples/authentication) for a complete secured API.
