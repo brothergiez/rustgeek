@@ -12,8 +12,10 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+forgeapi-context.workspace = true
 forgeapi-core.workspace = true
 forgeapi-error.workspace = true
+forgeapi-middleware.workspace = true
 
 serde.workspace = true
 serde_json.workspace = true

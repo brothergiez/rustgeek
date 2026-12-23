@@ -745,8 +745,10 @@ dependencies = [
 name = "forgeapi-cache"
 version = "0.6.0"
 dependencies = [
+ "forgeapi-context",
  "forgeapi-core",
  "forgeapi-error",
+ "forgeapi-middleware",
  "serde",
  "serde_json",
  "tokio",

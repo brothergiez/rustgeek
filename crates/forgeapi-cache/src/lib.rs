@@ -3,6 +3,7 @@
 //! - [`CacheStore`]: the contract of a cache backend.
 //! - [`MemoryCache`]: a bounded store inside the process.
 //! - [`Cache`]: a typed handle with namespaces and expiry.
+//! - [`CacheResponses`]: middleware caching anonymous `GET` responses.
 //!
 //! ```
 //! use std::time::Duration;
@@ -25,8 +26,10 @@
 
 mod cache;
 mod memory;
+mod response;
 mod store;
 
 pub use cache::Cache;
 pub use memory::MemoryCache;
+pub use response::CacheResponses;
 pub use store::{CacheError, CacheStore};
