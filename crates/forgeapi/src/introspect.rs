@@ -2,9 +2,11 @@
 //!
 //! When the `FORGEAPI_INTROSPECT` environment variable names a file, serving the
 //! application writes its routes and OpenAPI document to that file and returns
-//! without accepting connections.
+//! without accepting connections. The file must not exist yet.
 
 use std::ffi::OsString;
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -21,8 +23,18 @@ pub(crate) fn target() -> Option<OsString> {
 impl ForgeApp {
     /// Writes the description of the application to `path`.
     pub(crate) fn write_introspection(self, path: impl AsRef<Path>) -> ForgeResult<()> {
+        let path = path.as_ref();
+        tracing::warn!(
+            path = %path.display(),
+            "{VARIABLE} is set: describing the application instead of serving it"
+        );
         let report = self.introspection();
-        std::fs::write(path, report.to_string())?;
+        // Never overwrites anything, whatever the variable points to.
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)?
+            .write_all(report.to_string().as_bytes())?;
         Ok(())
     }
 
