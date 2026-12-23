@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release workflow runs these checks before releasing.
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -152,6 +154,83 @@ jobs:
             sleep 2
           done
       - run: cargo test --workspace --all-features
+
+  tls:
+    name: TLS to PostgreSQL, MySQL and Redis
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Start servers that accept only TLS
+        run: scripts/tls-test-servers.sh | sed 's/^export //' >> "$GITHUB_ENV"
+      - run: cargo test -p forgeapi-postgres -p forgeapi-mysql -p forgeapi-redis --test tls
+
+  benchmarks:
+    name: Benchmark regression
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      BENCH: -p forgeapi --features auth,postgres --bench framework
+      TIMING: --warm-up-time 1 --measurement-time 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Both versions run on this machine, one after the other.
+      - name: Benchmark the base commit
+        run: |
+          rm -rf target/criterion
+          # shellcheck disable=SC2086 # BENCH and TIMING are argument lists.
+          if git cat-file -e "$BASE:crates/forgeapi/benches/framework.rs" 2>/dev/null; then
+            git worktree add ../base "$BASE"
+            (cd ../base && cargo bench $BENCH -- $TIMING --save-baseline base)
+            echo "HAS_BASE=true" >> "$GITHUB_ENV"
+          else
+            echo "No benchmarks to compare with."
+          fi
+      - name: Benchmark this commit and compare
+        if: env.HAS_BASE == 'true'
+        run: |
+          # shellcheck disable=SC2086
+          cargo bench $BENCH -- $TIMING --baseline-lenient base
+          scripts/bench-regressions.py
+
+  semver:
+    name: API compatibility
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@cargo-semver-checks
+      # Compare with the latest release before this commit, once 1.0 is out.
+      - name: Check for breaking changes
+        run: |
+          tag=$(git tag -l 'v[1-9]*' --no-contains HEAD --sort=-v:refname | head -n 1)
+          if [ -z "$tag" ]; then
+            echo "No earlier release to compare with."
+          else
+            cargo semver-checks --workspace --all-features --baseline-rev "$tag"
+          fi
+
+  package:
+    name: Publishable crates
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo publish --dry-run --workspace
 
   security:
     name: Security audit
