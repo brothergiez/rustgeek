@@ -24,8 +24,8 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v0.7.0`, the *Advanced features* milestone. The public API is
-> still evolving and will stabilize at `v1.0.0`. See the [roadmap](#roadmap).
+> **Status:** `v1.0.0`. The public API is [stable](docs/stability.md): upgrading
+> within `1.x` does not break your code.
 
 ## Table of contents
 
@@ -54,6 +54,8 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Observability](#observability)
 - [Testing](#testing)
 - [Architecture](#architecture)
+- [Performance](#performance)
+- [Deployment and documentation](#deployment-and-documentation)
 - [Examples](#examples)
 - [Roadmap](#roadmap)
 - [Development](#development)
@@ -90,7 +92,8 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Observability**: Prometheus metrics and liveness and readiness endpoints.
 - **Production safeguards**: request body limits, request timeouts, panic
   isolation, connection limits, header read timeouts and graceful shutdown.
-- **HTTP/1.1 and HTTP/2** through Hyper, with automatic `HEAD` and `OPTIONS` handling.
+- **HTTP/1.1 and HTTP/2** through Hyper, over TLS if wanted, with automatic `HEAD`
+  and `OPTIONS` handling.
 - **Developer tooling**: the `forge` CLI scaffolds projects, generates code and runs
   migrations; derive and attribute macros remove boilerplate.
 - **OpenAPI 3.1**: documents generated from your types, served with Swagger UI.
@@ -1721,6 +1724,23 @@ sequenceDiagram
 The core crates never depend on optional modules, the dependency graph is acyclic, and
 each crate is tested independently.
 
+## Performance
+
+ForgeApi spends a few microseconds on a request, and in a load comparison it was
+in the same range as Axum, Actix Web and ASP.NET Core, ahead of Fastify. The
+numbers, the hardware they come from and how to reproduce them are in
+[benchmarks](benchmarks/README.md).
+
+## Deployment and documentation
+
+- [Deployment](docs/deployment.md): containers, configuration, proxies, health
+  checks, shutdown and migrations.
+- [Stability](docs/stability.md): what Semantic Versioning covers.
+- [Security](SECURITY.md): defaults, things to know and how to report a
+  vulnerability.
+- [Changelog](CHANGELOG.md).
+- API documentation: `cargo doc --workspace --all-features --no-deps --open`.
+
 ## Examples
 
 | Example | Description | Run |
@@ -1743,7 +1763,7 @@ each crate is tested independently.
 | `v0.5.0` | Security | JWT, Argon2id passwords, guards, RBAC, CORS, rate limiting | ✅ Done |
 | `v0.6.0` | Developer tooling | `forge` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | ✅ Done |
 | `v0.7.0` | Advanced features | Redis, caching, background jobs, scheduler, SSE, WebSocket, multipart, file storage | ✅ Done |
-| `v1.0.0` | Production release | Security review, benchmarks, complete documentation, API stability | Planned |
+| `v1.0.0` | Production release | Security review, TLS, observability, benchmarks, documentation, API stability | ✅ Done |
 
 ## Development
 
@@ -1753,6 +1773,7 @@ cargo test --workspace                                        # run all tests
 cargo clippy --workspace --all-targets -- -D warnings         # lint
 cargo fmt --all                                               # format
 cargo test -p forgeapi-cli -- --ignored                       # build a generated project
+cargo bench -p forgeapi --features auth,postgres              # benchmarks
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
@@ -1772,6 +1793,14 @@ export FORGEAPI_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test
 export FORGEAPI_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true'
 export FORGEAPI_TEST_REDIS_URL=redis://127.0.0.1:56379
 cargo test --workspace --all-features
+```
+
+The TLS tests use servers that accept only TLS:
+
+```bash
+eval "$(scripts/tls-test-servers.sh)"
+cargo test -p forgeapi-postgres -p forgeapi-mysql -p forgeapi-redis --test tls
+scripts/tls-test-servers.sh stop
 ```
 
 The minimum supported Rust version is **1.88** (Rust 2024 edition). `Cargo.lock`
