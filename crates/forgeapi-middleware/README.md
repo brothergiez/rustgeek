@@ -27,5 +27,6 @@ Built-in middleware:
 | `Logger` | Structured request logging with `tracing` |
 | `SecurityHeaders` | Secure default response headers |
 | `Cors` | Cross-origin resource sharing with preflight handling; no origin allowed by default |
+| `RateLimit` | Per-client request limits with `429`, `retry-after` and `ratelimit-*` headers |
 
 Most applications should depend on the [`forgeapi`](../forgeapi) facade instead.
