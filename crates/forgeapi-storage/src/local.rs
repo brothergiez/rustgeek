@@ -51,8 +51,9 @@ impl LocalStorage {
 
         // Keys cannot start with a dot, so this collides with no file.
         let temporary = directory.join(format!(".{}.tmp", random_name()));
-        let mut file = File::create_new(&temporary).await?;
+        // Armed first, in case the upload is abandoned while the file is created.
         let mut unfinished = Unfinished(Some(temporary.clone()));
+        let mut file = File::create_new(&temporary).await?;
 
         let mut size = 0;
         while let Some(frame) = content.frame().await {
