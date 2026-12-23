@@ -7,6 +7,35 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+The *Developer tooling* milestone.
+
+### Added
+
+- `forgeapi-cli`: the `forge` command line tool.
+  - `forge new` scaffolds a layered project with a passing test.
+  - `make:controller`, `make:service`, `make:model`, `make:middleware` and
+    `make:migration`.
+  - `migrate`, `migrate:status` and `migrate:rollback` (also
+    `migrate create|up|status|rollback`) for PostgreSQL and MySQL.
+  - `serve`, `build`, `test`, `check`, `routes` and `openapi:generate`.
+- `forgeapi-macros`: `#[derive(Validate)]`, `#[derive(Injectable)]`,
+  `#[derive(ApiSchema)]`, `#[controller]` and `#[routes]` (`macros` feature, on by
+  default).
+- `forgeapi-openapi`: OpenAPI 3.1 documents and Swagger UI at `/openapi.json` and
+  `/docs` (`openapi` feature).
+- `forgeapi-testing`: `TestClient`, an in-process client (`testing` feature), and
+  `ForgeApp::into_test_client`.
+- `Middleware::requires_authentication`, which marks protected routes in
+  documentation and `forge routes`.
+- `FORGEAPI_INTROSPECT`: serving writes the routes and OpenAPI document to the
+  named file instead of listening.
+
+### Changed
+
+- The `layered-api` example uses the macros, OpenAPI and the test client.
+
 ## [0.5.0] - 2026-12-23
 
 The *Security* milestone.
@@ -185,7 +214,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/brothergiez/forge-api/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/brothergiez/forge-api/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/brothergiez/forge-api/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/brothergiez/forge-api/compare/v0.2.0...v0.3.0

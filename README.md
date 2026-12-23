@@ -24,7 +24,7 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v0.5.0`, the *Security* milestone. The public API is
+> **Status:** `v0.6.0`, the *Developer tooling* milestone. The public API is
 > still evolving and will stabilize at `v1.0.0`. See the [roadmap](#roadmap).
 
 ## Table of contents
@@ -1419,8 +1419,8 @@ each crate is tested independently.
 | `v0.3.0` | Application layer | Controllers, dependency injection, request validation, centralized errors | ✅ Done |
 | `v0.4.0` | Database | PostgreSQL, MySQL and MongoDB adapters, pooling, transactions, query builder, migrations | ✅ Done |
 | `v0.5.0` | Security | JWT, Argon2id passwords, guards, RBAC, CORS, rate limiting | ✅ Done |
-| `v0.6.0` | Developer tooling | `forge` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | 🚧 Next |
-| `v0.7.0` | Advanced features | Redis, background jobs, scheduler, SSE, WebSocket, multipart | Planned |
+| `v0.6.0` | Developer tooling | `forge` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | ✅ Done |
+| `v0.7.0` | Advanced features | Redis, background jobs, scheduler, SSE, WebSocket, multipart | 🚧 Next |
 | `v1.0.0` | Production release | Security review, benchmarks, complete documentation, API stability | Planned |
 
 ## Development
