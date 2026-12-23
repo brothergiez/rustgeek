@@ -1,5 +1,5 @@
-#![cfg(all(feature = "macros", feature = "testing"))]
 #![allow(missing_docs)]
+#![cfg(all(feature = "macros", feature = "testing"))]
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

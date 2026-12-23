@@ -1,16 +1,17 @@
 //! `#[controller]` on a struct and `#[routes]` on its `impl` block.
 
-use proc_macro2::{Span, TokenStream};
+use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::{ToTokens, format_ident, quote, quote_spanned};
 use syn::meta::ParseNestedMeta;
 use syn::parse::{Parse, ParseStream};
 use syn::spanned::Spanned;
 use syn::{
-    Attribute, Expr, FnArg, ImplItem, ImplItemFn, Item, ItemImpl, ItemStruct, LitStr, Meta,
-    ReceiverKind, Token,
+    Attribute, Expr, FnArg, ImplItem, ImplItemFn, Item, ItemImpl, ItemStruct, LitInt, LitStr, Meta,
+    ReceiverKind, ReturnType, Token,
 };
 
 use crate::injectable;
+use crate::serde_names::doc_comment;
 
 /// The most extractors a method can take besides `self`.
 const MAX_EXTRACTORS: usize = 11;
@@ -21,6 +22,7 @@ const METHODS: [&str; 7] = ["get", "post", "put", "patch", "delete", "options", 
 #[derive(Default)]
 pub(crate) struct ControllerArgs {
     prefix: Option<LitStr>,
+    tag: Option<LitStr>,
     middleware: Vec<Expr>,
 }
 
@@ -35,8 +37,11 @@ impl Parse for ControllerArgs {
             if meta.path.is_ident("middleware") {
                 args.middleware.push(meta.value()?.parse()?);
                 Ok(())
+            } else if meta.path.is_ident("tag") {
+                args.tag = Some(meta.value()?.parse()?);
+                Ok(())
             } else {
-                Err(meta.error("expected `middleware = ...`"))
+                Err(meta.error("expected `tag = \"...\"` or `middleware = ...`"))
             }
         });
         syn::parse::Parser::parse2(parser, input.parse()?)?;
@@ -66,6 +71,9 @@ pub(crate) fn controller(args: ControllerArgs, mut item: ItemStruct) -> syn::Res
         .middleware
         .iter()
         .map(|middleware| quote_spanned!(middleware.span()=> routes.middleware(#middleware);));
+    let tag = args.tag.as_ref().map(|tag| {
+        quote!(const TAG: ::core::option::Option<&'static str> = ::core::option::Option::Some(#tag);)
+    });
     let ident = &item.ident;
     let (impl_generics, type_generics, where_clause) = item.generics.split_for_impl();
     let routes = if args.middleware.is_empty() {
@@ -83,6 +91,7 @@ pub(crate) fn controller(args: ControllerArgs, mut item: ItemStruct) -> syn::Res
             for #ident #type_generics #where_clause
         {
             const PREFIX: &'static str = #prefix;
+            #tag
 
             fn configure(#routes: &mut ::forgeapi::controller::ControllerRoutes<Self>) {
                 #(#middleware)*
@@ -97,6 +106,8 @@ struct Route {
     path: LitStr,
     name: Option<LitStr>,
     middleware: Vec<Expr>,
+    /// Calls on `OperationDoc`, such as `status(201)`.
+    documentation: Vec<TokenStream>,
 }
 
 impl Route {
@@ -106,6 +117,7 @@ impl Route {
             method,
             name: None,
             middleware: Vec::new(),
+            documentation: Vec::new(),
         };
         if matches!(attr.meta, Meta::Path(_)) {
             return Ok(route);
@@ -126,8 +138,37 @@ impl Route {
             self.name = Some(meta.value()?.parse()?);
         } else if meta.path.is_ident("middleware") {
             self.middleware.push(meta.value()?.parse()?);
+        } else if meta.path.is_ident("errors") {
+            let content;
+            syn::parenthesized!(content in meta.input);
+            while !content.is_empty() {
+                let status: LitInt = content.parse()?;
+                content.parse::<Token![=]>()?;
+                let description: LitStr = content.parse()?;
+                self.documentation
+                    .push(quote!(error(#status, #description)));
+                if !content.is_empty() {
+                    content.parse::<Token![,]>()?;
+                }
+            }
+        } else if let Some(option) = meta.path.get_ident().filter(|option| {
+            ["summary", "description", "tag", "operation_id", "status"]
+                .iter()
+                .any(|known| option == known)
+        }) {
+            let value: Expr = meta.value()?.parse()?;
+            self.documentation.push(quote!(#option(#value)));
+        } else if let Some(flag) = meta.path.get_ident().filter(|flag| {
+            ["deprecated", "hidden", "secured", "public"]
+                .iter()
+                .any(|known| flag == known)
+        }) {
+            self.documentation.push(quote!(#flag()));
         } else {
-            return Err(meta.error("expected `name = \"...\"` or `middleware = ...`"));
+            return Err(meta.error(
+                "expected `name`, `middleware`, `summary`, `description`, `status`, `tag`, \
+                 `operation_id`, `errors(...)`, `deprecated`, `hidden`, `secured` or `public`",
+            ));
         }
         Ok(())
     }
@@ -235,10 +276,21 @@ fn register(function: &ImplItemFn, route: &Route) -> syn::Result<TokenStream> {
         quote!(Self::#ident)
     };
     let await_call = signature.asyncness.map(|_| quote!(.await));
-    let handler = quote_spanned! {ident.span()=>
-        |#receiver_parameter #(#arguments: #types),*| async move {
-            #callee(#(#arguments),*) #await_call
+    let call = quote_spanned!(ident.span()=> #callee(#(#arguments),*) #await_call);
+    let opaque = matches!(&signature.output, ReturnType::Type(_, ty)
+        if mentions_impl(ty.to_token_stream()));
+    // An `impl Trait` result borrows `self` in Rust 2024, so convert it while
+    // the controller is still alive.
+    let body = if opaque {
+        quote! {
+            let response = ::forgeapi::IntoResponse::into_response(#call);
+            response
         }
+    } else {
+        call
+    };
+    let handler = quote_spanned! {ident.span()=>
+        |#receiver_parameter #(#arguments: #types),*| async move { #body }
     };
 
     let Route {
@@ -246,7 +298,25 @@ fn register(function: &ImplItemFn, route: &Route) -> syn::Result<TokenStream> {
         path,
         name,
         middleware,
+        documentation,
     } = route;
+    let inputs = &types;
+    let output = match &signature.output {
+        ReturnType::Type(_, ty) if !opaque => quote!(#ty),
+        _ => quote!(()),
+    };
+    // The doc comment provides the summary and description, unless given.
+    let mut comment = Vec::new();
+    if let Some(text) = doc_comment(&function.attrs) {
+        let (summary, description) = match text.split_once("\n\n") {
+            Some((summary, description)) => (summary.replace('\n', " "), Some(description)),
+            None => (text.replace('\n', " "), None),
+        };
+        comment.push(quote!(summary(#summary)));
+        if let Some(description) = description {
+            comment.push(quote!(description(#description)));
+        }
+    }
     let name = name.as_ref().map(|name| quote!(route.name(#name);));
     let middleware = middleware
         .iter()
@@ -257,6 +327,26 @@ fn register(function: &ImplItemFn, route: &Route) -> syn::Result<TokenStream> {
             let route = routes.#method(#path, #handler);
             #name
             #(#middleware)*
+            // Later calls override earlier ones, so options beat the doc comment.
+            ::forgeapi::__describe_route!(
+                route,
+                [#(#inputs),*],
+                #output,
+                {
+                    #(#comment)*
+                    #(#documentation)*
+                    fallback_tag(<Self as ::forgeapi::controller::ControllerDefinition>::TAG)
+                }
+            );
         }
+    })
+}
+
+/// Whether a type uses `impl Trait`, which cannot be named elsewhere.
+fn mentions_impl(tokens: TokenStream) -> bool {
+    tokens.into_iter().any(|token| match token {
+        TokenTree::Ident(ident) => ident == "impl",
+        TokenTree::Group(group) => mentions_impl(group.stream()),
+        _ => false,
     })
 }

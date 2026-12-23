@@ -1,5 +1,5 @@
-#![cfg(feature = "testing")]
 #![allow(missing_docs)]
+#![cfg(feature = "testing")]
 
 use forgeapi::prelude::*;
 use forgeapi::serde_json::{Value, json};
