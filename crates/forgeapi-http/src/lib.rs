@@ -22,17 +22,21 @@ use std::convert::Infallible;
 use std::future::Future;
 use std::io;
 use std::net::SocketAddr;
+use std::pin::Pin;
 use std::sync::Arc;
+use std::task::{Context, Poll};
 use std::time::Duration;
 
-use forgeapi_core::lifecycle::shutdown_signal;
-use forgeapi_core::{Body, RemoteAddr, Service};
+use forgeapi_core::lifecycle::{ConnectionHandle, EndOnShutdown, shutdown_signal};
+use forgeapi_core::{Body, BoxFuture, Bytes, RemoteAddr, Service};
+use futures_core::Stream;
+use http_body::Body as _;
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder;
 use hyper_util::server::graceful::GracefulShutdown;
 use tokio::net::{TcpListener, ToSocketAddrs};
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, watch};
 
 /// Transport-level configuration.
 #[derive(Debug, Clone)]
@@ -123,6 +127,9 @@ impl Server {
 
     /// Serves `service` until `signal` resolves, then drains in-flight
     /// connections for at most [`ServerConfig::shutdown_timeout`].
+    ///
+    /// Every request carries a [`ConnectionHandle`], and responses marked with
+    /// [`EndOnShutdown`] are ended when the server starts shutting down.
     pub async fn serve_with_shutdown<S, F>(self, service: S, signal: F) -> io::Result<()>
     where
         S: Service,
@@ -132,6 +139,7 @@ impl Server {
         let service = Arc::new(service);
         let builder = connection_builder(&config);
         let graceful = GracefulShutdown::new();
+        let (stop, stopped) = watch::channel(false);
         let limiter = config.max_connections.map(|n| Arc::new(Semaphore::new(n)));
 
         tracing::info!(address = %listener.local_addr()?, "ForgeApi server listening");
@@ -165,13 +173,20 @@ impl Server {
             }
 
             let service = service.clone();
+            let handle = ConnectionHandle::new(stopped.clone()).holding(permit);
             let hyper_service =
                 hyper::service::service_fn(move |request: hyper::Request<Incoming>| {
                     let service = service.clone();
+                    let handle = handle.clone();
                     async move {
                         let mut request = request.map(Body::new);
                         request.extensions_mut().insert(RemoteAddr(remote));
-                        Ok::<_, Infallible>(service.call(request).await)
+                        request.extensions_mut().insert(handle.clone());
+                        let mut response = service.call(request).await;
+                        if response.extensions().get::<EndOnShutdown>().is_some() {
+                            response = response.map(|body| until_shutdown(body, handle));
+                        }
+                        Ok::<_, Infallible>(response)
                     }
                 });
 
@@ -184,15 +199,22 @@ impl Server {
                 if let Err(err) = connection.await {
                     tracing::debug!(error = %err, peer = %remote, "connection closed with error");
                 }
-                drop(permit);
             });
         }
 
         drop(listener);
         tracing::info!("shutdown signal received, draining connections");
 
+        drop(stopped);
+        stop.send_replace(true);
+        let drained = async {
+            graceful.shutdown().await;
+            // Upgraded connections are no longer tracked by Hyper.
+            stop.closed().await;
+        };
+
         tokio::select! {
-            () = graceful.shutdown() => tracing::info!("all connections closed"),
+            () = drained => tracing::info!("all connections closed"),
             () = tokio::time::sleep(config.shutdown_timeout) => {
                 tracing::warn!(
                     timeout = ?config.shutdown_timeout,
@@ -202,6 +224,45 @@ impl Server {
         }
 
         Ok(())
+    }
+}
+
+/// The data of `body` until the server shuts down.
+struct UntilShutdown {
+    body: Body,
+    shutdown: Option<BoxFuture<'static, ()>>,
+}
+
+fn until_shutdown(body: Body, handle: ConnectionHandle) -> Body {
+    Body::from_stream(UntilShutdown {
+        body,
+        shutdown: Some(Box::pin(async move { handle.shutting_down().await })),
+    })
+}
+
+impl Stream for UntilShutdown {
+    type Item = Result<Bytes, forgeapi_core::BoxError>;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let Some(shutdown) = &mut self.shutdown else {
+            return Poll::Ready(None);
+        };
+        if shutdown.as_mut().poll(cx).is_ready() {
+            self.shutdown = None;
+            return Poll::Ready(None);
+        }
+        loop {
+            match Pin::new(&mut self.body).poll_frame(cx) {
+                Poll::Ready(Some(Ok(frame))) => {
+                    if let Ok(data) = frame.into_data() {
+                        return Poll::Ready(Some(Ok(data)));
+                    }
+                }
+                Poll::Ready(Some(Err(error))) => return Poll::Ready(Some(Err(error))),
+                Poll::Ready(None) => return Poll::Ready(None),
+                Poll::Pending => return Poll::Pending,
+            }
+        }
     }
 }
 
@@ -274,5 +335,92 @@ mod tests {
         stop.send(()).unwrap();
         handle.await.unwrap().unwrap();
         assert!(TcpStream::connect(addr).await.is_err());
+    }
+
+    /// A body producing one chunk and then nothing, forever.
+    struct Endless(bool);
+
+    impl Stream for Endless {
+        type Item = Result<&'static str, std::io::Error>;
+
+        fn poll_next(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+            if std::mem::replace(&mut self.0, true) {
+                Poll::Pending
+            } else {
+                Poll::Ready(Some(Ok("first")))
+            }
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn ends_marked_bodies_on_shutdown() {
+        let config = ServerConfig::default().shutdown_timeout(Duration::from_secs(20));
+        let server = Server::bind("127.0.0.1:0", config).await.unwrap();
+        let addr = server.local_addr().unwrap();
+        let (stop, stopped) = oneshot::channel::<()>();
+        let service = service_fn(|_: Request| async {
+            let mut response = Body::from_stream(Endless(false)).into_response();
+            response.extensions_mut().insert(EndOnShutdown);
+            response
+        });
+        let handle = tokio::spawn(server.serve_with_shutdown(service, async {
+            stopped.await.ok();
+        }));
+
+        let mut stream = TcpStream::connect(addr).await.unwrap();
+        stream
+            .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            .await
+            .unwrap();
+        let mut received = Vec::new();
+        while !String::from_utf8_lossy(&received).contains("first") {
+            assert!(stream.read_buf(&mut received).await.unwrap() > 0);
+        }
+        stop.send(()).unwrap();
+
+        let finished = async {
+            stream.read_to_end(&mut received).await.unwrap();
+            handle.await.unwrap().unwrap();
+        };
+        tokio::time::timeout(Duration::from_secs(5), finished)
+            .await
+            .expect("the endless body delayed shutdown");
+        // The chunked body was completed, not cut off.
+        assert!(received.ends_with(b"0\r\n\r\n"), "{received:?}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn waits_for_work_holding_a_connection_handle() {
+        let server = Server::bind("127.0.0.1:0", ServerConfig::default())
+            .await
+            .unwrap();
+        let addr = server.local_addr().unwrap();
+        let (stop, stopped) = oneshot::channel::<()>();
+        let (done, mut finished) = tokio::sync::mpsc::unbounded_channel();
+        let service = service_fn(move |request: Request| {
+            let connection = request.extensions().get::<ConnectionHandle>().cloned();
+            let done = done.clone();
+            async move {
+                tokio::spawn(async move {
+                    let connection = connection.unwrap();
+                    connection.shutting_down().await;
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    done.send(()).unwrap();
+                });
+                "ok".into_response()
+            }
+        });
+        let handle = tokio::spawn(server.serve_with_shutdown(service, async {
+            stopped.await.ok();
+        }));
+        raw_request(
+            addr,
+            "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        )
+        .await;
+
+        stop.send(()).unwrap();
+        handle.await.unwrap().unwrap();
+        finished.try_recv().expect("the server did not wait");
     }
 }

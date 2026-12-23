@@ -1,12 +1,67 @@
 //! Application lifecycle utilities.
 
 use std::any::Any;
+use std::fmt;
 use std::future::Future;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::pin::Pin;
+use std::sync::Arc;
 use std::task::{Context, Poll};
 
 use pin_project_lite::pin_project;
+use tokio::sync::watch;
+
+/// The server's side of one connection, found in the request extensions.
+///
+/// Work that outlives its request, such as an upgraded WebSocket, keeps a clone:
+/// it learns when the server is shutting down, the server waits for it to be
+/// dropped, and the connection limit counts it until then.
+#[derive(Clone)]
+pub struct ConnectionHandle {
+    shutdown: watch::Receiver<bool>,
+    _slot: Option<Arc<dyn Any + Send + Sync>>,
+}
+
+impl ConnectionHandle {
+    /// A handle of a server that sends `true` on `shutdown` when stopping.
+    pub fn new(shutdown: watch::Receiver<bool>) -> Self {
+        Self {
+            shutdown,
+            _slot: None,
+        }
+    }
+
+    /// Keeps `slot`, such as a connection limit permit, until every clone of the
+    /// handle is dropped.
+    #[must_use]
+    pub fn holding(mut self, slot: impl Any + Send + Sync) -> Self {
+        self._slot = Some(Arc::new(slot));
+        self
+    }
+
+    /// Resolves when the server starts shutting down, or is gone.
+    pub async fn shutting_down(&self) {
+        let _ = self.shutdown.clone().wait_for(|stopping| *stopping).await;
+    }
+
+    /// Whether the server is shutting down.
+    pub fn is_shutting_down(&self) -> bool {
+        *self.shutdown.borrow()
+    }
+}
+
+impl fmt::Debug for ConnectionHandle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ConnectionHandle")
+            .field("shutting_down", &self.is_shutting_down())
+            .finish_non_exhaustive()
+    }
+}
+
+/// Add this to the extensions of a response whose body never ends by itself,
+/// such as an event stream, to have the server end it when shutting down.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EndOnShutdown;
 
 /// Resolves when the process receives `Ctrl+C` or, on Unix, `SIGTERM`.
 ///
