@@ -7,6 +7,9 @@ use serde::Serialize;
 /// The message of the `422` error produced from [`ValidationErrors`].
 pub const VALIDATION_FAILED: &str = "Request validation failed";
 
+/// Most messages one [`ValidationErrors`] holds.
+const MAX_MESSAGES: usize = 100;
+
 /// Validation messages grouped by field.
 ///
 /// Field names are paths: nested objects use dots (`address.city`) and array
@@ -37,8 +40,17 @@ impl ValidationErrors {
     }
 
     /// Records a message for `field`.
+    ///
+    /// At most 100 messages are kept, so that a large invalid request cannot
+    /// produce a response many times its size.
     pub fn add(&mut self, field: impl Into<String>, message: impl Into<String>) {
-        self.0.entry(field.into()).or_default().push(message.into());
+        if !self.is_full() {
+            self.0.entry(field.into()).or_default().push(message.into());
+        }
+    }
+
+    pub(crate) fn is_full(&self) -> bool {
+        self.0.values().map(Vec::len).sum::<usize>() >= MAX_MESSAGES
     }
 
     /// The messages recorded for `field`.
@@ -61,10 +73,10 @@ impl ValidationErrors {
     /// Moves every error of `other` into `self`, prefixing field names with `prefix`.
     pub fn merge(&mut self, prefix: &str, other: ValidationErrors) {
         for (field, messages) in other.0 {
-            self.0
-                .entry(join_path(prefix, &field))
-                .or_default()
-                .extend(messages);
+            let field = join_path(prefix, &field);
+            for message in messages {
+                self.add(field.clone(), message);
+            }
         }
     }
 
@@ -135,6 +147,18 @@ mod tests {
         assert_eq!(join_path("address", "city"), "address.city");
         assert_eq!(join_path("items", "[0].name"), "items[0].name");
         assert_eq!(join_path("items", ""), "items");
+    }
+
+    #[test]
+    fn keeps_a_bounded_number_of_messages() {
+        let mut inner = ValidationErrors::new();
+        for index in 0..1000 {
+            inner.add(format!("[{index}]"), "required");
+        }
+        let mut outer = ValidationErrors::new();
+        outer.merge("a", inner.clone());
+        outer.merge("b", inner);
+        assert_eq!(outer.0.len(), MAX_MESSAGES);
     }
 
     #[test]

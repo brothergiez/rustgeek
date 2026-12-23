@@ -83,6 +83,9 @@ impl Validator {
         F: FnMut(Field<'_, T>),
     {
         for (index, item) in items.iter().enumerate() {
+            if self.errors.is_full() {
+                break;
+            }
             rules(self.field(format!("{name}[{index}]"), item));
         }
         self

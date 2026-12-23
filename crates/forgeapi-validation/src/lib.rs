@@ -109,6 +109,9 @@ impl<T: Validate> Validate for [T] {
     fn validate(&self) -> Result<(), ValidationErrors> {
         let mut errors = ValidationErrors::new();
         for (index, item) in self.iter().enumerate() {
+            if errors.is_full() {
+                break;
+            }
             if let Err(item_errors) = item.validate() {
                 errors.merge(&format!("[{index}]"), item_errors);
             }
