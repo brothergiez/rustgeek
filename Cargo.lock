@@ -925,6 +925,7 @@ dependencies = [
 name = "forgeapi-jobs"
 version = "0.6.0"
 dependencies = [
+ "forgeapi-cache",
  "forgeapi-core",
  "forgeapi-database",
  "forgeapi-di",

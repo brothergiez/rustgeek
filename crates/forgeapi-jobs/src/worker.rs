@@ -36,7 +36,7 @@ fn run_job<J: Job>(payload: String, ctx: JobContext) -> BoxFuture<'static, Resul
 }
 
 /// Stops a task when the value is dropped.
-struct AbortOnDrop(AbortHandle);
+pub(crate) struct AbortOnDrop(pub(crate) AbortHandle);
 
 impl Drop for AbortOnDrop {
     fn drop(&mut self) {

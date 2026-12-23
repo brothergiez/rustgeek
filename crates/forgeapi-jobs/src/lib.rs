@@ -3,6 +3,7 @@
 //! - [`Job`]: a unit of work with its own retry and timeout rules.
 //! - [`Queue`]: dispatches jobs, now or later, and manages failed ones.
 //! - [`Worker`]: runs them with bounded concurrency.
+//! - [`Scheduler`]: runs tasks at intervals or by [`Cron`] expression.
 //! - [`QueueStore`]: where jobs wait. [`MemoryQueue`] is built in; a database
 //!   store is behind the `database` feature and Redis is in `forgeapi-redis`.
 //!
@@ -38,11 +39,13 @@
 //! # }
 //! ```
 
+mod cron;
 #[cfg(feature = "database")]
 mod database;
 mod job;
 mod memory;
 mod queue;
+mod schedule;
 mod store;
 mod worker;
 
@@ -52,10 +55,12 @@ pub mod conformance;
 
 pub use forgeapi_core::{BoxError, BoxFuture};
 
+pub use cron::{Cron, CronError};
 #[cfg(feature = "database")]
 pub use database::DatabaseQueue;
 pub use job::{Job, JobContext, Permanent};
 pub use memory::MemoryQueue;
 pub use queue::{Queue, QueueError};
+pub use schedule::Scheduler;
 pub use store::{FailedJob, NewJob, QueueSize, QueueStore, ReservedJob, lease_deadline};
 pub use worker::Worker;

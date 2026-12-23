@@ -16,10 +16,16 @@ const TABLE: &str = "forge_jobs";
 /// Create the table once with [`install`](Self::install), or copy its statements
 /// into a migration.
 ///
-/// ```ignore
-/// let store = DatabaseQueue::new(db.clone());
+/// ```no_run
+/// use forgeapi_database::Database;
+/// use forgeapi_jobs::{DatabaseQueue, Queue, QueueError};
+///
+/// # async fn example(db: Database) -> Result<(), QueueError> {
+/// let store = DatabaseQueue::new(db);
 /// store.install().await?;
 /// let queue = Queue::new(store);
+/// # Ok(())
+/// # }
 /// ```
 #[derive(Debug, Clone)]
 pub struct DatabaseQueue {

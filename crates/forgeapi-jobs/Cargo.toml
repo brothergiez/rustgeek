@@ -18,6 +18,7 @@ database = ["dep:forgeapi-database"]
 conformance = []
 
 [dependencies]
+forgeapi-cache.workspace = true
 forgeapi-core.workspace = true
 forgeapi-database = { workspace = true, optional = true }
 forgeapi-di.workspace = true
