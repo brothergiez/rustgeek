@@ -38,12 +38,25 @@
 //! `uuid`, date/time and network values are returned as text in their canonical
 //! format, `json`/`jsonb` as JSON and arrays as arrays.
 //!
-//! TLS is not supported yet: connect through a private network or a local proxy.
+//! # TLS
+//!
+//! | Connection string | Behaviour |
+//! |---|---|
+//! | no `sslmode`, or `sslmode=prefer` | Encrypts when the server offers it, without checking who it is |
+//! | `sslmode=require`, `verify-ca` or `verify-full` | Requires TLS with a valid certificate for the host |
+//! | `sslmode=disable` | No encryption |
+//!
+//! Set `sslmode=require` whenever the network is not trusted. Certificates are
+//! checked against the public root authorities; for a private authority, such
+//! as a managed database's, add `sslrootcert=/path/to/ca.pem`, which also
+//! requires TLS. Unlike libpq, `require` and `verify-ca` check the host name.
 
 mod decode;
 mod encode;
+mod tls;
 
 use std::collections::HashMap;
+use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -51,13 +64,14 @@ use forgeapi_database::driver::{BoxFuture, Connection, Driver, ExecResult};
 use forgeapi_database::{
     ConstraintKind, Database, DbError, Dialect, PoolOptions, Row, Statement, Value,
 };
+use tokio_postgres::config::SslMode;
 use tokio_postgres::types::ToSql;
-use tokio_postgres::{Client, Config, NoTls};
+use tokio_postgres::{Client, Config};
+use tokio_postgres_rustls::MakeRustlsConnect;
 
 use crate::decode::Cell;
 use crate::encode::Param;
-
-pub use tokio_postgres::Config as PgConfig;
+use crate::tls::TlsOptions;
 
 /// Prepared statements kept per connection.
 const STATEMENT_CACHE_CAPACITY: usize = 256;
@@ -65,42 +79,52 @@ const STATEMENT_CACHE_CAPACITY: usize = 256;
 /// Connects to `url` and returns a pooled [`Database`].
 ///
 /// The URL uses the libpq format, for example
-/// `postgres://user:password@host:5432/database?application_name=api`.
+/// `postgres://user:password@host:5432/database?sslmode=require`. See the
+/// [crate documentation](crate) for TLS.
 pub async fn connect(url: &str, options: PoolOptions) -> Result<Database, DbError> {
     Database::connect(PgDriver::new(url)?, options).await
 }
 
 /// Opens PostgreSQL connections.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct PgDriver {
     config: Config,
+    tls: MakeRustlsConnect,
 }
 
 impl PgDriver {
     /// Creates a driver from a `postgres://` URL or a `key=value` connection
-    /// string.
+    /// string. A 10 second connect timeout and the application name `forgeapi`
+    /// are used unless set.
     pub fn new(url: &str) -> Result<Self, DbError> {
-        let config = url
+        let (url, options) = TlsOptions::extract(url);
+        let mut config = url
             .parse::<Config>()
             .map_err(|error| DbError::config(format!("invalid PostgreSQL URL: {error}")))?;
-        Ok(Self::from_config(config))
-    }
-
-    /// Creates a driver from a configuration. A 10 second connect timeout and
-    /// the application name `forgeapi` are used unless set.
-    pub fn from_config(mut config: Config) -> Self {
+        if options.verify || options.root_cert.is_some() {
+            if config.get_ssl_mode() == SslMode::Disable {
+                return Err(DbError::config("sslrootcert contradicts sslmode=disable"));
+            }
+            config.ssl_mode(SslMode::Require);
+        }
+        let verify = config.get_ssl_mode() == SslMode::Require;
+        let tls = tls::connector(verify, options.root_cert.as_deref())?;
         if config.get_connect_timeout().is_none() {
             config.connect_timeout(Duration::from_secs(10));
         }
         if config.get_application_name().is_none() {
             config.application_name("forgeapi");
         }
-        Self { config }
+        Ok(Self { config, tls })
     }
+}
 
-    /// The connection configuration.
-    pub fn config(&self) -> &Config {
-        &self.config
+impl fmt::Debug for PgDriver {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // The configuration hides the password.
+        f.debug_struct("PgDriver")
+            .field("config", &self.config)
+            .finish_non_exhaustive()
     }
 }
 
@@ -117,7 +141,7 @@ impl Driver for PgDriver {
         Box::pin(async move {
             let (client, connection) = self
                 .config
-                .connect(NoTls)
+                .connect(self.tls.clone())
                 .await
                 .map_err(|error| DbError::connect("cannot connect to PostgreSQL", error))?;
             tokio::spawn(async move {
