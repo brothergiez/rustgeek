@@ -12,11 +12,14 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
+## A queue stored in PostgreSQL or MySQL.
+database = ["dep:forgeapi-database"]
 ## Checks that a queue store behaves correctly, for the tests of store crates.
 conformance = []
 
 [dependencies]
 forgeapi-core.workspace = true
+forgeapi-database = { workspace = true, optional = true }
 forgeapi-di.workspace = true
 forgeapi-error.workspace = true
 
@@ -28,6 +31,8 @@ tracing.workspace = true
 
 [dev-dependencies]
 forgeapi-jobs = { path = ".", features = ["conformance"] }
+forgeapi-mysql.workspace = true
+forgeapi-postgres.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "test-util"] }
 
 [lints]

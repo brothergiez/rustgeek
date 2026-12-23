@@ -860,9 +860,12 @@ name = "forgeapi-jobs"
 version = "0.6.0"
 dependencies = [
  "forgeapi-core",
+ "forgeapi-database",
  "forgeapi-di",
  "forgeapi-error",
  "forgeapi-jobs",
+ "forgeapi-mysql",
+ "forgeapi-postgres",
  "getrandom 0.4.4",
  "serde",
  "serde_json",

@@ -38,6 +38,8 @@
 //! # }
 //! ```
 
+#[cfg(feature = "database")]
+mod database;
 mod job;
 mod memory;
 mod queue;
@@ -50,6 +52,8 @@ pub mod conformance;
 
 pub use forgeapi_core::{BoxError, BoxFuture};
 
+#[cfg(feature = "database")]
+pub use database::DatabaseQueue;
 pub use job::{Job, JobContext, Permanent};
 pub use memory::MemoryQueue;
 pub use queue::{Queue, QueueError};
