@@ -1,9 +1,10 @@
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use forgeapi_context::RequestContext;
 use forgeapi_core::{
-    Body, BoxFuture, Bytes, HeaderMap, HeaderName, HeaderValue, Method, Response, StatusCode,
-    header,
+    Body, BoxFuture, Bytes, Credentialed, HeaderMap, HeaderName, HeaderValue, Method, Response,
+    StatusCode, header,
 };
 use forgeapi_middleware::{Middleware, Next};
 
@@ -21,6 +22,10 @@ const CREDENTIALS: [&str; 4] = [
     "x-api-key",
 ];
 
+/// The key holding a value that changes with every invalidation. Paths start
+/// with `/`, so no response shares it.
+const EPOCH: &str = "\0epoch";
+
 /// Response headers that belong to one request.
 const PER_REQUEST: [&str; 5] = [
     "connection",
@@ -35,11 +40,13 @@ const PER_REQUEST: [&str; 5] = [
 /// Only responses that are safe to share are stored and served:
 ///
 /// - Requests carrying `Authorization`, `Cookie`, `Proxy-Authorization` or
-///   `x-api-key` bypass the cache entirely. Name other headers that identify a
-///   caller with [`skip_header`](Self::skip_header).
+///   `x-api-key` bypass the cache entirely, as does every caller identified by
+///   authentication middleware (see [`Credentialed`]), whichever header they
+///   use. Name other headers that identify a caller with
+///   [`skip_header`](Self::skip_header).
 /// - Only `200` responses with a buffered body are stored, never ones setting
 ///   cookies or marked `Cache-Control: private`, `no-store` or `no-cache`.
-/// - The key holds the path, query, `Host`, `Origin` and the headers given to
+/// - The key holds the path, query, host, `Origin` and the headers given to
 ///   [`vary_by`](Self::vary_by). A response with a `Vary` on any other header is
 ///   not stored.
 ///
@@ -111,6 +118,21 @@ impl CacheResponses {
     /// Forgets the responses of every path starting with `prefix`, for example
     /// after a write. Returns how many were removed.
     pub async fn invalidate(&self, prefix: &str) -> Result<u64, CacheError> {
+        // Before deleting, so that a request still producing the old response
+        // notices and does not put it back.
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_nanos());
+        let epoch = format!(
+            "{now}-{}-{}",
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::Relaxed)
+        );
+        self.cache
+            .store()
+            .set(&self.cache.key(EPOCH), Bytes::from(epoch), None)
+            .await?;
         self.cache
             .store()
             .delete_prefix(&self.cache.key(prefix))
@@ -118,11 +140,20 @@ impl CacheResponses {
     }
 
     fn key(&self, ctx: &RequestContext) -> Option<String> {
-        if ctx.method() != Method::GET || self.skip.iter().any(|h| ctx.headers().contains_key(h)) {
+        if ctx.method() != Method::GET
+            || ctx.extensions().get::<Credentialed>().is_some()
+            || self.skip.iter().any(|h| ctx.headers().contains_key(h))
+        {
             return None;
         }
         // Header values cannot contain newlines, so fields cannot run together.
-        let mut key = format!("{}\n{}", ctx.path(), ctx.query_string().unwrap_or_default());
+        // HTTP/2 names the host in the URI rather than in a `Host` header.
+        let mut key = format!(
+            "{}\n{}\n{}",
+            ctx.path(),
+            ctx.query_string().unwrap_or_default(),
+            ctx.uri().authority().map_or("", |a| a.as_str())
+        );
         for name in &self.vary {
             key.push('\n');
             for value in ctx.headers().get_all(name) {
@@ -154,6 +185,7 @@ impl CacheResponses {
             })
         });
         response.status() == StatusCode::OK
+            && response.extensions().get::<Credentialed>().is_none()
             && !headers.contains_key(header::SET_COOKIE)
             && !restricted
             && !varies_elsewhere
@@ -161,6 +193,32 @@ impl CacheResponses {
                 .body()
                 .exact_len()
                 .is_some_and(|len| len <= self.max_body as u64)
+    }
+
+    /// The current epoch, or `None` when the store cannot tell.
+    async fn epoch(&self) -> Option<Option<Bytes>> {
+        match self.cache.store().get(&self.cache.key(EPOCH)).await {
+            Ok(epoch) => Some(epoch),
+            Err(error) => {
+                tracing::warn!(%error, "response cache read failed");
+                None
+            }
+        }
+    }
+
+    /// Stores a response, unless an invalidation happened while producing it.
+    async fn store(&self, key: &str, stored: Bytes, epoch: Option<Bytes>) {
+        let store = self.cache.store();
+        if let Err(error) = store.set(key, stored, Some(self.ttl)).await {
+            tracing::warn!(%error, "response cache write failed");
+            return;
+        }
+        // Checked after writing: a later invalidation deletes the entry itself.
+        if self.epoch().await != Some(epoch)
+            && let Err(error) = store.delete(key).await
+        {
+            tracing::warn!(%error, "failed to drop an outdated response");
+        }
     }
 
     async fn serve(&self, ctx: RequestContext, next: Next) -> Response {
@@ -177,6 +235,7 @@ impl CacheResponses {
             Err(error) => tracing::warn!(%error, "response cache read failed"),
         }
 
+        let epoch = self.epoch().await;
         let response = next.run(ctx).await;
         if !self.is_shareable(&response) {
             return response;
@@ -192,10 +251,10 @@ impl CacheResponses {
                 return response;
             }
         };
-        if let Some(stored) = encode(&parts.headers, &body)
-            && let Err(error) = self.cache.store().set(&key, stored, Some(self.ttl)).await
+        if let Some(epoch) = epoch
+            && let Some(stored) = encode(&parts.headers, &body)
         {
-            tracing::warn!(%error, "response cache write failed");
+            self.store(&key, stored, epoch).await;
         }
         mark(Response::from_parts(parts, Body::full(body)), "MISS")
     }
@@ -247,7 +306,7 @@ impl Middleware for CacheResponses {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::AtomicUsize;
 
     use forgeapi_core::{IntoResponse, Request};
     use forgeapi_middleware::{BoxMiddleware, Endpoint, Pipeline};
@@ -321,6 +380,96 @@ mod tests {
             assert_eq!(state, "-", "{name}");
         }
         assert_eq!(get(&pipeline, "/a", &[]).await, expect("1", "HIT"));
+    }
+
+    #[tokio::test]
+    async fn never_shares_with_authenticated_callers() {
+        /// Identifies callers by a header the cache does not know.
+        struct Tenant;
+        impl Middleware for Tenant {
+            fn handle<'a>(
+                &'a self,
+                mut ctx: RequestContext,
+                next: Next,
+            ) -> BoxFuture<'a, Response> {
+                Box::pin(async move {
+                    let identified = ctx.headers().contains_key("x-tenant-key");
+                    if identified {
+                        ctx.extensions_mut().insert(Credentialed);
+                    }
+                    let mut response = next.run(ctx).await;
+                    if identified {
+                        response.extensions_mut().insert(Credentialed);
+                    }
+                    response
+                })
+            }
+        }
+        let key = [("x-tenant-key", "secret")];
+        let calls = Arc::new(AtomicUsize::new(0));
+        let endpoint: Arc<dyn Endpoint> = Arc::new(move |_: RequestContext| {
+            let call = calls.fetch_add(1, Ordering::SeqCst) + 1;
+            Box::pin(async move { call.to_string().into_response() })
+                as BoxFuture<'static, Response>
+        });
+
+        // Authentication before the cache: the request is marked.
+        let cache_behind = Pipeline::new(
+            vec![
+                Arc::new(Tenant) as BoxMiddleware,
+                Arc::new(cache()) as BoxMiddleware,
+            ],
+            endpoint.clone(),
+        );
+        get(&cache_behind, "/a", &[]).await;
+        assert_eq!(get(&cache_behind, "/a", &key).await, expect("2", "-"));
+
+        // Authentication after it: the response is marked.
+        let cache_in_front = Pipeline::new(
+            vec![
+                Arc::new(cache()) as BoxMiddleware,
+                Arc::new(Tenant) as BoxMiddleware,
+            ],
+            endpoint,
+        );
+        assert_eq!(get(&cache_in_front, "/a", &key).await, expect("3", "-"));
+        assert_eq!(get(&cache_in_front, "/a", &[]).await, expect("4", "MISS"));
+    }
+
+    #[tokio::test]
+    async fn keeps_hosts_apart() {
+        let pipeline = pipeline(cache(), None);
+        assert_eq!(
+            get(&pipeline, "http://one.test/a", &[]).await,
+            expect("1", "MISS")
+        );
+        assert_eq!(
+            get(&pipeline, "http://two.test/a", &[]).await,
+            expect("2", "MISS")
+        );
+    }
+
+    #[tokio::test]
+    async fn drops_responses_produced_during_an_invalidation() {
+        let cache = cache();
+        let invalidator = cache.clone();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let endpoint: Arc<dyn Endpoint> = Arc::new(move |_: RequestContext| {
+            let call = calls.fetch_add(1, Ordering::SeqCst) + 1;
+            let invalidator = invalidator.clone();
+            Box::pin(async move {
+                // A write lands while the first response is being produced.
+                if call == 1 {
+                    invalidator.invalidate("/a").await.unwrap();
+                }
+                call.to_string().into_response()
+            }) as BoxFuture<'static, Response>
+        });
+        let pipeline = Pipeline::new(vec![Arc::new(cache) as BoxMiddleware], endpoint);
+
+        assert_eq!(get(&pipeline, "/a", &[]).await, expect("1", "MISS"));
+        assert_eq!(get(&pipeline, "/a", &[]).await, expect("2", "MISS"));
+        assert_eq!(get(&pipeline, "/a", &[]).await, expect("2", "HIT"));
     }
 
     #[tokio::test]

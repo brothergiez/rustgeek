@@ -13,6 +13,7 @@
 //! authentication or caching.
 
 mod body;
+mod credentialed;
 mod info;
 pub mod lifecycle;
 mod params;
@@ -22,6 +23,7 @@ mod service;
 mod state;
 
 pub use body::Body;
+pub use credentialed::Credentialed;
 pub use info::{ErrorInfo, MatchedRoute};
 pub use params::PathParams;
 pub use remote::RemoteAddr;

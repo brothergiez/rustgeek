@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use forgeapi_context::RequestContext;
 use forgeapi_core::{
-    BoxFuture, ForgeError, HeaderMap, HeaderValue, IntoResponse, Response, header,
+    BoxFuture, Credentialed, ForgeError, HeaderMap, HeaderValue, IntoResponse, Response, header,
 };
 use forgeapi_middleware::{Middleware, Next};
 
@@ -178,6 +178,11 @@ impl Middleware for Authenticate {
                         identity = rbac.expand(identity);
                     }
                     ctx.extensions_mut().insert(identity);
+                    ctx.extensions_mut().insert(Credentialed);
+                    // Keeps a cache in front of this from storing the answer.
+                    let mut response = next.run(ctx).await;
+                    response.extensions_mut().insert(Credentialed);
+                    return response;
                 }
                 Ok(None) => {}
                 Err(error) => return self.reject(error),
