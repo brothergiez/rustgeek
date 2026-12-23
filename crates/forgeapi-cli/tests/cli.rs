@@ -110,6 +110,21 @@ fn creates_a_project() {
 }
 
 #[test]
+fn depends_on_the_git_repository_by_default() {
+    let temp = TempDir::new("git");
+
+    succeed(forge(&temp.0, &["new", "api"]));
+
+    let project = temp.0.join("api");
+    let manifest = read(project.join("Cargo.toml"));
+    assert!(
+        manifest.contains("forgeapi = { git = \"https://"),
+        "{manifest}"
+    );
+    assert!(read(project.join(".cargo/config.toml")).contains("git-fetch-with-cli = true"));
+}
+
+#[test]
 fn generators_wire_new_items_into_the_project() {
     let temp = TempDir::new("make");
     let project = scaffold(&temp);
