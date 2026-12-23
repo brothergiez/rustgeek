@@ -39,6 +39,7 @@ forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.5.0" }
 argon2 = "0.6"
 base64 = "0.23"
 bytes = "1"
+clap = "4.6"
 futures-core = "0.3"
 getrandom = "0.4"
 http = "1"

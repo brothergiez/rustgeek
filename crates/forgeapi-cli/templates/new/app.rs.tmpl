@@ -1,0 +1,22 @@
+//! Assembles the application. Tests build it the same way the server does.
+
+use forgeapi::config::{Config, ConfigError};
+use forgeapi::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
+use forgeapi::prelude::*;
+
+/// Builds the application from its configuration.
+pub fn build(config: Config) -> Result<ForgeApp, ConfigError> {
+    let mut app = ForgeApp::from_config(config)?;
+
+    // Swagger UI at /docs, the document at /openapi.json.
+    app.openapi(OpenApi::new("{{name}}", env!("CARGO_PKG_VERSION")));
+
+    app.middleware(RequestIdMiddleware::new())
+        .middleware(Logger::new())
+        .middleware(SecurityHeaders::new());
+
+    crate::services::register(&mut app);
+    crate::routes::register(&mut app);
+
+    Ok(app)
+}

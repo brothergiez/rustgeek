@@ -1,0 +1,129 @@
+//! `forge`, the command line tool of the ForgeApi framework.
+
+mod make;
+mod names;
+mod new;
+mod project;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Args, Parser, Subcommand};
+
+use crate::make::Kind;
+use crate::project::Project;
+
+/// The result of a command; errors are printed to the user.
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+#[derive(Debug, Parser)]
+#[command(name = "forge", version, about = "Build REST APIs with ForgeApi")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+/// Arguments handed to cargo, such as `--release`.
+#[derive(Debug, Args)]
+struct CargoArgs {
+    /// Arguments passed to cargo, such as `--release`.
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    args: Vec<String>,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Create a new project
+    New {
+        /// The directory to create; its name is the package name
+        name: PathBuf,
+        /// Depend on a local ForgeApi checkout instead of the Git repository
+        #[arg(long)]
+        path: Option<PathBuf>,
+    },
+    /// Run the application (`cargo run`)
+    Serve(CargoArgs),
+    /// Compile the application (`cargo build`)
+    Build(CargoArgs),
+    /// Run the tests (`cargo test`)
+    Test(CargoArgs),
+    /// Type check the application (`cargo check`)
+    Check(CargoArgs),
+    /// Create a controller and register its routes
+    #[command(name = "make:controller")]
+    MakeController {
+        /// Such as `UserController` or `user`
+        name: String,
+    },
+    /// Create a service and register it in the container
+    #[command(name = "make:service")]
+    MakeService {
+        /// Such as `UserService` or `user`
+        name: String,
+    },
+    /// Create a model
+    #[command(name = "make:model")]
+    MakeModel {
+        /// Such as `User`
+        name: String,
+    },
+    /// Create a middleware
+    #[command(name = "make:middleware")]
+    MakeMiddleware {
+        /// Such as `AuthMiddleware` or `auth`
+        name: String,
+    },
+}
+
+fn main() -> ExitCode {
+    match run(Cli::parse().command) {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("error: {error}");
+            // Such as why a database refused the connection.
+            let mut cause = error.source();
+            while let Some(error) = cause {
+                eprintln!("  caused by: {error}");
+                cause = error.source();
+            }
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(command: Command) -> Result<ExitCode> {
+    let project = || Project::find(&std::env::current_dir()?);
+    match command {
+        Command::New { name, path } => new::create(&name, path.as_deref())?,
+        Command::Serve(cargo) => return project()?.cargo("run", &cargo.args),
+        Command::Build(cargo) => return project()?.cargo("build", &cargo.args),
+        Command::Test(cargo) => return project()?.cargo("test", &cargo.args),
+        Command::Check(cargo) => return project()?.cargo("check", &cargo.args),
+        Command::MakeController { name } => make::generate(&project()?, Kind::Controller, &name)?,
+        Command::MakeService { name } => make::generate(&project()?, Kind::Service, &name)?,
+        Command::MakeModel { name } => make::generate(&project()?, Kind::Model, &name)?,
+        Command::MakeMiddleware { name } => make::generate(&project()?, Kind::Middleware, &name)?,
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    use super::*;
+
+    #[test]
+    fn declares_a_consistent_command_line() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn passes_flags_to_cargo() {
+        let cli = Cli::parse_from(["forge", "build", "--release", "--locked"]);
+        let Command::Build(cargo) = cli.command else {
+            panic!("expected build");
+        };
+        assert_eq!(cargo.args, ["--release", "--locked"]);
+    }
+}

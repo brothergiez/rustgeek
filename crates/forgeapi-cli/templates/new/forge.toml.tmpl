@@ -1,0 +1,14 @@
+# Any key can be overridden with an environment variable, for example
+# FORGE_SERVER__PORT=8080.
+
+[server]
+host = "127.0.0.1"
+port = 3000
+
+[logging]
+level = "info"
+format = "pretty"
+
+[database]
+# Used by `forge migrate`. Set DATABASE_URL in `.env` or the environment.
+url = "${DATABASE_URL:-}"

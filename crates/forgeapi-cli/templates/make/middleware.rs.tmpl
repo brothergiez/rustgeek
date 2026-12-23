@@ -1,0 +1,11 @@
+use forgeapi::prelude::*;
+
+/// Add it with `app.middleware({{function}}())`, or to a controller with
+/// `#[controller("/path", middleware = {{function}}())]`.
+pub fn {{function}}() -> impl Middleware {
+    from_fn(|ctx: RequestContext, next: Next| async move {
+        // Before the handler.
+        next.run(ctx).await
+        // To change the response, bind it before returning it.
+    })
+}
