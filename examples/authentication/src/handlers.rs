@@ -86,7 +86,11 @@ pub async fn login(
     let hash = user.as_ref().map(|user| user.password_hash.as_str());
     // Unknown emails take as long as wrong passwords and answer the same.
     let valid = passwords.verify(input.password, hash).await?;
-    let Some(user) = user.filter(|_| valid) else {
+    // Verifying takes a while, so the role is read again: it may have changed.
+    let user = user
+        .filter(|_| valid)
+        .and_then(|user| store.user(&user.id.to_string()));
+    let Some(user) = user else {
         return Err(
             ForgeError::unauthorized("Invalid email or password").with_code("INVALID_CREDENTIALS")
         );
