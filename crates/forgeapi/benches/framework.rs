@@ -9,6 +9,7 @@
 #![allow(missing_docs)]
 
 use std::hint::black_box;
+use std::sync::Arc;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use forgeapi::auth::{Authenticate, Claims, Jwt, Require};
@@ -34,6 +35,17 @@ fn items(count: u64) -> Vec<Item> {
             active: id % 2 == 0,
         })
         .collect()
+}
+
+/// Serialized without copying, so that the benchmark measures serialization
+/// rather than cloning the list.
+#[derive(Clone)]
+struct Shared(Arc<Vec<Item>>);
+
+impl Serialize for Shared {
+    fn serialize<S: forgeapi::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
 }
 
 fn runtime() -> Runtime {
@@ -88,7 +100,7 @@ fn routing(c: &mut Criterion) {
 }
 
 fn bodies(c: &mut Criterion) {
-    let list = items(100);
+    let list = Shared(Arc::new(items(100)));
     let large = Bytes::from(vec![b'x'; 1 << 20]);
     let mut app = ForgeApp::new();
     app.get("/items", move || {
