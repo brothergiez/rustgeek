@@ -17,6 +17,7 @@ forgeapi-core.workspace = true
 forgeapi-jobs.workspace = true
 
 redis.workspace = true
+rustls.workspace = true
 
 [dev-dependencies]
 forgeapi-jobs = { workspace = true, features = ["conformance"] }
