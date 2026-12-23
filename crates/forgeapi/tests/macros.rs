@@ -14,7 +14,7 @@ fn is_slug(value: &str) -> bool {
 }
 
 fn even(value: &u32) -> Result<(), &'static str> {
-    if value % 2 == 0 {
+    if value & 1 == 0 {
         Ok(())
     } else {
         Err("Must be even")
