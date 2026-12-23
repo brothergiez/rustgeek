@@ -183,8 +183,8 @@ impl Jwt {
         }
         Ok(Self::from_keys(
             Algorithm::HS256,
-            Some(EncodingKey::from_secret(secret)),
-            DecodingKey::from_secret(secret),
+            Some(EncodingKey::from_secret(secret).map_err(key_error)?),
+            DecodingKey::from_secret(secret).map_err(key_error)?,
         ))
     }
 
@@ -389,7 +389,7 @@ mod tests {
         let expired = jsonwebtoken::encode(
             &Header::new(Algorithm::HS256),
             &serde_json::json!({ "sub": "42", "exp": now() - 10 }),
-            &EncodingKey::from_secret(SECRET.as_bytes()),
+            &EncodingKey::from_secret(SECRET.as_bytes()).unwrap(),
         )
         .unwrap();
         assert!(matches!(
