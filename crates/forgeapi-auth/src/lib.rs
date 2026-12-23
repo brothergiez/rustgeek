@@ -2,6 +2,7 @@
 //!
 //! - [`Authenticate`]: middleware that identifies the caller as an [`Identity`].
 //! - [`Require`]: route guards for roles, permissions and custom policies.
+//! - [`Rbac`]: role to permission mapping with inheritance.
 //! - [`Jwt`] and [`Claims`]: signed access tokens (HS256, RS256, EdDSA).
 //! - [`PasswordHasher`]: Argon2id password hashing that does not block the
 //!   async runtime.
@@ -18,6 +19,7 @@ mod identity;
 mod jwt;
 mod password;
 mod random;
+mod rbac;
 
 pub use authenticate::{Authenticate, Authenticator};
 pub use error::AuthError;
@@ -25,3 +27,4 @@ pub use guard::Require;
 pub use identity::Identity;
 pub use jwt::{Claims, Jwt};
 pub use password::PasswordHasher;
+pub use rbac::Rbac;

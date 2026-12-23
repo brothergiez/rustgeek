@@ -7,7 +7,7 @@ use forgeapi_core::{
 };
 use forgeapi_middleware::{Middleware, Next};
 
-use crate::{AuthError, Identity, Jwt};
+use crate::{AuthError, Identity, Jwt, Rbac};
 
 /// One way of proving who is calling, such as a bearer token or an API key.
 ///
@@ -92,6 +92,7 @@ impl Authenticator for Jwt {
 pub struct Authenticate {
     methods: Vec<Arc<dyn Authenticator>>,
     optional: bool,
+    rbac: Option<Arc<Rbac>>,
 }
 
 impl Authenticate {
@@ -100,6 +101,7 @@ impl Authenticate {
         Self {
             methods: vec![Arc::new(authenticator)],
             optional: false,
+            rbac: None,
         }
     }
 
@@ -114,6 +116,13 @@ impl Authenticate {
     #[must_use]
     pub fn optional(mut self) -> Self {
         self.optional = true;
+        self
+    }
+
+    /// Grants each caller the permissions of their roles.
+    #[must_use]
+    pub fn rbac(mut self, rbac: Rbac) -> Self {
+        self.rbac = Some(Arc::new(rbac));
         self
     }
 
@@ -160,7 +169,10 @@ impl Middleware for Authenticate {
             // The future must not borrow the context, whose body is not `Sync`.
             let headers = ctx.headers().clone();
             match self.identify(&headers).await {
-                Ok(Some(identity)) => {
+                Ok(Some(mut identity)) => {
+                    if let Some(rbac) = &self.rbac {
+                        identity = rbac.expand(identity);
+                    }
                     ctx.extensions_mut().insert(identity);
                 }
                 Ok(None) => {}

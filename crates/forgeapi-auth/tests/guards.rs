@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use forgeapi_auth::{Authenticate, Claims, Identity, Jwt, Require};
+use forgeapi_auth::{Authenticate, Claims, Identity, Jwt, Rbac, Require};
 use forgeapi_context::RequestContext;
 use forgeapi_controller::FromContext;
 use forgeapi_core::{Body, BoxFuture, IntoResponse, Request, Response, StatusCode, header};
@@ -106,4 +106,19 @@ async fn guards_check_roles_permissions_and_policies() {
 
     let response = send(guarded(Require::authenticated()), None).await;
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn roles_grant_permissions_through_rbac() {
+    let rbac = Rbac::new()
+        .role("viewer", ["posts:read"])
+        .inherits("editor", "viewer");
+    let chain = vec![
+        Arc::new(Authenticate::new(jwt()).rbac(rbac)) as BoxMiddleware,
+        Arc::new(Require::permission("posts:read")) as BoxMiddleware,
+        Arc::new(Require::role("viewer")) as BoxMiddleware,
+    ];
+
+    let response = send(chain, Some(&bearer(Claims::new("ed").role("editor")))).await;
+    assert_eq!(response.status(), StatusCode::OK);
 }

@@ -6,6 +6,7 @@ Authentication and authorization for the
 - `Authenticate`: middleware for bearer tokens and custom `Authenticator`s,
   attaching an `Identity` that handlers take as an argument.
 - `Require`: guards for roles, permissions (with wildcards) and policies.
+- `Rbac`: role to permission mapping with inheritance.
 - `Jwt` and `Claims`: access tokens signed with HS256, RS256 or EdDSA, one
   algorithm per key, with expiry, issuer and audience checks.
 - `PasswordHasher`: Argon2id password hashing with OWASP parameters, run off the
