@@ -39,7 +39,7 @@ pub mod time;
 mod value;
 
 pub use builder::{Delete, Insert, Order, Select, Update};
-pub use database::{Database, Query, Transaction};
+pub use database::{Database, DatabaseStatistics, Query, Transaction};
 pub use dialect::Dialect;
 pub use driver::ExecResult;
 pub use error::{ConstraintKind, DbError};

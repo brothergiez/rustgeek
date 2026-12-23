@@ -1,5 +1,7 @@
 use std::fmt;
 use std::marker::PhantomData;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use tokio::time::Instant;
@@ -39,6 +41,32 @@ use crate::value::Value;
 pub struct Database {
     pool: Pool,
     slow_query_threshold: Option<Duration>,
+    counters: Arc<Counters>,
+}
+
+#[derive(Default)]
+struct Counters {
+    queries: AtomicU64,
+    errors: AtomicU64,
+    nanos: AtomicU64,
+}
+
+/// What a [`Database`] has done so far, for monitoring.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct DatabaseStatistics {
+    /// Statements and batches run, including failed ones.
+    pub queries: u64,
+    /// Statements and batches that failed.
+    pub errors: u64,
+    /// Time spent running them.
+    pub query_time: Duration,
+    /// Open connections, in use or idle.
+    pub connections: u32,
+    /// Idle connections.
+    pub idle_connections: u32,
+    /// The largest number of connections the pool opens.
+    pub max_connections: u32,
 }
 
 impl Database {
@@ -60,6 +88,7 @@ impl Database {
         Self {
             pool,
             slow_query_threshold: None,
+            counters: Arc::default(),
         }
     }
 
@@ -72,6 +101,18 @@ impl Database {
     /// The connection pool.
     pub fn pool(&self) -> &Pool {
         &self.pool
+    }
+
+    /// Query counts and pool usage, shared by every clone.
+    pub fn statistics(&self) -> DatabaseStatistics {
+        DatabaseStatistics {
+            queries: self.counters.queries.load(Ordering::Relaxed),
+            errors: self.counters.errors.load(Ordering::Relaxed),
+            query_time: Duration::from_nanos(self.counters.nanos.load(Ordering::Relaxed)),
+            connections: self.pool.size(),
+            idle_connections: u32::try_from(self.pool.num_idle()).unwrap_or(u32::MAX),
+            max_connections: self.pool.options().get_max_connections(),
+        }
     }
 
     /// The SQL dialect of the database.
@@ -184,6 +225,13 @@ impl Database {
         rows: impl FnOnce(&T) -> u64,
     ) {
         let elapsed = started.elapsed();
+        let counters = &self.counters;
+        counters.queries.fetch_add(1, Ordering::Relaxed);
+        counters
+            .errors
+            .fetch_add(u64::from(result.is_err()), Ordering::Relaxed);
+        let nanos = u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX);
+        counters.nanos.fetch_add(nanos, Ordering::Relaxed);
         let elapsed_ms = elapsed.as_secs_f64() * 1000.0;
         match result {
             Ok(value) => {
@@ -662,6 +710,21 @@ mod tests {
             assert_eq!(db.pool().size(), 0, "{needle}");
             assert_eq!(db.pool().num_idle(), 0, "{needle}");
         }
+    }
+
+    #[tokio::test]
+    async fn counts_queries() {
+        let state = MockState::new();
+        let db = database(&state);
+        db.sql("SELECT 1").execute().await.unwrap();
+        let mut tx = db.begin().await.unwrap();
+        state.push_error(DbError::NotFound);
+        assert!(tx.sql("SELECT 2").execute().await.is_err());
+
+        let statistics = db.statistics();
+        assert_eq!((statistics.queries, statistics.errors), (2, 1));
+        assert_eq!(statistics.connections, 1);
+        assert_eq!(statistics.idle_connections, 0);
     }
 
     #[tokio::test]
