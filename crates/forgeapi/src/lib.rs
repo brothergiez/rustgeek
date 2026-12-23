@@ -44,7 +44,7 @@
 //! | root items | `forgeapi-core` | bodies, responses, state, lifecycle |
 //! | [`router`] | `forgeapi-router` | routing engine |
 //! | [`context`] | `forgeapi-context` | request context |
-//! | [`controller`] | `forgeapi-controller` | handlers, extractors and controllers |
+//! | [`controller`](mod@controller) | `forgeapi-controller` | handlers, extractors and controllers |
 //! | [`middleware`] | `forgeapi-middleware` | middleware engine |
 //! | [`di`] | `forgeapi-di` | dependency injection |
 //! | [`validation`] | `forgeapi-validation` | request validation |
@@ -96,7 +96,7 @@ pub use forgeapi_core::{
 };
 
 #[cfg(feature = "macros")]
-pub use forgeapi_macros::{Injectable, Validate};
+pub use forgeapi_macros::{Injectable, Validate, controller, routes};
 
 pub use serde;
 pub use serde_json;
@@ -120,7 +120,7 @@ pub mod prelude {
     };
     pub use forgeapi_di::{Container, Injectable, Lifetime};
     #[cfg(feature = "macros")]
-    pub use forgeapi_macros::{Injectable, Validate};
+    pub use forgeapi_macros::{Injectable, Validate, controller, routes};
     pub use forgeapi_middleware::{Middleware, Next, from_fn};
     pub use forgeapi_serializer::json;
     pub use forgeapi_validation::{Validate, ValidationErrors, Validator};

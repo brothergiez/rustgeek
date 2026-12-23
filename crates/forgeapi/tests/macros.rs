@@ -166,3 +166,72 @@ async fn derived_services_are_injected() {
     assert_eq!(app.get("/").send().await.text(), "1");
     assert_eq!(app.get("/").send().await.text(), "2");
 }
+
+#[derive(Default)]
+struct Catalog(AtomicUsize);
+
+fn tag(value: &'static str) -> impl Middleware {
+    from_fn(move |ctx: RequestContext, next: Next| async move {
+        let mut response = next.run(ctx).await;
+        response
+            .headers_mut()
+            .append("x-tag", forgeapi::HeaderValue::from_static(value));
+        response
+    })
+}
+
+#[controller("/books", middleware = tag("controller"))]
+struct BookController {
+    catalog: Arc<Catalog>,
+    #[inject(default)]
+    greeting: &'static str,
+}
+
+#[routes]
+impl BookController {
+    #[get]
+    async fn index(&self) -> String {
+        format!("{}{}", self.greeting, self.catalog.0.load(Ordering::SeqCst))
+    }
+
+    #[post("", name = "books.store", middleware = tag("route"))]
+    async fn store(&self, body: String) -> (StatusCode, String) {
+        self.catalog.0.fetch_add(1, Ordering::SeqCst);
+        (StatusCode::CREATED, body)
+    }
+
+    #[put("/:id<uint>")]
+    #[patch("/:id<uint>")]
+    async fn update(self: Arc<Self>, Path(id): Path<u64>) -> String {
+        self.label(id)
+    }
+
+    #[get("/version")]
+    fn version() -> &'static str {
+        "1"
+    }
+
+    fn label(&self, id: u64) -> String {
+        format!("book {id}")
+    }
+}
+
+#[tokio::test]
+async fn controllers_declare_routes_with_attributes() {
+    let mut app = ForgeApp::new();
+    app.services().instance(Catalog::default());
+    app.controller::<BookController>();
+    assert_eq!(app.url_for("books.store", &[]).unwrap(), "/books");
+    let app = app.into_test_client();
+
+    let response = app.post("/books").body("Dune").send().await;
+    response.assert_status(201);
+    assert_eq!(response.text(), "Dune");
+    let tags: Vec<_> = response.headers().get_all("x-tag").iter().collect();
+    assert_eq!(tags, ["route", "controller"]);
+
+    assert_eq!(app.get("/books").send().await.text(), "1");
+    assert_eq!(app.put("/books/7").send().await.text(), "book 7");
+    assert_eq!(app.patch("/books/8").send().await.text(), "book 8");
+    assert_eq!(app.get("/books/version").send().await.text(), "1");
+}

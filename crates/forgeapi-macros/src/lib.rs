@@ -3,12 +3,13 @@
 //! These macros generate code that refers to `::forgeapi`, so use them through
 //! the facade crate, which re-exports them (feature `macros`, on by default).
 
+mod controller;
 mod injectable;
 mod serde_names;
 mod validate;
 
 use proc_macro::TokenStream;
-use syn::{DeriveInput, parse_macro_input};
+use syn::{DeriveInput, ItemImpl, ItemStruct, parse_macro_input};
 
 /// Implements `Validate` from `#[validate(...)]` attributes.
 ///
@@ -63,6 +64,64 @@ pub fn derive_validate(input: TokenStream) -> TokenStream {
 pub fn derive_injectable(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     injectable::derive(input)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Declares a controller: injects its fields like `#[derive(Injectable)]` and
+/// sets the path prefix of the routes declared by [`macro@routes`].
+///
+/// `middleware = expr` adds middleware to every route and can be repeated.
+///
+/// ```ignore
+/// #[controller("/users", middleware = Require::role("admin"))]
+/// struct UserController {
+///     users: Arc<UserService>,
+/// }
+/// ```
+#[proc_macro_attribute]
+pub fn controller(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let arguments = parse_macro_input!(arguments as controller::ControllerArgs);
+    let item = parse_macro_input!(item as ItemStruct);
+    controller::controller(arguments, item)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Turns the annotated methods of a [`macro@controller`] into routes.
+///
+/// Methods marked `#[get]`, `#[post]`, `#[put]`, `#[patch]`, `#[delete]`,
+/// `#[options]` or `#[head]` take `&self` (or `self: Arc<Self>`) followed by
+/// extractors. Each attribute accepts a path relative to the prefix,
+/// `name = "..."` and `middleware = expr`.
+///
+/// ```ignore
+/// #[routes]
+/// impl UserController {
+///     #[get("", name = "users.index")]
+///     async fn index(&self) -> Json<Vec<User>> {
+///         Json(self.users.list())
+///     }
+///
+///     #[delete("/:id<uint>", middleware = Require::permission("users:delete"))]
+///     async fn destroy(&self, Path(id): Path<u64>) -> ForgeResult<StatusCode> {
+///         self.users.delete(id)?;
+///         Ok(StatusCode::NO_CONTENT)
+///     }
+/// }
+/// ```
+#[proc_macro_attribute]
+pub fn routes(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    if !arguments.is_empty() {
+        return syn::Error::new(
+            proc_macro2::Span::call_site(),
+            "`#[routes]` takes no arguments; configure `#[controller]` instead",
+        )
+        .into_compile_error()
+        .into();
+    }
+    let item = parse_macro_input!(item as ItemImpl);
+    controller::routes(item)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

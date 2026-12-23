@@ -6,3 +6,5 @@ the facade crate (feature `macros`, on by default).
 
 - `#[derive(Validate)]`: request validation rules as field attributes.
 - `#[derive(Injectable)]`: constructor injection for services.
+- `#[controller]` and `#[routes]`: controllers with `#[get]`, `#[post]` and the
+  other method attributes.

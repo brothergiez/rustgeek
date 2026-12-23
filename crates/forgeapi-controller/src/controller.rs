@@ -63,6 +63,22 @@ pub trait Controller: Injectable {
     fn routes(routes: &mut ControllerRoutes<Self>);
 }
 
+/// The prefix and middleware of a controller declared with `#[controller]`.
+///
+/// `#[routes]` uses it to implement [`Controller`]; there is no need to implement
+/// it by hand.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` needs `#[controller(\"/prefix\")]` to use `#[routes]`",
+    label = "add `#[controller]` to this type"
+)]
+pub trait ControllerDefinition: Sized {
+    /// The path prefix of every route.
+    const PREFIX: &'static str;
+
+    /// Adds the controller's middleware.
+    fn configure(routes: &mut ControllerRoutes<Self>);
+}
+
 /// Resolves the current request's controller instance.
 impl<C: Controller> FromContext for Arc<C> {
     async fn from_context(ctx: &mut RequestContext) -> ForgeResult<Self> {

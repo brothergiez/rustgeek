@@ -32,7 +32,7 @@ mod inject;
 mod path;
 mod valid;
 
-pub use controller::{Controller, ControllerRoute, ControllerRoutes};
+pub use controller::{Controller, ControllerDefinition, ControllerRoute, ControllerRoutes};
 pub use extract::{Extension, FromContext, Path, Query, State};
 pub use forgeapi_context::RequestId;
 pub use forgeapi_serializer::Json;
