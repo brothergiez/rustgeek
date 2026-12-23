@@ -19,6 +19,8 @@
 //! ```
 
 mod guard;
+#[cfg(feature = "tls")]
+mod tls;
 
 use std::convert::Infallible;
 use std::future::Future;
@@ -36,11 +38,14 @@ use http_body::Body as _;
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, ToSocketAddrs};
 use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinSet;
 
 use crate::guard::{InFlight, Tracked, WriteTimeout, idle};
+#[cfg(feature = "tls")]
+pub use crate::tls::TlsConfig;
 
 /// How long a connection being closed for being idle may take to send what is
 /// left.
@@ -72,6 +77,9 @@ pub struct ServerConfig {
     /// Maximum number of requests in progress on one HTTP/2 connection.
     /// Defaults to 100.
     pub max_concurrent_streams: u32,
+    /// Serves HTTPS with this certificate. Requires the `tls` feature.
+    #[cfg(feature = "tls")]
+    pub tls: Option<TlsConfig>,
 }
 
 impl Default for ServerConfig {
@@ -84,6 +92,8 @@ impl Default for ServerConfig {
             idle_timeout: Some(Duration::from_secs(60)),
             write_timeout: Some(Duration::from_secs(30)),
             max_concurrent_streams: 100,
+            #[cfg(feature = "tls")]
+            tls: None,
         }
     }
 }
@@ -128,6 +138,14 @@ impl ServerConfig {
     #[must_use]
     pub fn max_concurrent_streams(mut self, streams: u32) -> Self {
         self.max_concurrent_streams = streams;
+        self
+    }
+
+    /// Serves HTTPS, and only HTTPS.
+    #[cfg(feature = "tls")]
+    #[must_use]
+    pub fn tls(mut self, tls: TlsConfig) -> Self {
+        self.tls = Some(tls);
         self
     }
 
@@ -181,7 +199,7 @@ impl Server {
     {
         let Self { listener, config } = self;
         let service = Arc::new(service);
-        let builder = connection_builder(&config);
+        let builder = Arc::new(connection_builder(&config));
         let mut connections = JoinSet::new();
         let (stop, stopped) = watch::channel(false);
         let limiter = config.max_connections.map(|n| Arc::new(Semaphore::new(n)));
@@ -244,32 +262,49 @@ impl Server {
                 });
 
             let stream = WriteTimeout::new(stream, config.write_timeout);
-            let connection = builder
-                .serve_connection_with_upgrades(TokioIo::new(stream), hyper_service)
-                .into_owned();
+            let builder = builder.clone();
+            #[cfg_attr(not(feature = "tls"), allow(unused_mut))]
             let mut stopped = stopped.clone();
             let idle_timeout = config.idle_timeout;
+            #[cfg(feature = "tls")]
+            let tls = config.tls.clone();
+            #[cfg(feature = "tls")]
+            let handshake_timeout = config
+                .header_read_timeout
+                .unwrap_or(Duration::from_secs(10));
 
-            connections.spawn(async move {
-                let mut connection = std::pin::pin!(connection);
-                let result = tokio::select! {
-                    result = connection.as_mut() => result,
-                    () = async { drop(stopped.wait_for(|stop| *stop).await) } => {
-                        connection.as_mut().graceful_shutdown();
-                        connection.await
-                    }
-                    () = idle(&mut in_flight, idle_timeout) => {
-                        connection.as_mut().graceful_shutdown();
-                        tokio::select! {
-                            result = connection => result,
-                            () = idle(&mut in_flight, Some(CLOSE_GRACE)) => return,
+            let connection = async move {
+                #[cfg(feature = "tls")]
+                if let Some(tls) = tls {
+                    let handshake = tokio::time::timeout(handshake_timeout, tls.accept(stream));
+                    let handshake = tokio::select! {
+                        handshake = handshake => handshake,
+                        () = async { drop(stopped.wait_for(|stop| *stop).await) } => return,
+                    };
+                    match handshake {
+                        Ok(Ok(stream)) => {
+                            let close = Close {
+                                stopped,
+                                in_flight: &mut in_flight,
+                                idle_timeout,
+                            };
+                            drive(&builder, stream, hyper_service, close, remote).await;
                         }
+                        Ok(Err(error)) => {
+                            tracing::debug!(%error, peer = %remote, "TLS handshake failed");
+                        }
+                        Err(_) => tracing::debug!(peer = %remote, "TLS handshake timed out"),
                     }
-                };
-                if let Err(err) = result {
-                    tracing::debug!(error = %err, peer = %remote, "connection closed with error");
+                    return;
                 }
-            });
+                let close = Close {
+                    stopped,
+                    in_flight: &mut in_flight,
+                    idle_timeout,
+                };
+                drive(&builder, stream, hyper_service, close, remote).await;
+            };
+            connections.spawn(connection);
         }
 
         drop(listener);
@@ -291,6 +326,55 @@ impl Server {
         }
 
         Ok(())
+    }
+}
+
+/// When to close a connection the client keeps open.
+struct Close<'a> {
+    stopped: watch::Receiver<bool>,
+    in_flight: &'a mut watch::Receiver<usize>,
+    idle_timeout: Option<Duration>,
+}
+
+/// Serves one connection until either side closes it.
+async fn drive<I, S>(
+    builder: &Builder<TokioExecutor>,
+    stream: I,
+    service: S,
+    close: Close<'_>,
+    remote: SocketAddr,
+) where
+    I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+    S: hyper::service::Service<
+            hyper::Request<Incoming>,
+            Response = hyper::Response<Tracked>,
+            Error = Infallible,
+        >,
+    S::Future: Send + 'static,
+{
+    let Close {
+        mut stopped,
+        in_flight,
+        idle_timeout,
+    } = close;
+    let connection = builder.serve_connection_with_upgrades(TokioIo::new(stream), service);
+    let mut connection = std::pin::pin!(connection);
+    let result = tokio::select! {
+        result = connection.as_mut() => result,
+        () = async { drop(stopped.wait_for(|stop| *stop).await) } => {
+            connection.as_mut().graceful_shutdown();
+            connection.await
+        }
+        () = idle(in_flight, idle_timeout) => {
+            connection.as_mut().graceful_shutdown();
+            tokio::select! {
+                result = connection => result,
+                () = idle(in_flight, Some(CLOSE_GRACE)) => return,
+            }
+        }
+    };
+    if let Err(err) = result {
+        tracing::debug!(error = %err, peer = %remote, "connection closed with error");
     }
 }
 
@@ -460,6 +544,61 @@ mod tests {
             .expect("the endless body delayed shutdown");
         // The chunked body was completed, not cut off.
         assert!(received.ends_with(b"0\r\n\r\n"), "{received:?}");
+    }
+
+    #[cfg(feature = "tls")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn serves_https() {
+        use tokio_rustls::TlsConnector;
+        use tokio_rustls::rustls::pki_types::ServerName;
+        use tokio_rustls::rustls::{ClientConfig, RootCertStore, crypto::aws_lc_rs};
+
+        let signed = rcgen::generate_simple_self_signed(["localhost".to_owned()]).unwrap();
+        let tls = TlsConfig::from_pem(
+            signed.cert.pem().as_bytes(),
+            signed.signing_key.serialize_pem().as_bytes(),
+        )
+        .unwrap();
+        let service = service_fn(|request: Request| async move {
+            format!("{:?}", request.version()).into_response()
+        });
+        let (addr, _server) = serve(ServerConfig::default().tls(tls), service).await;
+
+        let mut roots = RootCertStore::empty();
+        roots.add(signed.cert.der().clone()).unwrap();
+        let mut client =
+            ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_root_certificates(roots)
+                .with_no_client_auth();
+        client.alpn_protocols = vec![b"http/1.1".to_vec()];
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let name = ServerName::try_from("localhost").unwrap();
+        let mut stream = TlsConnector::from(Arc::new(client))
+            .connect(name, stream)
+            .await
+            .unwrap();
+        assert_eq!(stream.get_ref().1.alpn_protocol(), Some(&b"http/1.1"[..]));
+        stream
+            .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await.unwrap();
+        assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+
+        // Plain HTTP gets no answer.
+        let response = raw_request(addr, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n").await;
+        assert!(!response.contains("HTTP/1.1 200"), "{response}");
+    }
+
+    #[cfg(feature = "tls")]
+    #[test]
+    fn rejects_unusable_certificates() {
+        assert!(TlsConfig::from_pem(b"", b"").is_err());
+        let error = TlsConfig::from_pem_files("missing.pem", "missing.key").unwrap_err();
+        assert!(error.to_string().contains("missing.pem"), "{error}");
     }
 
     async fn serve<S: Service>(config: ServerConfig, service: S) -> (SocketAddr, TestServer) {

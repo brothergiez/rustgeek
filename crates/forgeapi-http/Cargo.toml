@@ -11,6 +11,10 @@ repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
+[features]
+## HTTPS, with rustls.
+tls = ["dep:tokio-rustls"]
+
 [dependencies]
 forgeapi-core.workspace = true
 
@@ -19,10 +23,16 @@ http-body.workspace = true
 hyper = { workspace = true, features = ["server", "http1", "http2"] }
 hyper-util = { workspace = true, features = ["tokio", "server", "server-auto", "server-graceful", "http1", "http2"] }
 tokio = { workspace = true, features = ["net", "rt", "time", "sync", "macros"] }
+tokio-rustls = { workspace = true, optional = true }
 tracing.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "io-util", "macros"] }
+rcgen.workspace = true
+tokio-rustls.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "io-util", "macros", "test-util"] }
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true
