@@ -144,10 +144,11 @@ impl<R: IntoResponse> IntoResponse for (StatusCode, HeaderMap, R) {
 
 impl IntoResponse for ForgeError {
     fn into_response(self) -> Response {
+        // Messages may quote the request, so they are logged escaped.
         if self.is_server_error() {
-            tracing::error!(error = %self, "request failed with a server error");
+            tracing::error!(error = ?self.to_string(), "request failed with a server error");
         } else {
-            tracing::debug!(error = %self, "request failed with a client error");
+            tracing::debug!(error = ?self.to_string(), "request failed with a client error");
         }
 
         let mut response = with_content_type(self.to_json(), APPLICATION_JSON);
