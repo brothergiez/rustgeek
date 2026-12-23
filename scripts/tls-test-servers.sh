@@ -3,16 +3,16 @@
 # a throwaway authority, for the TLS integration tests:
 #
 #   eval "$(scripts/tls-test-servers.sh)"
-#   cargo test -p forgeapi-postgres -p forgeapi-mysql -p forgeapi-redis
+#   cargo test -p rustgeek-postgres -p rustgeek-mysql -p rustgeek-redis
 #
 # Remove them with `scripts/tls-test-servers.sh stop`.
 set -eu
 
-names="forgeapi-tls-pg forgeapi-tls-mysql forgeapi-tls-redis"
+names="rustgeek-tls-pg rustgeek-tls-mysql rustgeek-tls-redis"
 docker rm -f $names >/dev/null 2>&1 || true
 [ "${1:-}" = stop ] && exit 0
 
-certs=${TMPDIR:-/tmp}/forgeapi-tls
+certs=${TMPDIR:-/tmp}/rustgeek-tls
 rm -rf "$certs"
 mkdir -p "$certs"
 (
@@ -31,7 +31,7 @@ mkdir -p "$certs"
     chmod 644 ./*
 ) >/dev/null 2>&1
 
-docker run -d --name forgeapi-tls-pg -p 127.0.0.1:55433:5432 -v "$certs:/certs:ro" \
+docker run -d --name rustgeek-tls-pg -p 127.0.0.1:55433:5432 -v "$certs:/certs:ro" \
     -e POSTGRES_PASSWORD=forge --entrypoint sh postgres:17-alpine -c '
         cp /certs/server.crt /certs/server.key /var/lib/postgresql/
         chown postgres /var/lib/postgresql/server.*
@@ -40,12 +40,12 @@ docker run -d --name forgeapi-tls-pg -p 127.0.0.1:55433:5432 -v "$certs:/certs:r
             -c ssl_cert_file=/var/lib/postgresql/server.crt \
             -c ssl_key_file=/var/lib/postgresql/server.key' >/dev/null
 
-docker run -d --name forgeapi-tls-mysql -p 127.0.0.1:53307:3306 -v "$certs:/certs:ro" \
+docker run -d --name rustgeek-tls-mysql -p 127.0.0.1:53307:3306 -v "$certs:/certs:ro" \
     -e MYSQL_ROOT_PASSWORD=forge -e MYSQL_DATABASE=forge_test mysql:8.4 \
     --ssl-ca=/certs/ca.crt --ssl-cert=/certs/server.crt --ssl-key=/certs/server.key \
     --require-secure-transport=ON >/dev/null
 
-docker run -d --name forgeapi-tls-redis -p 127.0.0.1:56381:6379 -v "$certs:/certs:ro" \
+docker run -d --name rustgeek-tls-redis -p 127.0.0.1:56381:6379 -v "$certs:/certs:ro" \
     redis:8-alpine redis-server --port 0 --tls-port 6379 --tls-auth-clients no \
     --tls-cert-file /certs/server.crt --tls-key-file /certs/server.key \
     --tls-ca-cert-file /certs/ca.crt >/dev/null
@@ -59,13 +59,13 @@ wait_for() {
     done
 }
 # Over TCP, which the servers open only once initialized.
-wait_for docker exec forgeapi-tls-pg pg_isready -h 127.0.0.1 -U postgres
-wait_for docker exec forgeapi-tls-mysql mysql -h 127.0.0.1 -uroot -pforge -e 'SELECT 1'
-wait_for docker exec forgeapi-tls-redis redis-cli --tls --cacert /certs/ca.crt -h localhost ping
+wait_for docker exec rustgeek-tls-pg pg_isready -h 127.0.0.1 -U postgres
+wait_for docker exec rustgeek-tls-mysql mysql -h 127.0.0.1 -uroot -pforge -e 'SELECT 1'
+wait_for docker exec rustgeek-tls-redis redis-cli --tls --cacert /certs/ca.crt -h localhost ping
 
 cat <<EOF
-export FORGEAPI_TEST_TLS_CA=$certs/ca.crt
-export FORGEAPI_TEST_POSTGRES_TLS_URL=postgres://postgres:forge@localhost:55433/postgres
-export FORGEAPI_TEST_MYSQL_TLS_URL=mysql://root:forge@localhost:53307/forge_test
-export FORGEAPI_TEST_REDIS_TLS_URL=rediss://localhost:56381
+export RUSTGEEK_TEST_TLS_CA=$certs/ca.crt
+export RUSTGEEK_TEST_POSTGRES_TLS_URL=postgres://postgres:forge@localhost:55433/postgres
+export RUSTGEEK_TEST_MYSQL_TLS_URL=mysql://root:forge@localhost:53307/forge_test
+export RUSTGEEK_TEST_REDIS_TLS_URL=rediss://localhost:56381
 EOF

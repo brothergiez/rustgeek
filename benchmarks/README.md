@@ -2,7 +2,7 @@
 
 Two kinds of measurement:
 
-- **Request path** (Criterion, `crates/forgeapi/benches`): the time ForgeApi
+- **Request path** (Criterion, `crates/rustgeek/benches`): the time ForgeApi
   itself spends on a request, in process and without sockets.
 - **Load comparison** (`benchmarks/run.sh`): throughput and latency over HTTP
   of equivalent servers built with ForgeApi, Axum, Actix Web, Fastify and
@@ -28,8 +28,8 @@ before drawing conclusions.
 ## Request path
 
 ```console
-$ FORGEAPI_BENCH_POSTGRES_URL=postgres://user:password@localhost:5432/db \
-    cargo bench -p forgeapi --features auth,postgres
+$ RUSTGEEK_BENCH_POSTGRES_URL=postgres://user:password@localhost:5432/db \
+    cargo bench -p rustgeek --features auth,postgres
 ```
 
 The times include building the request and reading the response body.

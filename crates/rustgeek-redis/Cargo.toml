@@ -1,0 +1,27 @@
+[package]
+name = "rustgeek-redis"
+description = "Redis cache and job queue for the ForgeApi framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+rustgeek-cache.workspace = true
+rustgeek-core.workspace = true
+rustgeek-jobs.workspace = true
+
+redis.workspace = true
+rustls.workspace = true
+
+[dev-dependencies]
+rustgeek-jobs = { workspace = true, features = ["conformance"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

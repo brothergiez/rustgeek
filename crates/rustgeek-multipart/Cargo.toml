@@ -1,0 +1,28 @@
+[package]
+name = "rustgeek-multipart"
+description = "Multipart form uploads for the ForgeApi framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+rustgeek-context.workspace = true
+rustgeek-controller.workspace = true
+rustgeek-core.workspace = true
+rustgeek-error.workspace = true
+
+futures-util.workspace = true
+http-body-util.workspace = true
+multer.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

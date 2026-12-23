@@ -1,0 +1,98 @@
+[package]
+name = "rustgeek"
+description = "A native, modular, async-first REST API framework for Rust"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = ["logging", "macros", "yaml"]
+## Derive and attribute macros, such as `#[derive(Validate)]`.
+macros = ["dep:rustgeek-macros"]
+## Logging setup with tracing-subscriber, in `rustgeek::logging`.
+logging = ["dep:tracing-subscriber"]
+## YAML configuration files.
+yaml = ["rustgeek-config/yaml"]
+## In-process testing, in `rustgeek::testing`. Enable it for dev-dependencies.
+testing = ["dep:rustgeek-testing"]
+## OpenAPI 3.1 generation and Swagger UI, in `rustgeek::openapi`.
+openapi = ["dep:rustgeek-openapi"]
+## Authentication and authorization, in `rustgeek::auth`.
+auth = ["dep:rustgeek-auth"]
+## The SQL layer (query builder, transactions, migrations), in `rustgeek::database`.
+## With `jobs` it also enables a database-backed queue.
+database = ["dep:rustgeek-database", "rustgeek-jobs?/database"]
+## The PostgreSQL driver.
+postgres = ["database", "dep:rustgeek-postgres"]
+## The MySQL driver.
+mysql = ["database", "dep:rustgeek-mysql"]
+## The MongoDB adapter, in `rustgeek::database::mongodb`.
+mongodb = ["database", "dep:rustgeek-mongodb"]
+## Caching and response caching middleware, in `rustgeek::cache`.
+cache = ["dep:rustgeek-cache"]
+## Background jobs, workers and scheduled tasks, in `rustgeek::jobs`.
+jobs = ["dep:rustgeek-jobs"]
+## Redis cache and job queue, in `rustgeek::redis`.
+redis = ["cache", "jobs", "dep:rustgeek-redis"]
+## Server-sent events and WebSockets, in `rustgeek::realtime`.
+realtime = ["dep:rustgeek-realtime"]
+## Multipart form uploads, in `rustgeek::multipart`.
+multipart = ["dep:rustgeek-multipart"]
+## File storage, in `rustgeek::storage`.
+storage = ["dep:rustgeek-storage"]
+## Serving HTTPS.
+tls = ["rustgeek-http/tls"]
+
+[dependencies]
+rustgeek-auth = { workspace = true, optional = true }
+rustgeek-cache = { workspace = true, optional = true }
+rustgeek-config.workspace = true
+rustgeek-context.workspace = true
+rustgeek-controller.workspace = true
+rustgeek-core.workspace = true
+rustgeek-database = { workspace = true, optional = true }
+rustgeek-di.workspace = true
+rustgeek-error.workspace = true
+rustgeek-http.workspace = true
+rustgeek-jobs = { workspace = true, optional = true }
+rustgeek-macros = { workspace = true, optional = true }
+rustgeek-middleware.workspace = true
+rustgeek-mongodb = { workspace = true, optional = true }
+rustgeek-multipart = { workspace = true, optional = true }
+rustgeek-mysql = { workspace = true, optional = true }
+rustgeek-openapi = { workspace = true, optional = true }
+rustgeek-postgres = { workspace = true, optional = true }
+rustgeek-realtime = { workspace = true, optional = true }
+rustgeek-redis = { workspace = true, optional = true }
+rustgeek-router.workspace = true
+rustgeek-serializer.workspace = true
+rustgeek-storage = { workspace = true, optional = true }
+rustgeek-testing = { workspace = true, optional = true }
+rustgeek-validation.workspace = true
+
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["net", "rt", "time"] }
+tracing.workspace = true
+tracing-subscriber = { workspace = true, optional = true, features = ["env-filter", "json"] }
+
+[dev-dependencies]
+criterion.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
+
+[[bench]]
+name = "framework"
+harness = false
+required-features = ["auth", "postgres"]
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+//! The controllers of the application.
+
+use rustgeek::prelude::*;
+
+use crate::controllers::*;
+
+/// Registers the routes.
+pub fn register(app: &mut ForgeApp) {
+    app.controller::<HealthController>();
+    // forge:controllers
+}

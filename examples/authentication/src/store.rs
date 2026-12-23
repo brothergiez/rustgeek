@@ -3,8 +3,8 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use forgeapi::auth::Claims;
-use forgeapi::prelude::*;
+use rustgeek::auth::Claims;
+use rustgeek::prelude::*;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct User {

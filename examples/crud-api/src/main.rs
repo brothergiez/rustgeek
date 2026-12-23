@@ -23,10 +23,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock};
 use std::time::Instant;
 
-use forgeapi::HeaderValue;
-use forgeapi::config::ConfigError;
-use forgeapi::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
-use forgeapi::prelude::*;
+use rustgeek::HeaderValue;
+use rustgeek::config::ConfigError;
+use rustgeek::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
+use rustgeek::prelude::*;
 
 const CONFIG_DIR: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -284,7 +284,7 @@ fn app(config: Config) -> Result<ForgeApp, ConfigError> {
 #[tokio::main]
 async fn main() -> ForgeResult<()> {
     let config = load_config()?;
-    forgeapi::logging::init_from_config(&config)?;
+    rustgeek::logging::init_from_config(&config)?;
     tracing::info!(profile = config.profile(), config = ?config, "configuration loaded");
 
     let app = app(config)?;

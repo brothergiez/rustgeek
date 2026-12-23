@@ -47,10 +47,10 @@ A change is complete when:
 ## Architecture rules
 
 - Crates form a directed acyclic graph; circular dependencies are not allowed.
-- `forgeapi-core` and `forgeapi-error` must never depend on optional modules
+- `rustgeek-core` and `rustgeek-error` must never depend on optional modules
   (database, authentication, cache...).
 - New capabilities belong in the crate that owns the concern, and are re-exported
-  through the `forgeapi` facade.
+  through the `rustgeek` facade.
 - `unsafe` code is forbidden across the workspace.
 - Server errors must never expose internal details to clients.
 
@@ -65,7 +65,7 @@ ForgeApi follows [Conventional Commits](https://www.conventionalcommits.org):
 ```
 
 Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`,
-`style` and `chore`. Use the crate name without the `forgeapi-` prefix as the scope,
+`style` and `chore`. Use the crate name without the `rustgeek-` prefix as the scope,
 for example `feat(router): support optional segments`.
 
 ## Reporting security issues

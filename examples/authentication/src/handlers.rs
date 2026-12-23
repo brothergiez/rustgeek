@@ -1,8 +1,8 @@
 //! Request payloads and handlers.
 
-use forgeapi::auth::{AuthError, Identity, PasswordHasher, TokenPair, TokenService};
-use forgeapi::prelude::*;
-use forgeapi::{HeaderValue, header};
+use rustgeek::auth::{AuthError, Identity, PasswordHasher, TokenPair, TokenService};
+use rustgeek::prelude::*;
+use rustgeek::{HeaderValue, header};
 
 use crate::store::{Post, Store, User};
 
@@ -179,7 +179,7 @@ pub async fn change_role(
 pub async fn stats(
     client: Identity,
     Inject(store): Inject<Store>,
-) -> Json<forgeapi::serde_json::Value> {
+) -> Json<rustgeek::serde_json::Value> {
     Json(json!({
         "client": client.subject(),
         "users": store.users().len(),

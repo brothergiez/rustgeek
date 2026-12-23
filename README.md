@@ -6,7 +6,7 @@
 
 *Build fast. Build safe. Build with Rust.*
 
-[![CI](https://github.com/brothergiez/forge-api/actions/workflows/ci.yml/badge.svg)](https://github.com/brothergiez/forge-api/actions/workflows/ci.yml)
+[![CI](https://github.com/brothergiez/rustgeek/actions/workflows/ci.yml/badge.svg)](https://github.com/brothergiez/rustgeek/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition 2024](https://img.shields.io/badge/edition-2024-informational.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/)
@@ -112,7 +112,7 @@ ForgeApi is not yet published on crates.io. Add it as a Git dependency:
 
 ```toml
 [dependencies]
-forgeapi = { git = "https://github.com/brothergiez/forge-api" }
+rustgeek = { git = "https://github.com/brothergiez/rustgeek" }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
@@ -120,7 +120,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 Write your first API:
 
 ```rust
-use forgeapi::prelude::*;
+use rustgeek::prelude::*;
 
 #[derive(Serialize)]
 struct HelloResponse {
@@ -162,7 +162,7 @@ The server stops gracefully on `Ctrl+C` or `SIGTERM`, draining in-flight request
 `forge` creates projects and works on them:
 
 ```bash
-cargo install --git https://github.com/brothergiez/forge-api forgeapi-cli
+cargo install --git https://github.com/brothergiez/rustgeek rustgeek-cli
 
 forge new my-api
 cd my-api
@@ -203,7 +203,7 @@ my-api/
 
 The migration commands are also available as `forge migrate create|up|status|rollback`.
 `routes` and `openapi:generate` build the application and run it with
-`FORGEAPI_INTROSPECT` set, so `run()` reports the routes instead of listening.
+`RUSTGEEK_INTROSPECT` set, so `run()` reports the routes instead of listening.
 
 ## Routing
 
@@ -469,7 +469,7 @@ pattern and the error behind an error response.
 ### Built-in middleware
 
 ```rust
-use forgeapi::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
+use rustgeek::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
 
 app.middleware(RequestIdMiddleware::new())          // x-request-id in and out
     .middleware(Logger::new().skip_path("/health")) // one structured event per request
@@ -756,7 +756,7 @@ Repository  ─ data access behind a trait, swappable implementations
 Enable the `openapi` feature and describe the API once:
 
 ```toml
-forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["openapi"] }
+rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["openapi"] }
 ```
 
 ```rust
@@ -819,7 +819,7 @@ never depends on them. Enable what you need:
 
 ```toml
 [dependencies]
-forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["postgres"] }
+rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["postgres"] }
 # or "mysql", or "mongodb" for the MongoDB adapter
 ```
 
@@ -840,7 +840,7 @@ slow_query_threshold = 1000    # milliseconds, slower queries are logged as warn
 ```
 
 ```rust
-use forgeapi::database::{self, Database, DatabaseSettings};
+use rustgeek::database::{self, Database, DatabaseSettings};
 
 let settings: DatabaseSettings = config.get_or_default("database")?;
 let db = database::connect(&settings).await?; // driver chosen by the URL scheme
@@ -906,7 +906,7 @@ The builder renders parameterized SQL for the pool's dialect and quotes
 identifiers:
 
 ```rust
-use forgeapi::database::{Delete, Insert, Order, Select, Update, col};
+use rustgeek::database::{Delete, Insert, Order, Select, Update, col};
 
 let page: Vec<User> = db
     .query(
@@ -988,7 +988,7 @@ migrations/
 ```
 
 ```rust
-use forgeapi::database::Migrator;
+use rustgeek::database::Migrator;
 
 let migrator = Migrator::from_dir("migrations")?;
 migrator.run(&db).await?;               // apply pending migrations
@@ -1011,7 +1011,7 @@ Migrations can also be embedded with `Migration::new(version, name, include_str!
 The `mongodb` feature wraps the official driver with the same conventions:
 
 ```rust
-use forgeapi::database::mongodb::{Mongo, bson::doc};
+use rustgeek::database::mongodb::{Mongo, bson::doc};
 
 let mongo = Mongo::connect(settings.url.expose(), settings.pool_options()).await?;
 let users = mongo.collection::<User>("users");
@@ -1030,7 +1030,7 @@ nothing, and the `redis` feature shares one between instances.
 
 ```rust
 use std::time::Duration;
-use forgeapi::cache::{Cache, CacheResponses};
+use rustgeek::cache::{Cache, CacheResponses};
 
 let cache = Cache::memory();                    // LRU, 10,000 entries
 let users = cache.namespaced("users");
@@ -1065,7 +1065,7 @@ It is conservative: requests carrying credentials (`Authorization`, `Cookie`,
 With Redis:
 
 ```rust
-use forgeapi::redis::Redis;
+use rustgeek::redis::Redis;
 
 let redis = Redis::connect("redis://127.0.0.1:6379").await?.prefix("my-api");
 let cache = redis.cache();
@@ -1081,7 +1081,7 @@ often to try:
 
 ```rust
 use std::time::Duration;
-use forgeapi::jobs::{BoxError, Job, JobContext, Queue, Worker};
+use rustgeek::jobs::{BoxError, Job, JobContext, Queue, Worker};
 
 #[derive(Serialize, Deserialize)]
 struct SendWelcome {
@@ -1108,7 +1108,7 @@ let worker = Worker::new(queue.clone())
     .services(service.container())
     .register::<SendWelcome>()
     .concurrency(8);
-worker.run(forgeapi::lifecycle::shutdown_signal()).await;
+worker.run(rustgeek::lifecycle::shutdown_signal()).await;
 ```
 
 A failed, panicking or timed out job is retried with exponential backoff, then
@@ -1129,7 +1129,7 @@ their own.
 ### Scheduled tasks
 
 ```rust
-use forgeapi::jobs::Scheduler;
+use rustgeek::jobs::Scheduler;
 
 let scheduler = Scheduler::new()
     .single_instance(redis.cache()) // one instance runs each occurrence
@@ -1141,7 +1141,7 @@ let scheduler = Scheduler::new()
             Ok(())
         }
     })?;
-scheduler.run(forgeapi::lifecycle::shutdown_signal()).await;
+scheduler.run(rustgeek::lifecycle::shutdown_signal()).await;
 ```
 
 Cron expressions have five fields and are in **UTC**. A task never overlaps with
@@ -1152,7 +1152,7 @@ itself. For work that must be retried, dispatch a job, as above.
 With the `realtime` feature:
 
 ```rust
-use forgeapi::realtime::{Event, channel};
+use rustgeek::realtime::{Event, channel};
 
 async fn progress() -> impl IntoResponse {
     let (events, stream) = channel(16);
@@ -1197,8 +1197,8 @@ With the `multipart` and `storage` features, uploads stream into a `Storage`
 without being held in memory:
 
 ```rust
-use forgeapi::middleware::BodyLimit;
-use forgeapi::storage::{LocalStorage, Storage, unique_key};
+use rustgeek::middleware::BodyLimit;
+use rustgeek::storage::{LocalStorage, Storage, unique_key};
 
 async fn upload(
     State(storage): State<LocalStorage>,
@@ -1233,13 +1233,13 @@ come with the `auth` feature:
 
 ```toml
 [dependencies]
-forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["auth"] }
+rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["auth"] }
 ```
 
 ### Passwords
 
 ```rust
-use forgeapi::auth::PasswordHasher;
+use rustgeek::auth::PasswordHasher;
 
 let passwords = PasswordHasher::new(); // Argon2id, 19 MiB, 2 iterations
 
@@ -1268,7 +1268,7 @@ session_ttl = 7776000      # maximum lifetime of a session
 ```
 
 ```rust
-use forgeapi::auth::{AuthSettings, Claims};
+use rustgeek::auth::{AuthSettings, Claims};
 
 let settings: AuthSettings = config.get_or_default("auth")?;
 let tokens = settings.token_service()?;
@@ -1300,7 +1300,7 @@ issued elsewhere. Each `Jwt` accepts exactly one algorithm.
 guards routes:
 
 ```rust
-use forgeapi::auth::{Authenticate, Identity, Rbac, Require};
+use rustgeek::auth::{Authenticate, Identity, Rbac, Require};
 
 let roles = Rbac::new()
     .role("viewer", ["posts:read"])
@@ -1339,7 +1339,7 @@ bad credentials), and `Option<Identity>` receives them. Implement
 Machine clients send `x-api-key`:
 
 ```rust
-use forgeapi::auth::{ApiKeys, Authenticate, Identity};
+use rustgeek::auth::{ApiKeys, Authenticate, Identity};
 
 let keys = ApiKeys::new().key(service_key, Identity::new("billing").role("service"))?;
 let authenticate = Authenticate::new(keys); // or Authenticate::new(tokens).or(keys)
@@ -1351,7 +1351,7 @@ constant time.
 ### CORS
 
 ```rust
-use forgeapi::middleware::Cors;
+use rustgeek::middleware::Cors;
 
 app.middleware(
     Cors::new()
@@ -1361,7 +1361,7 @@ app.middleware(
 ```
 
 Or configure it per environment with a `[cors]` section and
-`forgeapi::settings::CorsSettings::build`. No origin is allowed by default, and
+`rustgeek::settings::CorsSettings::build`. No origin is allowed by default, and
 credentials can never be combined with `*`. Register CORS globally: preflight
 requests match no route.
 
@@ -1369,7 +1369,7 @@ requests match no route.
 
 ```rust
 use std::time::Duration;
-use forgeapi::middleware::RateLimit;
+use rustgeek::middleware::RateLimit;
 
 app.middleware(RateLimit::per_minute(300));                  // every request
 
@@ -1398,7 +1398,7 @@ authenticate with cookies or client certificates, add
 `CrossOriginProtection`:
 
 ```rust
-use forgeapi::middleware::CrossOriginProtection;
+use rustgeek::middleware::CrossOriginProtection;
 
 app.middleware(CrossOriginProtection::new().trust_origin("https://admin.example.com"));
 ```
@@ -1411,7 +1411,7 @@ See [`authentication`](examples/authentication) for a complete secured API.
 
 ## Configuration
 
-ForgeApi loads layered configuration with `forgeapi::config`. `Config::load()` reads
+ForgeApi loads layered configuration with `rustgeek::config`. `Config::load()` reads
 the conventional sources, from lowest to highest precedence:
 
 1. `forge.toml`, `forge.yaml`, `forge.yml` or `forge.json`,
@@ -1449,7 +1449,7 @@ struct DatabaseSettings {
 #[tokio::main]
 async fn main() -> ForgeResult<()> {
     let config = Config::load()?;
-    forgeapi::logging::init_from_config(&config)?;
+    rustgeek::logging::init_from_config(&config)?;
     let database: DatabaseSettings = config.get("database")?;
 
     let mut app = ForgeApp::from_config(config)?; // applies [server]
@@ -1466,7 +1466,7 @@ Use `Config::builder()` for full control over sources, defaults, overrides, requ
 keys and validation:
 
 ```rust
-use forgeapi::config::{Config, ConfigError};
+use rustgeek::config::{Config, ConfigError};
 
 let config = Config::builder()
     .defaults(AppSettings::default())
@@ -1490,7 +1490,7 @@ values. `Config`'s `Debug` output lists keys only, so secrets never reach logs.
 
 ```rust
 use std::time::Duration;
-use forgeapi::server::ServerConfig;
+use rustgeek::server::ServerConfig;
 
 let mut app = ForgeApp::new();
 app.body_limit(10 * 1024 * 1024)                       // default: 2 MiB
@@ -1528,7 +1528,7 @@ serving plain text.
 ## Logging
 
 ForgeApi logs through [`tracing`](https://docs.rs/tracing).
-`forgeapi::logging::init_from_config` installs a subscriber configured by the
+`rustgeek::logging::init_from_config` installs a subscriber configured by the
 `[logging]` section: `level` accepts any `tracing` filter such as
 `info,my_app=debug`, `RUST_LOG` takes precedence, and `format` is `pretty`, `compact`
 or `json`. Combined with `Logger` and `RequestIdMiddleware`, every log line emitted
@@ -1536,7 +1536,7 @@ while handling a request carries its request ID. A request with a W3C
 `traceparent` header also carries its `trace_id`:
 
 ```json
-{"timestamp":"2026-12-22T13:36:25.613Z","level":"INFO","message":"request completed","status":201,"route":"/api/v1/users","latency_ms":0.5,"remote_addr":"127.0.0.1:51701","error_code":"-","target":"forgeapi_middleware::logger","span":{"method":"POST","path":"/api/v1/users","request_id":"fa6dac75-a2da-46f8-89be-4397962d2667","name":"request"}}
+{"timestamp":"2026-12-22T13:36:25.613Z","level":"INFO","message":"request completed","status":201,"route":"/api/v1/users","latency_ms":0.5,"remote_addr":"127.0.0.1:51701","error_code":"-","target":"rustgeek_middleware::logger","span":{"method":"POST","path":"/api/v1/users","request_id":"fa6dac75-a2da-46f8-89be-4397962d2667","name":"request"}}
 ```
 
 The `logging` and `yaml` features are enabled by default and can be disabled with
@@ -1545,12 +1545,12 @@ The `logging` and `yaml` features are enabled by default and can be disabled wit
 ## Observability
 
 ```rust
-use forgeapi::health::Health;
-use forgeapi::middleware::Metrics;
+use rustgeek::health::Health;
+use rustgeek::middleware::Metrics;
 
 let metrics = Metrics::new()
     .gauge("cart_items", "Items in all carts.", move || carts.len() as f64);
-let metrics = forgeapi::database::observe(metrics, &db); // with `database`
+let metrics = rustgeek::database::observe(metrics, &db); // with `database`
 app.metrics(metrics); // first, so that it measures all middleware
 
 let database = db.clone();
@@ -1584,7 +1584,7 @@ routing, middleware, extractors and dependency injection, without a TCP listener
 
 ```toml
 [dev-dependencies]
-forgeapi = { git = "https://github.com/brothergiez/forge-api", features = ["testing"] }
+rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["testing"] }
 ```
 
 ```rust
@@ -1607,67 +1607,67 @@ controllers in isolation.
 ## Architecture
 
 ForgeApi is a Cargo workspace. Every concern is an independent crate, and the
-`forgeapi` facade re-exports them all:
+`rustgeek` facade re-exports them all:
 
 | Crate | Responsibility |
 |---|---|
-| [`forgeapi`](crates/forgeapi) | Public facade: `ForgeApp`, the application kernel and the prelude |
-| [`forgeapi-core`](crates/forgeapi-core) | Bodies, responses, typed state, the service contract and lifecycle |
-| [`forgeapi-error`](crates/forgeapi-error) | `ForgeError`, `ForgeResult` and the JSON error format |
-| [`forgeapi-router`](crates/forgeapi-router) | Trie-based routing engine |
-| [`forgeapi-context`](crates/forgeapi-context) | Request-scoped `RequestContext` |
-| [`forgeapi-controller`](crates/forgeapi-controller) | Handlers, extractors and controllers |
-| [`forgeapi-middleware`](crates/forgeapi-middleware) | Middleware engine and built-in middleware |
-| [`forgeapi-di`](crates/forgeapi-di) | Dependency injection container |
-| [`forgeapi-validation`](crates/forgeapi-validation) | Request validation rules |
-| [`forgeapi-config`](crates/forgeapi-config) | Layered configuration management |
-| [`forgeapi-serializer`](crates/forgeapi-serializer) | JSON serialization |
-| [`forgeapi-http`](crates/forgeapi-http) | Hyper-based HTTP transport |
-| [`forgeapi-database`](crates/forgeapi-database) | SQL layer: pool, queries, query builder, transactions, migrations |
-| [`forgeapi-postgres`](crates/forgeapi-postgres) | PostgreSQL driver (`postgres` feature) |
-| [`forgeapi-mysql`](crates/forgeapi-mysql) | MySQL driver (`mysql` feature) |
-| [`forgeapi-mongodb`](crates/forgeapi-mongodb) | MongoDB adapter (`mongodb` feature) |
-| [`forgeapi-auth`](crates/forgeapi-auth) | Passwords, JWT, sessions, guards, RBAC and API keys (`auth` feature) |
-| [`forgeapi-macros`](crates/forgeapi-macros) | Derive and attribute macros (`macros` feature, on by default) |
-| [`forgeapi-openapi`](crates/forgeapi-openapi) | OpenAPI 3.1 and Swagger UI (`openapi` feature) |
-| [`forgeapi-testing`](crates/forgeapi-testing) | In-process test client (`testing` feature) |
-| [`forgeapi-cache`](crates/forgeapi-cache) | Cache contract, memory store and response caching (`cache` feature) |
-| [`forgeapi-jobs`](crates/forgeapi-jobs) | Jobs, queues, workers and scheduler (`jobs` feature) |
-| [`forgeapi-redis`](crates/forgeapi-redis) | Redis cache and queue (`redis` feature) |
-| [`forgeapi-realtime`](crates/forgeapi-realtime) | Server-sent events and WebSockets (`realtime` feature) |
-| [`forgeapi-multipart`](crates/forgeapi-multipart) | Multipart uploads (`multipart` feature) |
-| [`forgeapi-storage`](crates/forgeapi-storage) | File storage (`storage` feature) |
-| [`forgeapi-cli`](crates/forgeapi-cli) | The `forge` command line tool |
+| [`rustgeek`](crates/rustgeek) | Public facade: `ForgeApp`, the application kernel and the prelude |
+| [`rustgeek-core`](crates/rustgeek-core) | Bodies, responses, typed state, the service contract and lifecycle |
+| [`rustgeek-error`](crates/rustgeek-error) | `ForgeError`, `ForgeResult` and the JSON error format |
+| [`rustgeek-router`](crates/rustgeek-router) | Trie-based routing engine |
+| [`rustgeek-context`](crates/rustgeek-context) | Request-scoped `RequestContext` |
+| [`rustgeek-controller`](crates/rustgeek-controller) | Handlers, extractors and controllers |
+| [`rustgeek-middleware`](crates/rustgeek-middleware) | Middleware engine and built-in middleware |
+| [`rustgeek-di`](crates/rustgeek-di) | Dependency injection container |
+| [`rustgeek-validation`](crates/rustgeek-validation) | Request validation rules |
+| [`rustgeek-config`](crates/rustgeek-config) | Layered configuration management |
+| [`rustgeek-serializer`](crates/rustgeek-serializer) | JSON serialization |
+| [`rustgeek-http`](crates/rustgeek-http) | Hyper-based HTTP transport |
+| [`rustgeek-database`](crates/rustgeek-database) | SQL layer: pool, queries, query builder, transactions, migrations |
+| [`rustgeek-postgres`](crates/rustgeek-postgres) | PostgreSQL driver (`postgres` feature) |
+| [`rustgeek-mysql`](crates/rustgeek-mysql) | MySQL driver (`mysql` feature) |
+| [`rustgeek-mongodb`](crates/rustgeek-mongodb) | MongoDB adapter (`mongodb` feature) |
+| [`rustgeek-auth`](crates/rustgeek-auth) | Passwords, JWT, sessions, guards, RBAC and API keys (`auth` feature) |
+| [`rustgeek-macros`](crates/rustgeek-macros) | Derive and attribute macros (`macros` feature, on by default) |
+| [`rustgeek-openapi`](crates/rustgeek-openapi) | OpenAPI 3.1 and Swagger UI (`openapi` feature) |
+| [`rustgeek-testing`](crates/rustgeek-testing) | In-process test client (`testing` feature) |
+| [`rustgeek-cache`](crates/rustgeek-cache) | Cache contract, memory store and response caching (`cache` feature) |
+| [`rustgeek-jobs`](crates/rustgeek-jobs) | Jobs, queues, workers and scheduler (`jobs` feature) |
+| [`rustgeek-redis`](crates/rustgeek-redis) | Redis cache and queue (`redis` feature) |
+| [`rustgeek-realtime`](crates/rustgeek-realtime) | Server-sent events and WebSockets (`realtime` feature) |
+| [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
+| [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
+| [`rustgeek-cli`](crates/rustgeek-cli) | The `forge` command line tool |
 
 ```mermaid
 flowchart TD
-    Facade[forgeapi] --> HTTP[forgeapi-http]
-    Facade --> Router[forgeapi-router]
-    Facade --> Controller[forgeapi-controller]
-    Facade --> Middleware[forgeapi-middleware]
-    Facade --> Config[forgeapi-config]
-    Facade -. optional .-> Postgres[forgeapi-postgres]
-    Facade -. optional .-> MySQL[forgeapi-mysql]
-    Facade -. optional .-> Mongo[forgeapi-mongodb]
-    Postgres --> Database[forgeapi-database]
+    Facade[rustgeek] --> HTTP[rustgeek-http]
+    Facade --> Router[rustgeek-router]
+    Facade --> Controller[rustgeek-controller]
+    Facade --> Middleware[rustgeek-middleware]
+    Facade --> Config[rustgeek-config]
+    Facade -. optional .-> Postgres[rustgeek-postgres]
+    Facade -. optional .-> MySQL[rustgeek-mysql]
+    Facade -. optional .-> Mongo[rustgeek-mongodb]
+    Postgres --> Database[rustgeek-database]
     MySQL --> Database
     Mongo --> Database
     Database --> Error
-    Facade -. optional .-> Auth[forgeapi-auth]
+    Facade -. optional .-> Auth[rustgeek-auth]
     Auth --> Controller
     Auth --> Middleware
-    Facade -. optional .-> Macros[forgeapi-macros]
-    Facade -. optional .-> OpenAPI[forgeapi-openapi]
-    Facade -. optional .-> Testing[forgeapi-testing]
+    Facade -. optional .-> Macros[rustgeek-macros]
+    Facade -. optional .-> OpenAPI[rustgeek-openapi]
+    Facade -. optional .-> Testing[rustgeek-testing]
     OpenAPI --> Core
     Testing --> Core
-    CLI[forgeapi-cli] --> Facade
-    Facade -. optional .-> Redis[forgeapi-redis]
-    Facade -. optional .-> Jobs[forgeapi-jobs]
-    Facade -. optional .-> Cache[forgeapi-cache]
-    Facade -. optional .-> Realtime[forgeapi-realtime]
-    Facade -. optional .-> Multipart[forgeapi-multipart]
-    Facade -. optional .-> Storage[forgeapi-storage]
+    CLI[rustgeek-cli] --> Facade
+    Facade -. optional .-> Redis[rustgeek-redis]
+    Facade -. optional .-> Jobs[rustgeek-jobs]
+    Facade -. optional .-> Cache[rustgeek-cache]
+    Facade -. optional .-> Realtime[rustgeek-realtime]
+    Facade -. optional .-> Multipart[rustgeek-multipart]
+    Facade -. optional .-> Storage[rustgeek-storage]
     Redis --> Jobs
     Redis --> Cache
     Jobs --> Cache
@@ -1679,18 +1679,18 @@ flowchart TD
     Storage --> Core
     Middleware --> Context
     Config --> Error
-    Controller --> Context[forgeapi-context]
-    Controller --> Serializer[forgeapi-serializer]
+    Controller --> Context[rustgeek-context]
+    Controller --> Serializer[rustgeek-serializer]
     Controller --> Middleware
-    Controller --> DI[forgeapi-di]
-    Controller --> Validation[forgeapi-validation]
+    Controller --> DI[rustgeek-di]
+    Controller --> Validation[rustgeek-validation]
     DI --> Error
     Validation --> Error
-    HTTP --> Core[forgeapi-core]
+    HTTP --> Core[rustgeek-core]
     Router --> Core
     Context --> Core
     Serializer --> Core
-    Core --> Error[forgeapi-error]
+    Core --> Error[rustgeek-error]
 ```
 
 ### Request lifecycle
@@ -1698,7 +1698,7 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant Client
-    participant Transport as forgeapi-http
+    participant Transport as rustgeek-http
     participant Kernel as ForgeApp kernel
     participant Global as Global middleware
     participant Router
@@ -1772,8 +1772,8 @@ cargo build --workspace                                       # build everything
 cargo test --workspace                                        # run all tests
 cargo clippy --workspace --all-targets -- -D warnings         # lint
 cargo fmt --all                                               # format
-cargo test -p forgeapi-cli -- --ignored                       # build a generated project
-cargo bench -p forgeapi --features auth,postgres              # benchmarks
+cargo test -p rustgeek-cli -- --ignored                       # build a generated project
+cargo bench -p rustgeek --features auth,postgres              # benchmarks
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
@@ -1788,10 +1788,10 @@ docker run -d --name forge-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_
 docker exec forge-mongo mongosh --eval 'rs.initiate()'
 docker run -d --name forge-redis -p 56379:6379 redis:8-alpine
 
-export FORGEAPI_TEST_POSTGRES_URL=postgres://postgres:forge@localhost:55432/postgres
-export FORGEAPI_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test
-export FORGEAPI_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true'
-export FORGEAPI_TEST_REDIS_URL=redis://127.0.0.1:56379
+export RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:forge@localhost:55432/postgres
+export RUSTGEEK_TEST_MYSQL_URL=mysql://root:forge@localhost:53306/forge_test
+export RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directConnection=true'
+export RUSTGEEK_TEST_REDIS_URL=redis://127.0.0.1:56379
 cargo test --workspace --all-features
 ```
 
@@ -1799,7 +1799,7 @@ The TLS tests use servers that accept only TLS:
 
 ```bash
 eval "$(scripts/tls-test-servers.sh)"
-cargo test -p forgeapi-postgres -p forgeapi-mysql -p forgeapi-redis --test tls
+cargo test -p rustgeek-postgres -p rustgeek-mysql -p rustgeek-redis --test tls
 scripts/tls-test-servers.sh stop
 ```
 

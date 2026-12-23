@@ -1,6 +1,6 @@
 //! Domain model and domain errors.
 
-use forgeapi::prelude::*;
+use rustgeek::prelude::*;
 
 #[derive(Debug, Clone, Serialize, ApiSchema)]
 pub struct Author {

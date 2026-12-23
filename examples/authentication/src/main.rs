@@ -28,13 +28,13 @@ mod store;
 
 use std::time::Duration;
 
-use forgeapi::auth::{
+use rustgeek::auth::{
     ApiKeys, AuthSettings, Authenticate, Identity, PasswordHasher, Rbac, Require,
 };
-use forgeapi::config::{ConfigError, Secret};
-use forgeapi::middleware::{Logger, RateLimit, RequestIdMiddleware, SecurityHeaders};
-use forgeapi::prelude::*;
-use forgeapi::settings::CorsSettings;
+use rustgeek::config::{ConfigError, Secret};
+use rustgeek::middleware::{Logger, RateLimit, RequestIdMiddleware, SecurityHeaders};
+use rustgeek::prelude::*;
+use rustgeek::settings::CorsSettings;
 
 use crate::store::Store;
 
@@ -146,15 +146,15 @@ async fn app(config: Config) -> ForgeResult<ForgeApp> {
 #[tokio::main]
 async fn main() -> ForgeResult<()> {
     let config = load_config()?;
-    forgeapi::logging::init_from_config(&config)?;
+    rustgeek::logging::init_from_config(&config)?;
     app(config).await?.run().await
 }
 
 #[cfg(test)]
 mod tests {
-    use forgeapi::config::Format;
-    use forgeapi::serde_json::Value;
-    use forgeapi::{HeaderValue, RemoteAddr, header};
+    use rustgeek::config::Format;
+    use rustgeek::serde_json::Value;
+    use rustgeek::{HeaderValue, RemoteAddr, header};
 
     use super::*;
 
@@ -205,7 +205,7 @@ mod tests {
         let status = response.status();
         let headers = response.headers().clone();
         let bytes = response.into_body().collect().await.unwrap();
-        let body = forgeapi::serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        let body = rustgeek::serde_json::from_slice(&bytes).unwrap_or(Value::Null);
         Reply {
             status,
             headers,

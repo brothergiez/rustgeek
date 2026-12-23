@@ -1,0 +1,37 @@
+[package]
+name = "rustgeek-realtime"
+description = "Server-sent events and WebSockets for the ForgeApi framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+rustgeek-context.workspace = true
+rustgeek-controller.workspace = true
+rustgeek-core.workspace = true
+rustgeek-error.workspace = true
+
+futures-core.workspace = true
+futures-util.workspace = true
+hyper = { workspace = true, features = ["server", "http1"] }
+hyper-util = { workspace = true, features = ["tokio"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tokio-tungstenite.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+rustgeek-http.workspace = true
+futures-util.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util", "test-util"] }
+tokio-tungstenite = { workspace = true, features = ["connect"] }
+
+[lints]
+workspace = true

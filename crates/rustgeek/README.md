@@ -1,0 +1,37 @@
+# rustgeek
+
+The public facade of the [ForgeApi](https://github.com/brothergiez/rustgeek) framework:
+a native, modular, async-first REST API framework for Rust.
+
+```rust,no_run
+use rustgeek::prelude::*;
+
+async fn hello(Path(name): Path<String>) -> Json<serde_json::Value> {
+    Json(json!({ "message": format!("Hello, {name}!") }))
+}
+
+#[tokio::main]
+async fn main() -> ForgeResult<()> {
+    let mut app = ForgeApp::new();
+    app.get("/hello/:name", hello);
+    app.listen("127.0.0.1:3000").await
+}
+```
+
+## Features
+
+| Feature | Default | Enables |
+|---|---|---|
+| `logging` | yes | `rustgeek::logging`, built on `tracing-subscriber` |
+| `yaml` | yes | YAML configuration files |
+| `macros` | yes | `#[derive(Validate, Injectable)]`, `#[controller]` and `#[routes]` |
+| `openapi` | no | `rustgeek::openapi`: OpenAPI 3.1, `#[derive(ApiSchema)]` and Swagger UI |
+| `testing` | no | `rustgeek::testing`: an in-process test client |
+| `auth` | no | `rustgeek::auth`: passwords, JWT, refresh tokens, guards, RBAC, API keys |
+| `database` | no | `rustgeek::database`: query builder, transactions, migrations |
+| `postgres` | no | the PostgreSQL driver (implies `database`) |
+| `mysql` | no | the MySQL driver (implies `database`) |
+| `mongodb` | no | the MongoDB adapter (implies `database`) |
+
+See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
+documentation.

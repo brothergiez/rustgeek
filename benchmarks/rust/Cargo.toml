@@ -3,7 +3,7 @@
 [workspace]
 
 [package]
-name = "forgeapi-load-servers"
+name = "rustgeek-load-servers"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -11,7 +11,7 @@ publish = false
 [dependencies]
 actix-web = "4"
 axum = "0.8"
-forgeapi = { path = "../../crates/forgeapi" }
+rustgeek = { path = "../../crates/rustgeek" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }

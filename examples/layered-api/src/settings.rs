@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use forgeapi::config::ConfigError;
-use forgeapi::prelude::*;
-use forgeapi::serde::de::DeserializeOwned;
+use rustgeek::config::ConfigError;
+use rustgeek::prelude::*;
+use rustgeek::serde::de::DeserializeOwned;
 
 /// The `[catalog]` section.
 #[derive(Debug, Deserialize)]

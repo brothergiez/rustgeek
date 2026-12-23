@@ -39,9 +39,9 @@ mod settings;
 
 use std::sync::Arc;
 
-use forgeapi::config::ConfigError;
-use forgeapi::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
-use forgeapi::prelude::*;
+use rustgeek::config::ConfigError;
+use rustgeek::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
+use rustgeek::prelude::*;
 
 use crate::controller::{AuthorController, BookController};
 use crate::repository::{
@@ -116,7 +116,7 @@ fn app(config: Config) -> Result<ForgeApp, ConfigError> {
 #[tokio::main]
 async fn main() -> ForgeResult<()> {
     let config = load_config()?;
-    forgeapi::logging::init_from_config(&config)?;
+    rustgeek::logging::init_from_config(&config)?;
     tracing::info!(profile = config.profile(), config = ?config, "configuration loaded");
 
     let app = app(config)?;
@@ -134,9 +134,9 @@ async fn main() -> ForgeResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use forgeapi::config::Format;
-    use forgeapi::serde_json::Value;
-    use forgeapi::testing::TestClient;
+    use rustgeek::config::Format;
+    use rustgeek::serde_json::Value;
+    use rustgeek::testing::TestClient;
 
     use super::*;
 
@@ -162,7 +162,7 @@ mod tests {
             request = request.header("x-api-key", KEY).json(&body);
         }
         let response = request.send().await;
-        let json = forgeapi::serde_json::from_slice(response.bytes()).unwrap_or(Value::Null);
+        let json = rustgeek::serde_json::from_slice(response.bytes()).unwrap_or(Value::Null);
         (response.status(), json)
     }
 

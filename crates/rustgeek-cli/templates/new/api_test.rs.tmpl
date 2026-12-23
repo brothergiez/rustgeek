@@ -1,0 +1,20 @@
+use rustgeek::config::Config;
+use rustgeek::testing::TestClient;
+
+/// The application, driven in process without a TCP listener.
+fn build_test_app() -> TestClient {
+    let config = Config::builder().build().expect("configuration");
+    {{crate}}::app::build(config)
+        .expect("application")
+        .into_test_client()
+}
+
+#[tokio::test]
+async fn reports_health() {
+    let app = build_test_app();
+
+    let response = app.get("/health").send().await;
+
+    response.assert_status(200);
+    assert_eq!(response.text(), r#"{"status":"ok"}"#);
+}

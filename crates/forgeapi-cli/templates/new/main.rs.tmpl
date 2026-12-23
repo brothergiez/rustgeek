@@ -1,9 +1,0 @@
-use forgeapi::config::Config;
-
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let config = Config::load()?;
-    forgeapi::logging::init_from_config(&config)?;
-    {{crate}}::app::build(config)?.run().await?;
-    Ok(())
-}

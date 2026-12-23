@@ -1,0 +1,13 @@
+//! Business logic.
+
+mod health_service;
+pub use health_service::HealthService;
+// forge:modules
+
+use rustgeek::prelude::*;
+
+/// Registers the services in the dependency injection container.
+pub fn register(app: &mut ForgeApp) {
+    app.services().add::<HealthService>(Lifetime::Singleton);
+    // forge:services
+}

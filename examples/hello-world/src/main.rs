@@ -6,7 +6,7 @@
 //! curl http://127.0.0.1:3000/hello/sugianto
 //! ```
 
-use forgeapi::prelude::*;
+use rustgeek::prelude::*;
 
 #[derive(Serialize)]
 struct HelloResponse {

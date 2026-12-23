@@ -28,7 +28,7 @@ jobs:
       - name: Compare the tag with the workspace version
         run: |
           version=$(cargo metadata --no-deps --format-version 1 |
-            jq -r '.packages[] | select(.name == "forgeapi") | .version')
+            jq -r '.packages[] | select(.name == "rustgeek") | .version')
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match version $version"
             exit 1
@@ -55,7 +55,7 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release -p forgeapi-cli --target ${{ matrix.target }}
+      - run: cargo build --release -p rustgeek-cli --target ${{ matrix.target }}
       - name: Package
         shell: bash
         run: |

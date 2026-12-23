@@ -209,7 +209,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 name = "authentication"
 version = "1.0.0"
 dependencies = [
- "forgeapi",
+ "rustgeek",
  "serde",
  "tokio",
  "tracing",
@@ -669,7 +669,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 name = "crud-api"
 version = "1.0.0"
 dependencies = [
- "forgeapi",
+ "rustgeek",
  "serde",
  "tokio",
  "tracing",
@@ -956,368 +956,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
-name = "forgeapi"
-version = "1.0.0"
-dependencies = [
- "criterion",
- "forgeapi-auth",
- "forgeapi-cache",
- "forgeapi-config",
- "forgeapi-context",
- "forgeapi-controller",
- "forgeapi-core",
- "forgeapi-database",
- "forgeapi-di",
- "forgeapi-error",
- "forgeapi-http",
- "forgeapi-jobs",
- "forgeapi-macros",
- "forgeapi-middleware",
- "forgeapi-mongodb",
- "forgeapi-multipart",
- "forgeapi-mysql",
- "forgeapi-openapi",
- "forgeapi-postgres",
- "forgeapi-realtime",
- "forgeapi-redis",
- "forgeapi-router",
- "forgeapi-serializer",
- "forgeapi-storage",
- "forgeapi-testing",
- "forgeapi-validation",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "forgeapi-auth"
-version = "1.0.0"
-dependencies = [
- "argon2",
- "base64 0.23.1",
- "forgeapi-context",
- "forgeapi-controller",
- "forgeapi-core",
- "forgeapi-error",
- "forgeapi-middleware",
- "getrandom 0.4.4",
- "jsonwebtoken",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "subtle",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-cache"
-version = "1.0.0"
-dependencies = [
- "forgeapi-context",
- "forgeapi-core",
- "forgeapi-error",
- "forgeapi-middleware",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-cli"
-version = "1.0.0"
-dependencies = [
- "clap",
- "forgeapi",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-config"
-version = "1.0.0"
-dependencies = [
- "forgeapi-error",
- "serde",
- "serde_json",
- "serde_norway",
- "toml",
-]
-
-[[package]]
-name = "forgeapi-context"
-version = "1.0.0"
-dependencies = [
- "forgeapi-core",
- "serde",
- "serde_urlencoded",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-controller"
-version = "1.0.0"
-dependencies = [
- "forgeapi-context",
- "forgeapi-core",
- "forgeapi-di",
- "forgeapi-middleware",
- "forgeapi-serializer",
- "forgeapi-validation",
- "serde",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-core"
-version = "1.0.0"
-dependencies = [
- "bytes",
- "forgeapi-error",
- "futures-core",
- "http",
- "http-body",
- "http-body-util",
- "pin-project-lite",
- "serde_json",
- "sync_wrapper",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-database"
-version = "1.0.0"
-dependencies = [
- "forgeapi-error",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-di"
-version = "1.0.0"
-dependencies = [
- "forgeapi-error",
-]
-
-[[package]]
-name = "forgeapi-error"
-version = "1.0.0"
-dependencies = [
- "http",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "forgeapi-http"
-version = "1.0.0"
-dependencies = [
- "forgeapi-core",
- "futures-core",
- "http-body",
- "hyper",
- "hyper-util",
- "rcgen",
- "tokio",
- "tokio-rustls",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-jobs"
-version = "1.0.0"
-dependencies = [
- "forgeapi-cache",
- "forgeapi-core",
- "forgeapi-database",
- "forgeapi-di",
- "forgeapi-error",
- "forgeapi-jobs",
- "forgeapi-mysql",
- "forgeapi-postgres",
- "getrandom 0.4.4",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-macros"
-version = "1.0.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "forgeapi-middleware"
-version = "1.0.0"
-dependencies = [
- "forgeapi-context",
- "forgeapi-core",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "forgeapi-mongodb"
-version = "1.0.0"
-dependencies = [
- "forgeapi-database",
- "mongodb",
- "serde",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-multipart"
-version = "1.0.0"
-dependencies = [
- "forgeapi-context",
- "forgeapi-controller",
- "forgeapi-core",
- "forgeapi-error",
- "futures-util",
- "http-body-util",
- "multer",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-mysql"
-version = "1.0.0"
-dependencies = [
- "forgeapi-database",
- "mysql_async",
- "percent-encoding",
- "rustls",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-openapi"
-version = "1.0.0"
-dependencies = [
- "forgeapi-controller",
- "forgeapi-core",
- "forgeapi-router",
- "forgeapi-serializer",
- "serde_json",
-]
-
-[[package]]
-name = "forgeapi-postgres"
-version = "1.0.0"
-dependencies = [
- "bytes",
- "forgeapi-database",
- "percent-encoding",
- "rustls",
- "serde",
- "serde_json",
- "tokio",
- "tokio-postgres",
- "tokio-postgres-rustls",
- "tracing",
- "webpki-roots",
-]
-
-[[package]]
-name = "forgeapi-realtime"
-version = "1.0.0"
-dependencies = [
- "forgeapi-context",
- "forgeapi-controller",
- "forgeapi-core",
- "forgeapi-error",
- "forgeapi-http",
- "futures-core",
- "futures-util",
- "hyper",
- "hyper-util",
- "serde",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "tracing",
-]
-
-[[package]]
-name = "forgeapi-redis"
-version = "1.0.0"
-dependencies = [
- "forgeapi-cache",
- "forgeapi-core",
- "forgeapi-jobs",
- "redis",
- "rustls",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-router"
-version = "1.0.0"
-dependencies = [
- "forgeapi-core",
- "percent-encoding",
-]
-
-[[package]]
-name = "forgeapi-serializer"
-version = "1.0.0"
-dependencies = [
- "forgeapi-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "forgeapi-storage"
-version = "1.0.0"
-dependencies = [
- "forgeapi-core",
- "forgeapi-error",
- "futures-util",
- "getrandom 0.4.4",
- "http-body-util",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-testing"
-version = "1.0.0"
-dependencies = [
- "forgeapi-core",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "tokio",
-]
-
-[[package]]
-name = "forgeapi-validation"
-version = "1.0.0"
-dependencies = [
- "forgeapi-error",
- "serde",
-]
-
-[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1493,7 +1131,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 name = "hello-world"
 version = "1.0.0"
 dependencies = [
- "forgeapi",
+ "rustgeek",
  "serde",
  "tokio",
  "tracing-subscriber",
@@ -1936,7 +1574,7 @@ dependencies = [
 name = "layered-api"
 version = "1.0.0"
 dependencies = [
- "forgeapi",
+ "rustgeek",
  "serde",
  "tokio",
  "tracing",
@@ -2064,7 +1702,7 @@ dependencies = [
 name = "media-api"
 version = "1.0.0"
 dependencies = [
- "forgeapi",
+ "rustgeek",
  "serde",
  "tokio",
  "tracing",
@@ -2788,6 +2426,368 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustgeek"
+version = "1.0.0"
+dependencies = [
+ "criterion",
+ "rustgeek-auth",
+ "rustgeek-cache",
+ "rustgeek-config",
+ "rustgeek-context",
+ "rustgeek-controller",
+ "rustgeek-core",
+ "rustgeek-database",
+ "rustgeek-di",
+ "rustgeek-error",
+ "rustgeek-http",
+ "rustgeek-jobs",
+ "rustgeek-macros",
+ "rustgeek-middleware",
+ "rustgeek-mongodb",
+ "rustgeek-multipart",
+ "rustgeek-mysql",
+ "rustgeek-openapi",
+ "rustgeek-postgres",
+ "rustgeek-realtime",
+ "rustgeek-redis",
+ "rustgeek-router",
+ "rustgeek-serializer",
+ "rustgeek-storage",
+ "rustgeek-testing",
+ "rustgeek-validation",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "rustgeek-auth"
+version = "1.0.0"
+dependencies = [
+ "argon2",
+ "base64 0.23.1",
+ "getrandom 0.4.4",
+ "jsonwebtoken",
+ "rustgeek-context",
+ "rustgeek-controller",
+ "rustgeek-core",
+ "rustgeek-error",
+ "rustgeek-middleware",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "subtle",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-cache"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-context",
+ "rustgeek-core",
+ "rustgeek-error",
+ "rustgeek-middleware",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-cli"
+version = "1.0.0"
+dependencies = [
+ "clap",
+ "rustgeek",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-config"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-error",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "toml",
+]
+
+[[package]]
+name = "rustgeek-context"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-core",
+ "serde",
+ "serde_urlencoded",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-controller"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-context",
+ "rustgeek-core",
+ "rustgeek-di",
+ "rustgeek-middleware",
+ "rustgeek-serializer",
+ "rustgeek-validation",
+ "serde",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-core"
+version = "1.0.0"
+dependencies = [
+ "bytes",
+ "futures-core",
+ "http",
+ "http-body",
+ "http-body-util",
+ "pin-project-lite",
+ "rustgeek-error",
+ "serde_json",
+ "sync_wrapper",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-database"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-error",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-di"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-error",
+]
+
+[[package]]
+name = "rustgeek-error"
+version = "1.0.0"
+dependencies = [
+ "http",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rustgeek-http"
+version = "1.0.0"
+dependencies = [
+ "futures-core",
+ "http-body",
+ "hyper",
+ "hyper-util",
+ "rcgen",
+ "rustgeek-core",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-jobs"
+version = "1.0.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "rustgeek-cache",
+ "rustgeek-core",
+ "rustgeek-database",
+ "rustgeek-di",
+ "rustgeek-error",
+ "rustgeek-jobs",
+ "rustgeek-mysql",
+ "rustgeek-postgres",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-macros"
+version = "1.0.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "rustgeek-middleware"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-context",
+ "rustgeek-core",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "rustgeek-mongodb"
+version = "1.0.0"
+dependencies = [
+ "mongodb",
+ "rustgeek-database",
+ "serde",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-multipart"
+version = "1.0.0"
+dependencies = [
+ "futures-util",
+ "http-body-util",
+ "multer",
+ "rustgeek-context",
+ "rustgeek-controller",
+ "rustgeek-core",
+ "rustgeek-error",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-mysql"
+version = "1.0.0"
+dependencies = [
+ "mysql_async",
+ "percent-encoding",
+ "rustgeek-database",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-openapi"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-controller",
+ "rustgeek-core",
+ "rustgeek-router",
+ "rustgeek-serializer",
+ "serde_json",
+]
+
+[[package]]
+name = "rustgeek-postgres"
+version = "1.0.0"
+dependencies = [
+ "bytes",
+ "percent-encoding",
+ "rustgeek-database",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-postgres",
+ "tokio-postgres-rustls",
+ "tracing",
+ "webpki-roots",
+]
+
+[[package]]
+name = "rustgeek-realtime"
+version = "1.0.0"
+dependencies = [
+ "futures-core",
+ "futures-util",
+ "hyper",
+ "hyper-util",
+ "rustgeek-context",
+ "rustgeek-controller",
+ "rustgeek-core",
+ "rustgeek-error",
+ "rustgeek-http",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+]
+
+[[package]]
+name = "rustgeek-redis"
+version = "1.0.0"
+dependencies = [
+ "redis",
+ "rustgeek-cache",
+ "rustgeek-core",
+ "rustgeek-jobs",
+ "rustls",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-router"
+version = "1.0.0"
+dependencies = [
+ "percent-encoding",
+ "rustgeek-core",
+]
+
+[[package]]
+name = "rustgeek-serializer"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rustgeek-storage"
+version = "1.0.0"
+dependencies = [
+ "futures-util",
+ "getrandom 0.4.4",
+ "http-body-util",
+ "rustgeek-core",
+ "rustgeek-error",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-testing"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-core",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "tokio",
+]
+
+[[package]]
+name = "rustgeek-validation"
+version = "1.0.0"
+dependencies = [
+ "rustgeek-error",
+ "serde",
+]
+
+[[package]]
 name = "rusticata-macros"
 version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3306,7 +3306,7 @@ checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 name = "tasks-api"
 version = "1.0.0"
 dependencies = [
- "forgeapi",
+ "rustgeek",
  "serde",
  "tokio",
  "tracing",

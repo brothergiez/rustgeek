@@ -1,6 +1,6 @@
 //! Rows returned by the API. Columns decode into these structs by name.
 
-use forgeapi::prelude::*;
+use rustgeek::prelude::*;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Project {

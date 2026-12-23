@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-forgeapi = { workspace = true, features = ["cache", "jobs", "multipart", "realtime", "redis", "storage"] }
+rustgeek = { workspace = true, features = ["cache", "jobs", "multipart", "realtime", "redis", "storage"] }
 serde = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }
 tracing.workspace = true

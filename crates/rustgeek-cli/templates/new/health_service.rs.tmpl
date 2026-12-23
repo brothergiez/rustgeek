@@ -1,0 +1,14 @@
+use rustgeek::prelude::*;
+
+use crate::models::Health;
+
+#[derive(Injectable)]
+pub struct HealthService;
+
+impl HealthService {
+    pub fn check(&self) -> Health {
+        Health {
+            status: "ok".to_owned(),
+        }
+    }
+}

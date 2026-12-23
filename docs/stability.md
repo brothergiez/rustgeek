@@ -7,7 +7,7 @@ releases. CI compares the public API with the previous release using
 
 ## What is covered
 
-- The public API of the `forgeapi` facade and of the component crates, with all
+- The public API of the `rustgeek` facade and of the component crates, with all
   their features.
 - Behaviour that applications depend on: routing rules, the JSON error format
   and error codes, configuration keys, metric names and the health endpoints.
@@ -18,7 +18,7 @@ releases. CI compares the public API with the previous release using
 
 - **Items hidden from the documentation** (`#[doc(hidden)]`). They exist for the
   macros and for ForgeApi's own crates.
-- **The `mongodb` feature's driver types.** `forgeapi::database::mongodb`
+- **The `mongodb` feature's driver types.** `rustgeek::database::mongodb`
   re-exports the `mongodb` and `bson` crates; a new major version of either may
   be adopted in a minor release of ForgeApi.
 - **The minimum supported Rust version**, currently 1.88.
@@ -46,5 +46,5 @@ release before the next major version removes it.
 ## Using the component crates
 
 All ForgeApi crates are released together with the same version and depend on
-each other exactly. Prefer the `forgeapi` facade, which selects components with
+each other exactly. Prefer the `rustgeek` facade, which selects components with
 features.

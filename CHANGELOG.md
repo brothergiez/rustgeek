@@ -14,10 +14,10 @@ The *Production release* milestone. The public API is now stable; see
 
 ### Upgrading from 0.7
 
-- `forgeapi-postgres` no longer re-exports `PgConfig` or offers `from_config()`
-  and `config()`; `forgeapi-mysql` no longer re-exports `MySqlOpts` or offers
+- `rustgeek-postgres` no longer re-exports `PgConfig` or offers `from_config()`
+  and `config()`; `rustgeek-mysql` no longer re-exports `MySqlOpts` or offers
   `from_opts()` and `opts()`. Configure connections through the URL.
-- `forgeapi-redis` `connect()` and `ping()` return `CacheError`, and
+- `rustgeek-redis` `connect()` and `ping()` return `CacheError`, and
   `RedisError` is no longer re-exported.
 - The error enums, job, token and file records, `Lookup`, `Match`, `Constraint`,
   `Number`, `ErrorBody`, `ErrorInfo` and `RouteDoc` are `#[non_exhaustive]`.
@@ -38,7 +38,7 @@ The *Production release* milestone. The public API is now stable; see
   PostgreSQL, MySQL (`require_ssl`, `ssl_ca`) and Redis (`rediss://`).
 - `CrossOriginProtection` middleware against cross-site request forgery.
 - `Metrics` middleware and `app.metrics`, serving Prometheus metrics at
-  `/metrics`, with database statistics through `forgeapi::database::observe`.
+  `/metrics`, with database statistics through `rustgeek::database::observe`.
 - `Health` checks and `app.health`, serving `/health`, `/health/live` and
   `/health/ready`.
 - The `trace_id` of a W3C `traceparent` header in request logs.
@@ -85,18 +85,18 @@ The *Advanced features* milestone.
 
 ### Added
 
-- `forgeapi-cache` (`cache` feature): the `CacheStore` contract, an in-memory LRU
+- `rustgeek-cache` (`cache` feature): the `CacheStore` contract, an in-memory LRU
   store, a typed `Cache` with namespaces and TTLs, and the `CacheResponses`
   middleware.
-- `forgeapi-jobs` (`jobs` feature): typed jobs with retries, backoff, timeouts,
+- `rustgeek-jobs` (`jobs` feature): typed jobs with retries, backoff, timeouts,
   delayed dispatch and failed job storage; `Worker`; `Scheduler` with interval and
   UTC cron tasks; an in-memory queue and, with `database`, a PostgreSQL and MySQL
   queue.
-- `forgeapi-redis` (`redis` feature): a Redis cache store and job queue.
-- `forgeapi-realtime` (`realtime` feature): server-sent events and WebSockets with
+- `rustgeek-redis` (`redis` feature): a Redis cache store and job queue.
+- `rustgeek-realtime` (`realtime` feature): server-sent events and WebSockets with
   origin checks, message limits and clean shutdown.
-- `forgeapi-multipart` (`multipart` feature): streaming `multipart/form-data`.
-- `forgeapi-storage` (`storage` feature): a file storage trait with local disk and
+- `rustgeek-multipart` (`multipart` feature): streaming `multipart/form-data`.
+- `rustgeek-storage` (`storage` feature): a file storage trait with local disk and
   in-memory implementations.
 - `BodyLimit` middleware, to change the request body limit of some routes.
 - `ConnectionHandle` in request extensions and the `EndOnShutdown` response marker.
@@ -119,23 +119,23 @@ The *Developer tooling* milestone.
 
 ### Added
 
-- `forgeapi-cli`: the `forge` command line tool.
+- `rustgeek-cli`: the `forge` command line tool.
   - `forge new` scaffolds a layered project with a passing test.
   - `make:controller`, `make:service`, `make:model`, `make:middleware` and
     `make:migration`.
   - `migrate`, `migrate:status` and `migrate:rollback` (also
     `migrate create|up|status|rollback`) for PostgreSQL and MySQL.
   - `serve`, `build`, `test`, `check`, `routes` and `openapi:generate`.
-- `forgeapi-macros`: `#[derive(Validate)]`, `#[derive(Injectable)]`,
+- `rustgeek-macros`: `#[derive(Validate)]`, `#[derive(Injectable)]`,
   `#[derive(ApiSchema)]`, `#[controller]` and `#[routes]` (`macros` feature, on by
   default).
-- `forgeapi-openapi`: OpenAPI 3.1 documents and Swagger UI at `/openapi.json` and
+- `rustgeek-openapi`: OpenAPI 3.1 documents and Swagger UI at `/openapi.json` and
   `/docs` (`openapi` feature).
-- `forgeapi-testing`: `TestClient`, an in-process client (`testing` feature), and
+- `rustgeek-testing`: `TestClient`, an in-process client (`testing` feature), and
   `ForgeApp::into_test_client`.
 - `Middleware::requires_authentication`, which marks protected routes in
   documentation and `forge routes`.
-- `FORGEAPI_INTROSPECT`: serving writes the routes and OpenAPI document to the
+- `RUSTGEEK_INTROSPECT`: serving writes the routes and OpenAPI document to the
   named file instead of listening.
 
 ### Changed
@@ -148,7 +148,7 @@ The *Security* milestone.
 
 ### Added
 
-- `forgeapi-auth`: authentication and authorization.
+- `rustgeek-auth`: authentication and authorization.
   - `PasswordHasher`: Argon2id hashing on the blocking pool with bounded
     concurrency, constant-effort checks for unknown accounts and `needs_rehash`.
   - `Jwt` and `Claims`: HS256, RS256 and EdDSA access tokens with a single
@@ -166,7 +166,7 @@ The *Security* milestone.
   is allowed by default, and credentials cannot be combined with `*`.
 - `RateLimit` middleware: per-client limits with `429`, `retry-after`,
   `ratelimit-*` headers and bounded memory.
-- `forgeapi` feature `auth` (off by default), the `forgeapi::auth` module with
+- `rustgeek` feature `auth` (off by default), the `rustgeek::auth` module with
   `AuthSettings` for the `[auth]` section, and `CorsSettings` for `[cors]`.
 - `authentication` example: a secured REST API.
 
@@ -182,7 +182,7 @@ The *Database* milestone.
 
 ### Added
 
-- `forgeapi-database`: the driver-agnostic SQL layer.
+- `rustgeek-database`: the driver-agnostic SQL layer.
   - `Database` with `query`/`sql` builders (`bind`, `fetch_one`, `fetch_all`,
     `fetch_optional`, `execute`), batches, pings and slow query logging.
   - `Pool` and `PoolOptions`: bounded connection pooling with acquire timeouts,
@@ -200,22 +200,22 @@ The *Database* milestone.
   - `DbError`, mapped to `404 NOT_FOUND`, `409 CONFLICT` (unique and foreign key
     violations), `503 DATABASE_UNAVAILABLE` and sanitized `500 DATABASE_ERROR`.
   - The `Driver` and `Connection` traits for database drivers.
-- `forgeapi-postgres`: a PostgreSQL driver on `tokio-postgres`, with
+- `rustgeek-postgres`: a PostgreSQL driver on `tokio-postgres`, with
   per-connection statement caching, re-preparation after schema changes, text
   binding for typed parameters (uuid, numeric, dates, enums) and decoding of
   numeric, uuid, date/time, interval, inet, JSON and array columns.
-- `forgeapi-mysql`: a MySQL driver on `mysql_async`, with decoding of `DECIMAL`,
+- `rustgeek-mysql`: a MySQL driver on `mysql_async`, with decoding of `DECIMAL`,
   date/time, `JSON`, `BIT` and binary columns and `last_insert_id`.
-- `forgeapi-mongodb`: a MongoDB adapter with typed collections, a `find` builder,
+- `rustgeek-mongodb`: a MongoDB adapter with typed collections, a `find` builder,
   transactions and error mapping (duplicate keys become `409`).
-- `forgeapi` features `database`, `postgres`, `mysql` and `mongodb` (off by
-  default), the `forgeapi::database` module, `DatabaseSettings` for the
+- `rustgeek` features `database`, `postgres`, `mysql` and `mongodb` (off by
+  default), the `rustgeek::database` module, `DatabaseSettings` for the
   `[database]` configuration section and `database::connect`, which picks the
   driver from the URL scheme.
 - `tasks-api` example: a PostgreSQL-backed REST API with migrations, the query
   builder, a transaction, constraint errors and a docker-compose file.
 - CI runs the database integration tests against PostgreSQL, MySQL and MongoDB,
-  and checks the `forgeapi` feature combinations.
+  and checks the `rustgeek` feature combinations.
 
 ### Changed
 
@@ -230,13 +230,13 @@ The *Application layer* milestone.
 
 ### Added
 
-- `forgeapi-validation`: the `Validate` trait and a fluent `Validator` with
+- `rustgeek-validation`: the `Validate` trait and a fluent `Validator` with
   `required`, length, numeric range, `email`, `url`, `one_of`, `matches`, `custom`
   and nested rules, per-element collection rules, cross-field checks and custom
   messages. Failures render as `422 VALIDATION_ERROR` with per-field messages.
 - `Valid<E>` extractor, which validates `Json`, `Query` and `Path` payloads before
   the handler runs.
-- `forgeapi-di`: a typed dependency injection container with singleton, scoped and
+- `rustgeek-di`: a typed dependency injection container with singleton, scoped and
   transient lifetimes, trait-object bindings, optional and fallible dependencies, the
   `Injectable` trait, and startup validation of missing dependencies, cycles and
   singletons capturing request-scoped services.
@@ -253,7 +253,7 @@ The *Application layer* milestone.
 - `DEPENDENCY_ERROR` code for unregistered services and failing factories.
 - `layered-api` example: repositories, services and controllers wired by dependency
   injection, with validated DTOs, domain errors and a centralized error handler.
-- `forgeapi::di` and `forgeapi::validation` modules, and the corresponding prelude
+- `rustgeek::di` and `rustgeek::validation` modules, and the corresponding prelude
   items.
 
 ### Changed
@@ -267,7 +267,7 @@ The *Core developer experience* milestone.
 
 ### Added
 
-- `forgeapi-middleware`: the `Middleware` trait, `Next`, `from_fn` closures and a
+- `rustgeek-middleware`: the `Middleware` trait, `Next`, `from_fn` closures and a
   deterministic onion pipeline of global, group and route middleware.
 - Built-in middleware: `RequestIdMiddleware` (`x-request-id` generation and
   propagation), `Logger` (structured `tracing` request logging with status-based
@@ -276,15 +276,15 @@ The *Core developer experience* milestone.
 - `RequestId` extractor.
 - `MatchedRoute` and `ErrorInfo` response extensions, which let middleware see the
   matched route pattern and the error behind an error response.
-- `forgeapi-config`: layered configuration from defaults, TOML, YAML and JSON files,
+- `rustgeek-config`: layered configuration from defaults, TOML, YAML and JSON files,
   `.env` files, `FORGE_`-prefixed environment variables and overrides, with profiles
   (`FORGE_PROFILE`, `forge.{profile}.toml`), required keys, validation rules,
   `${VAR}` / `${VAR:-default}` secret injection, lenient typed extraction and the
   redacting `Secret<T>` wrapper. Errors and `Debug` output never include values.
 - `ForgeApp::from_config` and `ForgeApp::run`, driven by the typed `ServerSettings`.
-- `forgeapi::logging`, which configures `tracing-subscriber` from `LoggingSettings`
+- `rustgeek::logging`, which configures `tracing-subscriber` from `LoggingSettings`
   in pretty, compact or JSON format, with `RUST_LOG` taking precedence.
-- `logging` and `yaml` cargo features on the `forgeapi` facade, enabled by default.
+- `logging` and `yaml` cargo features on the `rustgeek` facade, enabled by default.
 
 ### Changed
 
@@ -298,34 +298,34 @@ The *Foundation* milestone.
 ### Added
 
 - Cargo workspace with shared metadata, lints and a pinned stable toolchain.
-- `forgeapi-error`: unified `ForgeError` with stable codes, structured details and a
+- `rustgeek-error`: unified `ForgeError` with stable codes, structured details and a
   consistent JSON error format; server errors are sanitized.
-- `forgeapi-core`: buffered and streaming `Body`, `IntoResponse`, `Html`, typed
+- `rustgeek-core`: buffered and streaming `Body`, `IntoResponse`, `Html`, typed
   `AppState`, the `Service` contract, `PathParams`, `RemoteAddr`, shutdown signals and
   panic isolation.
-- `forgeapi-router`: trie-based router with static, parameter, constrained parameter
+- `rustgeek-router`: trie-based router with static, parameter, constrained parameter
   and wildcard segments, deterministic precedence with backtracking, 404/405
   detection, automatic `HEAD`, named routes and URL generation.
-- `forgeapi-context`: request-scoped `RequestContext` with body limits, query parsing,
+- `rustgeek-context`: request-scoped `RequestContext` with body limits, query parsing,
   extensions and shared state access.
-- `forgeapi-serializer`: `Json<T>` responses and JSON decoding with 400/422 error
+- `rustgeek-serializer`: `Json<T>` responses and JSON decoding with 400/422 error
   classification.
-- `forgeapi-controller`: async `Handler` abstraction and the `Path`, `Query`, `Json`,
+- `rustgeek-controller`: async `Handler` abstraction and the `Path`, `Query`, `Json`,
   `State`, `Extension` and raw-request extractors.
-- `forgeapi-http`: Hyper-based HTTP/1.1 and HTTP/2 transport with graceful shutdown,
+- `rustgeek-http`: Hyper-based HTTP/1.1 and HTTP/2 transport with graceful shutdown,
   connection limits and header read timeouts.
-- `forgeapi`: `ForgeApp` application kernel with request timeouts, automatic
+- `rustgeek`: `ForgeApp` application kernel with request timeouts, automatic
   `OPTIONS`, fallbacks, in-process testing through `ForgeService`, and the prelude.
 - `hello-world` and `crud-api` examples.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/brothergiez/forge-api/compare/508873c...v1.0.0
-[0.7.0]: https://github.com/brothergiez/forge-api/compare/83cc79d...508873c
-[0.6.0]: https://github.com/brothergiez/forge-api/compare/8104cdc...83cc79d
-[0.5.0]: https://github.com/brothergiez/forge-api/compare/dca687c...8104cdc
-[0.4.0]: https://github.com/brothergiez/forge-api/compare/680a34c...dca687c
-[0.3.0]: https://github.com/brothergiez/forge-api/compare/e39c458...680a34c
-[0.2.0]: https://github.com/brothergiez/forge-api/compare/7a833d3...e39c458
-[0.1.0]: https://github.com/brothergiez/forge-api/commits/7a833d3
+[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/brothergiez/rustgeek/compare/508873c...v1.0.0
+[0.7.0]: https://github.com/brothergiez/rustgeek/compare/83cc79d...508873c
+[0.6.0]: https://github.com/brothergiez/rustgeek/compare/8104cdc...83cc79d
+[0.5.0]: https://github.com/brothergiez/rustgeek/compare/dca687c...8104cdc
+[0.4.0]: https://github.com/brothergiez/rustgeek/compare/680a34c...dca687c
+[0.3.0]: https://github.com/brothergiez/rustgeek/compare/e39c458...680a34c
+[0.2.0]: https://github.com/brothergiez/rustgeek/compare/7a833d3...e39c458
+[0.1.0]: https://github.com/brothergiez/rustgeek/commits/7a833d3

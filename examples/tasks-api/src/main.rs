@@ -35,11 +35,11 @@ mod dto;
 mod model;
 mod repository;
 
-use forgeapi::config::ConfigError;
-use forgeapi::database::{self, Database, DatabaseSettings, Migrator};
-use forgeapi::middleware::{Logger, RequestIdMiddleware};
-use forgeapi::prelude::*;
-use forgeapi::serde_json::Value;
+use rustgeek::config::ConfigError;
+use rustgeek::database::{self, Database, DatabaseSettings, Migrator};
+use rustgeek::middleware::{Logger, RequestIdMiddleware};
+use rustgeek::prelude::*;
+use rustgeek::serde_json::Value;
 
 use crate::controller::{ProjectController, TaskController};
 use crate::repository::{ProjectRepository, TaskRepository};
@@ -108,7 +108,7 @@ fn app(config: Config, db: Database) -> Result<ForgeApp, ConfigError> {
 #[tokio::main]
 async fn main() -> ForgeResult<()> {
     let config = load_config()?;
-    forgeapi::logging::init_from_config(&config)?;
+    rustgeek::logging::init_from_config(&config)?;
 
     let db = connect(&config).await?;
     app(config, db)?.run().await
@@ -118,8 +118,8 @@ async fn main() -> ForgeResult<()> {
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use forgeapi::config::Format;
-    use forgeapi::database::{PoolOptions, postgres};
+    use rustgeek::config::Format;
+    use rustgeek::database::{PoolOptions, postgres};
 
     use super::*;
 
@@ -131,11 +131,11 @@ mod tests {
     }
 
     impl TestApp {
-        /// Runs when `FORGEAPI_TEST_POSTGRES_URL` is set.
+        /// Runs when `RUSTGEEK_TEST_POSTGRES_URL` is set.
         async fn start() -> Option<Self> {
             static COUNTER: AtomicUsize = AtomicUsize::new(0);
-            let Ok(url) = std::env::var("FORGEAPI_TEST_POSTGRES_URL") else {
-                eprintln!("FORGEAPI_TEST_POSTGRES_URL is not set; skipping");
+            let Ok(url) = std::env::var("RUSTGEEK_TEST_POSTGRES_URL") else {
+                eprintln!("RUSTGEEK_TEST_POSTGRES_URL is not set; skipping");
                 return None;
             };
             let schema = format!(
@@ -181,7 +181,7 @@ mod tests {
             let response = self.service.handle(request.body(body).unwrap()).await;
             let status = response.status();
             let bytes = response.into_body().collect().await.unwrap();
-            let json = forgeapi::serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+            let json = rustgeek::serde_json::from_slice(&bytes).unwrap_or(Value::Null);
             (status, json)
         }
 

@@ -1,5 +1,5 @@
 {
-  "name": "forgeapi-load-fastify",
+  "name": "rustgeek-load-fastify",
   "private": true,
   "dependencies": {
     "fastify": "^5.12.0"

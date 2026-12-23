@@ -44,22 +44,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check -p forgeapi --no-default-features
-      - run: cargo check -p forgeapi --no-default-features --features auth
-      - run: cargo check -p forgeapi --no-default-features --features database
-      - run: cargo check -p forgeapi --no-default-features --features postgres
-      - run: cargo check -p forgeapi --no-default-features --features mysql
-      - run: cargo check -p forgeapi --no-default-features --features mongodb
-      - run: cargo check -p forgeapi --no-default-features --features macros
-      - run: cargo check -p forgeapi --no-default-features --features openapi
-      - run: cargo check -p forgeapi --no-default-features --features testing
-      - run: cargo check -p forgeapi --no-default-features --features cache
-      - run: cargo check -p forgeapi --no-default-features --features jobs
-      - run: cargo check -p forgeapi --no-default-features --features jobs,database
-      - run: cargo check -p forgeapi --no-default-features --features redis
-      - run: cargo check -p forgeapi --no-default-features --features realtime
-      - run: cargo check -p forgeapi --no-default-features --features multipart
-      - run: cargo check -p forgeapi --no-default-features --features storage
+      - run: cargo check -p rustgeek --no-default-features
+      - run: cargo check -p rustgeek --no-default-features --features auth
+      - run: cargo check -p rustgeek --no-default-features --features database
+      - run: cargo check -p rustgeek --no-default-features --features postgres
+      - run: cargo check -p rustgeek --no-default-features --features mysql
+      - run: cargo check -p rustgeek --no-default-features --features mongodb
+      - run: cargo check -p rustgeek --no-default-features --features macros
+      - run: cargo check -p rustgeek --no-default-features --features openapi
+      - run: cargo check -p rustgeek --no-default-features --features testing
+      - run: cargo check -p rustgeek --no-default-features --features cache
+      - run: cargo check -p rustgeek --no-default-features --features jobs
+      - run: cargo check -p rustgeek --no-default-features --features jobs,database
+      - run: cargo check -p rustgeek --no-default-features --features redis
+      - run: cargo check -p rustgeek --no-default-features --features realtime
+      - run: cargo check -p rustgeek --no-default-features --features multipart
+      - run: cargo check -p rustgeek --no-default-features --features storage
 
   test:
     name: Tests (${{ matrix.os }})
@@ -88,7 +88,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # Create a project with `forge`, add to it with the generators, then
       # format, lint and test it.
-      - run: cargo test -p forgeapi-cli -- --ignored
+      - run: cargo test -p rustgeek-cli -- --ignored
 
   msrv:
     name: Minimum supported Rust version
@@ -131,10 +131,10 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      FORGEAPI_TEST_POSTGRES_URL: postgres://postgres:forge@localhost:5432/forge_test
-      FORGEAPI_TEST_MYSQL_URL: mysql://root:forge@127.0.0.1:3306/forge_test
-      FORGEAPI_TEST_MONGODB_URL: mongodb://localhost:27017/forge_test?directConnection=true
-      FORGEAPI_TEST_REDIS_URL: redis://127.0.0.1:6379
+      RUSTGEEK_TEST_POSTGRES_URL: postgres://postgres:forge@localhost:5432/forge_test
+      RUSTGEEK_TEST_MYSQL_URL: mysql://root:forge@127.0.0.1:3306/forge_test
+      RUSTGEEK_TEST_MONGODB_URL: mongodb://localhost:27017/forge_test?directConnection=true
+      RUSTGEEK_TEST_REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -165,7 +165,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Start servers that accept only TLS
         run: scripts/tls-test-servers.sh | sed 's/^export //' >> "$GITHUB_ENV"
-      - run: cargo test -p forgeapi-postgres -p forgeapi-mysql -p forgeapi-redis --test tls
+      - run: cargo test -p rustgeek-postgres -p rustgeek-mysql -p rustgeek-redis --test tls
 
   benchmarks:
     name: Benchmark regression
@@ -174,7 +174,7 @@ jobs:
     env:
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
-      BENCH: -p forgeapi --features auth,postgres --bench framework
+      BENCH: -p rustgeek --features auth,postgres --bench framework
       TIMING: --warm-up-time 1 --measurement-time 3
     steps:
       - uses: actions/checkout@v4
@@ -187,7 +187,7 @@ jobs:
         run: |
           rm -rf target/criterion
           # shellcheck disable=SC2086 # BENCH and TIMING are argument lists.
-          if git cat-file -e "$BASE:crates/forgeapi/benches/framework.rs" 2>/dev/null; then
+          if git cat-file -e "$BASE:crates/rustgeek/benches/framework.rs" 2>/dev/null; then
             git worktree add ../base "$BASE"
             (cd ../base && cargo bench $BENCH -- $TIMING --save-baseline base)
             echo "HAS_BASE=true" >> "$GITHUB_ENV"

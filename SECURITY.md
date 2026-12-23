@@ -8,7 +8,7 @@ does not break your code, as described in [stability](docs/stability.md).
 ## Reporting a vulnerability
 
 Please do not open a public issue. Report it privately through
-[GitHub security advisories](https://github.com/brothergiez/forge-api/security/advisories/new),
+[GitHub security advisories](https://github.com/brothergiez/rustgeek/security/advisories/new),
 with the affected version, the impact and, if you can, a way to reproduce it.
 You will get an answer within a week.
 
@@ -52,6 +52,6 @@ authentication as your API needs them.
   A proxy in front limits this further.
 - **WebSockets at shutdown** are asked to close, but not cut off when the
   shutdown timeout passes.
-- **Development tools.** Setting `FORGEAPI_INTROSPECT` makes an application
+- **Development tools.** Setting `RUSTGEEK_INTROSPECT` makes an application
   write its route table and exit instead of serving. Do not set it in
   production.

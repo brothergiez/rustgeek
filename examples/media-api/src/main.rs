@@ -34,13 +34,13 @@ mod routes;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use forgeapi::cache::Cache;
-use forgeapi::jobs::{Queue, Scheduler, Worker};
-use forgeapi::lifecycle::shutdown_signal;
-use forgeapi::middleware::{BodyLimit, Logger, RateLimit, RequestIdMiddleware};
-use forgeapi::prelude::*;
-use forgeapi::redis::Redis;
-use forgeapi::storage::{LocalStorage, Storage};
+use rustgeek::cache::Cache;
+use rustgeek::jobs::{Queue, Scheduler, Worker};
+use rustgeek::lifecycle::shutdown_signal;
+use rustgeek::middleware::{BodyLimit, Logger, RateLimit, RequestIdMiddleware};
+use rustgeek::prelude::*;
+use rustgeek::redis::Redis;
+use rustgeek::storage::{LocalStorage, Storage};
 
 use crate::library::{Library, ProcessFile};
 
@@ -90,7 +90,7 @@ fn build(storage: Arc<dyn Storage>, queue: Queue, cache: Cache) -> Application {
 
 #[tokio::main]
 async fn main() -> ForgeResult<()> {
-    forgeapi::logging::init(&Default::default())?;
+    rustgeek::logging::init(&Default::default())?;
 
     let (queue, cache) = match std::env::var("REDIS_URL") {
         Ok(url) => {
@@ -129,7 +129,7 @@ async fn main() -> ForgeResult<()> {
     );
 
     let address = std::env::var("ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_owned());
-    let server = forgeapi::server::Server::bind(address, Default::default())
+    let server = rustgeek::server::Server::bind(address, Default::default())
         .await
         .map_err(|error| ForgeError::internal("cannot listen").with_source(error))?;
     let (served, (), ()) = tokio::join!(
@@ -142,8 +142,8 @@ async fn main() -> ForgeResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use forgeapi::serde_json::Value;
-    use forgeapi::storage::MemoryStorage;
+    use rustgeek::serde_json::Value;
+    use rustgeek::storage::MemoryStorage;
 
     use super::*;
 
@@ -175,7 +175,7 @@ mod tests {
 
     async fn json(response: Response) -> Value {
         let body = response.into_body().collect().await.unwrap();
-        forgeapi::serde_json::from_slice(&body).unwrap()
+        rustgeek::serde_json::from_slice(&body).unwrap()
     }
 
     #[tokio::test]

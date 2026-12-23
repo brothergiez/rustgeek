@@ -13,7 +13,7 @@ format = "pretty"
 # Set JWT_SECRET to at least 32 random bytes. When empty, the example generates a
 # secret at startup, so tokens do not survive a restart.
 secret = "${JWT_SECRET:-}"
-issuer = "forgeapi-authentication-example"
+issuer = "rustgeek-authentication-example"
 access_ttl = 900
 refresh_ttl = 1209600
 

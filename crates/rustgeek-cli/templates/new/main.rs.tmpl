@@ -1,0 +1,9 @@
+use rustgeek::config::Config;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let config = Config::load()?;
+    rustgeek::logging::init_from_config(&config)?;
+    {{crate}}::app::build(config)?.run().await?;
+    Ok(())
+}

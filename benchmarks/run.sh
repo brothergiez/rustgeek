@@ -14,7 +14,7 @@ WARMUP=${WARMUP:-5s}
 CONNECTIONS=${CONNECTIONS:-128}
 ROUNDS=${ROUNDS:-3}
 OHA=${OHA:-oha}
-SERVERS=${SERVERS:-"forgeapi axum actix fastify aspnet"}
+SERVERS=${SERVERS:-"rustgeek axum actix fastify aspnet"}
 
 echo "building servers" >&2
 (cd rust && cargo build --release -q)
@@ -25,7 +25,7 @@ items=$(node -e 'console.log(JSON.stringify(Array.from({length: 20}, (_, id) => 
 
 start() {
   case $1 in
-    forgeapi) rust/target/release/forgeapi >&2 & port=18080 ;;
+    rustgeek) rust/target/release/rustgeek >&2 & port=18080 ;;
     axum) rust/target/release/axum >&2 & port=18081 ;;
     actix) rust/target/release/actix >&2 & port=18082 ;;
     fastify) node fastify/server.js >&2 & port=18083 ;;

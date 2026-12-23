@@ -1,0 +1,40 @@
+[package]
+name = "rustgeek-jobs"
+description = "Background jobs for the ForgeApi framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+## A queue stored in PostgreSQL or MySQL.
+database = ["dep:rustgeek-database"]
+## Checks that a queue store behaves correctly, for the tests of store crates.
+conformance = []
+
+[dependencies]
+rustgeek-cache.workspace = true
+rustgeek-core.workspace = true
+rustgeek-database = { workspace = true, optional = true }
+rustgeek-di.workspace = true
+rustgeek-error.workspace = true
+
+getrandom.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+rustgeek-jobs = { path = ".", features = ["conformance"] }
+rustgeek-mysql.workspace = true
+rustgeek-postgres.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "test-util"] }
+
+[lints]
+workspace = true
