@@ -328,6 +328,12 @@ impl PooledConnection {
     pub fn discard(&mut self) {
         self.discard = true;
     }
+
+    /// Undoes [`discard`](Self::discard). Together they cover an operation that
+    /// leaves the session unusable if it is cancelled or fails halfway.
+    pub(crate) fn keep(&mut self) {
+        self.discard = false;
+    }
 }
 
 impl Deref for PooledConnection {

@@ -346,6 +346,8 @@ impl Migrator {
     pub async fn run(&self, db: &Database) -> Result<Vec<Migration>, DbError> {
         let dialect = db.dialect();
         let mut connection = db.pool().acquire().await?;
+        // Cancelled, the connection would keep the lock: close it instead.
+        connection.discard();
         lock(&mut *connection, dialect, &self.table).await?;
         let result = self.run_locked(&mut *connection, dialect).await;
         self.release(&mut connection, dialect, result).await
@@ -358,6 +360,7 @@ impl Migrator {
     pub async fn rollback(&self, db: &Database, steps: usize) -> Result<Vec<Migration>, DbError> {
         let dialect = db.dialect();
         let mut connection = db.pool().acquire().await?;
+        connection.discard();
         lock(&mut *connection, dialect, &self.table).await?;
         let result = self.rollback_locked(&mut *connection, dialect, steps).await;
         self.release(&mut connection, dialect, result).await
@@ -448,9 +451,11 @@ impl Migrator {
         dialect: Dialect,
         result: Result<T, DbError>,
     ) -> Result<T, DbError> {
-        if let Err(error) = unlock(&mut **connection, dialect, &self.table).await {
-            tracing::warn!(%error, "failed to release the migration lock");
-            connection.discard();
+        match unlock(&mut **connection, dialect, &self.table).await {
+            // A failed migration may have left a transaction open.
+            Ok(()) if result.is_ok() => connection.keep(),
+            Ok(()) => {}
+            Err(error) => tracing::warn!(%error, "failed to release the migration lock"),
         }
         result
     }

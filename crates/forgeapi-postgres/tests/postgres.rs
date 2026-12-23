@@ -430,3 +430,35 @@ async fn runs_migrations() {
     migrator.rollback(&db, 10).await.unwrap();
     db.batch(&format!("DROP TABLE {history}")).await.unwrap();
 }
+
+#[tokio::test]
+async fn reports_commits_of_aborted_transactions() {
+    let Some(db) = database().await else { return };
+    let table = unique("aborted");
+    db.batch(&format!("CREATE TABLE {table} (id INT PRIMARY KEY)"))
+        .await
+        .unwrap();
+    let insert = format!("INSERT INTO {table} VALUES (1)");
+
+    // The duplicate is ignored by the caller, but it aborts the transaction.
+    let mut tx = db.begin().await.unwrap();
+    tx.sql(&insert).execute().await.unwrap();
+    assert!(tx.sql(&insert).execute().await.is_err());
+    assert!(tx.commit().await.is_err());
+
+    // Behind a savepoint it does not.
+    let mut tx = db.begin().await.unwrap();
+    tx.sql(&insert).execute().await.unwrap();
+    tx.batch("SAVEPOINT retry").await.unwrap();
+    assert!(tx.sql(&insert).execute().await.is_err());
+    tx.batch("ROLLBACK TO SAVEPOINT retry").await.unwrap();
+    tx.commit().await.unwrap();
+
+    let count: i64 = db
+        .query(Select::from(&table).count())
+        .fetch_one()
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
+    db.batch(&format!("DROP TABLE {table}")).await.unwrap();
+}

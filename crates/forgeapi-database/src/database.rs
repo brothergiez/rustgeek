@@ -101,7 +101,12 @@ impl Database {
     pub async fn batch(&self, sql: &str) -> Result<(), DbError> {
         let mut connection = self.pool.acquire().await?;
         let started = Instant::now();
+        // A batch that fails or is cancelled may leave a transaction open.
+        connection.discard();
         let result = connection.batch(sql).await;
+        if result.is_ok() {
+            connection.keep();
+        }
         self.log(sql, started, &result, |()| 0);
         result
     }
@@ -117,10 +122,14 @@ impl Database {
     /// The transaction rolls back unless [`Transaction::commit`] is called.
     pub async fn begin(&self) -> Result<Transaction, DbError> {
         let mut connection = self.pool.acquire().await?;
+        // Cancelled here, the connection must not return to the pool.
+        connection.discard();
         connection.batch(self.dialect().begin_transaction()).await?;
+        connection.keep();
         Ok(Transaction {
             connection: Some(connection),
             database: self.clone(),
+            health: Health::Clean,
         })
     }
 
@@ -209,6 +218,27 @@ impl fmt::Debug for Database {
 pub struct Transaction {
     connection: Option<PooledConnection>,
     database: Database,
+    health: Health,
+}
+
+/// What is known about the transaction on the server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Health {
+    Clean,
+    /// A statement failed or was cancelled. PostgreSQL then ignores everything
+    /// until a rollback, and would answer `COMMIT` with one, without an error.
+    Doubtful,
+    /// MySQL rolled the transaction back to break a deadlock. Later statements
+    /// would be committed one by one.
+    RolledBack,
+}
+
+fn rolled_back() -> DbError {
+    DbError::Query {
+        code: None,
+        message: "the transaction was rolled back by the database after an earlier error"
+            .to_owned(),
+    }
 }
 
 impl Transaction {
@@ -225,7 +255,10 @@ impl Transaction {
 
     /// Runs `;`-separated statements without parameters in this transaction.
     pub async fn batch(&mut self, sql: &str) -> Result<(), DbError> {
-        self.connection()?.batch(sql).await
+        let before = self.enter()?;
+        let result = self.connection()?.batch(sql).await;
+        self.leave(before, &result);
+        result
     }
 
     /// The SQL dialect of the database.
@@ -234,7 +267,23 @@ impl Transaction {
     }
 
     /// Commits the transaction.
+    ///
+    /// Fails, rolling back, when an earlier error made the database abort the
+    /// transaction, even if that error was handled.
     pub async fn commit(mut self) -> Result<(), DbError> {
+        let aborted = match self.health {
+            Health::Clean => false,
+            Health::RolledBack => true,
+            // Only the server knows: a savepoint may have recovered it.
+            Health::Doubtful => {
+                self.dialect() == Dialect::Postgres
+                    && self.connection()?.batch("SELECT 1").await.is_err()
+            }
+        };
+        if aborted {
+            self.finish("ROLLBACK").await?;
+            return Err(rolled_back());
+        }
         self.finish("COMMIT").await
     }
 
@@ -245,11 +294,32 @@ impl Transaction {
 
     async fn finish(&mut self, sql: &str) -> Result<(), DbError> {
         let mut connection = self.connection.take().ok_or(DbError::PoolClosed)?;
+        connection.discard();
         let result = connection.batch(sql).await;
-        if result.is_err() {
-            connection.discard();
+        if result.is_ok() {
+            connection.keep();
         }
         result
+    }
+
+    /// Call before running a statement. Until [`leave`](Self::leave) says
+    /// otherwise, its outcome is unknown, as when it is cancelled.
+    fn enter(&mut self) -> Result<Health, DbError> {
+        if self.health == Health::RolledBack {
+            return Err(rolled_back());
+        }
+        Ok(std::mem::replace(&mut self.health, Health::Doubtful))
+    }
+
+    fn leave<T>(&mut self, before: Health, result: &Result<T, DbError>) {
+        self.health = match result {
+            Ok(_) => before,
+            // 1213 is MySQL's deadlock error.
+            Err(DbError::Query {
+                code: Some(code), ..
+            }) if code == "1213" && self.dialect() == Dialect::MySql => Health::RolledBack,
+            Err(_) => Health::Doubtful,
+        };
     }
 
     fn connection(&mut self) -> Result<&mut PooledConnection, DbError> {
@@ -262,16 +332,16 @@ impl Drop for Transaction {
         let Some(mut connection) = self.connection.take() else {
             return;
         };
-        match tokio::runtime::Handle::try_current() {
-            Ok(runtime) => {
-                runtime.spawn(async move {
-                    if let Err(error) = connection.batch("ROLLBACK").await {
+        connection.discard();
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                match connection.batch("ROLLBACK").await {
+                    Ok(()) => connection.keep(),
+                    Err(error) => {
                         tracing::warn!(%error, "failed to roll back a dropped transaction");
-                        connection.discard();
                     }
-                });
-            }
-            Err(_) => connection.discard(),
+                }
+            });
         }
     }
 }
@@ -342,13 +412,19 @@ impl<'e, T: FromRow> Query<'e, T> {
         let (result, database) = match self.executor {
             Executor::Database(database) => {
                 let mut connection = database.pool.acquire().await?;
-                (connection.execute(&statement).await, database)
+                // Not reused if cancelled in the middle of the protocol.
+                connection.discard();
+                let result = connection.execute(&statement).await;
+                connection.keep();
+                (result, database)
             }
             Executor::Transaction(transaction) => {
+                let before = transaction.enter()?;
                 let result = match transaction.connection() {
                     Ok(connection) => connection.execute(&statement).await,
                     Err(error) => Err(error),
                 };
+                transaction.leave(before, &result);
                 (result, &transaction.database)
             }
         };
@@ -364,13 +440,18 @@ impl<'e, T: FromRow> Query<'e, T> {
         let (result, database) = match self.executor {
             Executor::Database(database) => {
                 let mut connection = database.pool.acquire().await?;
-                (connection.query(&statement).await, database)
+                connection.discard();
+                let result = connection.query(&statement).await;
+                connection.keep();
+                (result, database)
             }
             Executor::Transaction(transaction) => {
+                let before = transaction.enter()?;
                 let result = match transaction.connection() {
                     Ok(connection) => connection.query(&statement).await,
                     Err(error) => Err(error),
                 };
+                transaction.leave(before, &result);
                 (result, &transaction.database)
             }
         };
@@ -555,6 +636,80 @@ mod tests {
                 Ok::<_, DbError>(())
             })
         }));
+    }
+
+    fn hang_on(state: &Arc<MockState>, needle: &str) {
+        *state.hang.lock().unwrap() = Some(needle.to_owned());
+    }
+
+    async fn cancel(future: impl std::future::Future) {
+        let limit = Duration::from_millis(20);
+        assert!(tokio::time::timeout(limit, future).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn cancelled_work_does_not_reuse_the_connection() {
+        for needle in ["BEGIN", "COMMIT", "SLEEP", "VACUUM"] {
+            let state = MockState::new();
+            let db = database(&state);
+            hang_on(&state, needle);
+            match needle {
+                "BEGIN" => cancel(db.begin()).await,
+                "COMMIT" => cancel(db.begin().await.unwrap().commit()).await,
+                "SLEEP" => cancel(db.sql("SELECT SLEEP(9)").execute()).await,
+                _ => cancel(db.batch("VACUUM")).await,
+            }
+            assert_eq!(db.pool().size(), 0, "{needle}");
+            assert_eq!(db.pool().num_idle(), 0, "{needle}");
+        }
+    }
+
+    #[tokio::test]
+    async fn committing_an_aborted_transaction_fails() {
+        let state = MockState::new();
+        let db = database(&state);
+        state.push_error(DbError::Query {
+            code: Some("23505".into()),
+            message: "duplicate key".into(),
+        });
+        // What PostgreSQL does after a failed statement.
+        *state.fail_batch.lock().unwrap() = Some("SELECT 1".to_owned());
+
+        let mut tx = db.begin().await.unwrap();
+        // The error is handled, yet the transaction is lost.
+        assert!(tx.sql("INSERT INTO a VALUES (1)").execute().await.is_err());
+        assert!(tx.commit().await.is_err());
+        assert_eq!(state.log().last().unwrap(), "1: batch ROLLBACK");
+
+        // A savepoint would have recovered it.
+        *state.fail_batch.lock().unwrap() = None;
+        state.push_error(DbError::NotFound);
+        let mut tx = db.begin().await.unwrap();
+        assert!(tx.sql("INSERT INTO a VALUES (1)").execute().await.is_err());
+        tx.commit().await.unwrap();
+        assert_eq!(state.log().last().unwrap(), "1: batch COMMIT");
+    }
+
+    #[tokio::test]
+    async fn a_mysql_deadlock_ends_the_transaction() {
+        let state = MockState::new();
+        let db = Database::new(MockDriver::mysql(state.clone()), PoolOptions::new());
+        state.push_error(DbError::Query {
+            code: Some("1213".into()),
+            message: "Deadlock found".into(),
+        });
+
+        let mut tx = db.begin().await.unwrap();
+        assert!(tx.sql("UPDATE a SET b = 1").execute().await.is_err());
+        // This would otherwise commit by itself.
+        assert!(tx.sql("UPDATE c SET d = 1").execute().await.is_err());
+        assert!(tx.commit().await.is_err());
+        let log = state.log();
+        assert!(
+            !log.iter().any(|entry| entry.contains("UPDATE c")),
+            "{log:?}"
+        );
+        assert_eq!(log.last().unwrap(), "1: batch ROLLBACK");
     }
 
     #[tokio::test(flavor = "multi_thread")]

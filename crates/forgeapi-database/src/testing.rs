@@ -19,6 +19,8 @@ pub(crate) struct MockState {
     pub(crate) results: Mutex<VecDeque<Result<Vec<Row>, DbError>>>,
     /// Batches containing this text fail.
     pub(crate) fail_batch: Mutex<Option<String>>,
+    /// Statements containing this text never finish.
+    pub(crate) hang: Mutex<Option<String>>,
 }
 
 impl MockState {
@@ -42,6 +44,18 @@ impl MockState {
         self.log.lock().unwrap().push(entry);
     }
 
+    async fn hang_on(&self, sql: &str) {
+        let hangs = self
+            .hang
+            .lock()
+            .unwrap()
+            .as_deref()
+            .is_some_and(|needle| sql.contains(needle));
+        if hangs {
+            std::future::pending::<()>().await;
+        }
+    }
+
     fn next(&self) -> Result<Vec<Row>, DbError> {
         self.results
             .lock()
@@ -61,6 +75,13 @@ impl MockDriver {
         Self {
             state,
             dialect: Dialect::Postgres,
+        }
+    }
+
+    pub(crate) fn mysql(state: Arc<MockState>) -> Self {
+        Self {
+            state,
+            dialect: Dialect::MySql,
         }
     }
 }
@@ -101,6 +122,7 @@ impl Connection for MockConnection {
         Box::pin(async move {
             self.state
                 .record(format!("{}: query {}", self.id, statement.sql()));
+            self.state.hang_on(statement.sql()).await;
             self.state.next()
         })
     }
@@ -112,6 +134,7 @@ impl Connection for MockConnection {
         Box::pin(async move {
             self.state
                 .record(format!("{}: execute {}", self.id, statement.sql()));
+            self.state.hang_on(statement.sql()).await;
             self.state
                 .next()
                 .map(|rows| ExecResult::new(rows.len() as u64, None))
@@ -121,6 +144,7 @@ impl Connection for MockConnection {
     fn batch<'a>(&'a mut self, sql: &'a str) -> BoxFuture<'a, Result<(), DbError>> {
         Box::pin(async move {
             self.state.record(format!("{}: batch {sql}", self.id));
+            self.state.hang_on(sql).await;
             match self.state.fail_batch.lock().unwrap().as_deref() {
                 Some(needle) if sql.contains(needle) => Err(DbError::Query {
                     code: Some("42601".to_owned()),
