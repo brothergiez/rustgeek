@@ -8,6 +8,7 @@ use forgeapi_core::{
     AppState, BoxFuture, ErrorInfo, ForgeError, HeaderValue, IntoResponse, MatchedRoute, Method,
     Request, Response, Service, StatusCode, header,
 };
+use forgeapi_di::Container;
 use forgeapi_middleware::{BoxMiddleware, Endpoint, Pipeline};
 use forgeapi_router::{Lookup, RouteInfo, Router};
 
@@ -117,6 +118,13 @@ impl ForgeService {
     /// The shared application state.
     pub fn state(&self) -> &Arc<AppState> {
         &self.kernel.state
+    }
+
+    /// The dependency injection container, to share the application's services
+    /// with work outside requests, such as a background worker.
+    pub fn container(&self) -> Container {
+        let container = self.kernel.state.get::<Container>();
+        Container::clone(&container.expect("every application has a container"))
     }
 }
 

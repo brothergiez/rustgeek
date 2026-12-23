@@ -781,6 +781,7 @@ name = "forgeapi"
 version = "0.6.0"
 dependencies = [
  "forgeapi-auth",
+ "forgeapi-cache",
  "forgeapi-config",
  "forgeapi-context",
  "forgeapi-controller",
@@ -789,14 +790,19 @@ dependencies = [
  "forgeapi-di",
  "forgeapi-error",
  "forgeapi-http",
+ "forgeapi-jobs",
  "forgeapi-macros",
  "forgeapi-middleware",
  "forgeapi-mongodb",
+ "forgeapi-multipart",
  "forgeapi-mysql",
  "forgeapi-openapi",
  "forgeapi-postgres",
+ "forgeapi-realtime",
+ "forgeapi-redis",
  "forgeapi-router",
  "forgeapi-serializer",
+ "forgeapi-storage",
  "forgeapi-testing",
  "forgeapi-validation",
  "serde",
@@ -1843,6 +1849,16 @@ checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
 dependencies = [
  "cfg-if",
  "digest 0.11.3",
+]
+
+[[package]]
+name = "media-api"
+version = "0.6.0"
+dependencies = [
+ "forgeapi",
+ "serde",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

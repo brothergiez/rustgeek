@@ -55,6 +55,12 @@
 //! | `database` | `forgeapi-database`, `-postgres`, `-mysql`, `-mongodb` | databases (opt-in features) |
 //! | `openapi` | `forgeapi-openapi` | OpenAPI documents and Swagger UI (`openapi` feature) |
 //! | `testing` | `forgeapi-testing` | in-process testing (`testing` feature) |
+//! | `cache` | `forgeapi-cache` | caching (`cache` feature) |
+//! | `jobs` | `forgeapi-jobs` | background jobs and scheduling (`jobs` feature) |
+//! | `redis` | `forgeapi-redis` | Redis cache and queue (`redis` feature) |
+//! | `realtime` | `forgeapi-realtime` | server-sent events and WebSockets (`realtime` feature) |
+//! | `multipart` | `forgeapi-multipart` | form uploads (`multipart` feature) |
+//! | `storage` | `forgeapi-storage` | file storage (`storage` feature) |
 //!
 //! [`ForgeApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
@@ -92,6 +98,19 @@ pub use forgeapi_middleware as middleware;
 pub use forgeapi_router as router;
 pub use forgeapi_serializer as serializer;
 pub use forgeapi_validation as validation;
+
+#[cfg(feature = "cache")]
+pub use forgeapi_cache as cache;
+#[cfg(feature = "jobs")]
+pub use forgeapi_jobs as jobs;
+#[cfg(feature = "multipart")]
+pub use forgeapi_multipart as multipart;
+#[cfg(feature = "realtime")]
+pub use forgeapi_realtime as realtime;
+#[cfg(feature = "redis")]
+pub use forgeapi_redis as redis;
+#[cfg(feature = "storage")]
+pub use forgeapi_storage as storage;
 
 pub use forgeapi_core::{
     AppState, Body, BoxError, BoxFuture, Bytes, ErrorInfo, Extensions, ForgeError, ForgeResult,
@@ -142,6 +161,10 @@ pub mod prelude {
     #[cfg(feature = "macros")]
     pub use forgeapi_macros::{Injectable, Validate, controller, routes};
     pub use forgeapi_middleware::{Middleware, Next, from_fn};
+    #[cfg(feature = "multipart")]
+    pub use forgeapi_multipart::Multipart;
+    #[cfg(feature = "realtime")]
+    pub use forgeapi_realtime::{Sse, WebSocketUpgrade};
     pub use forgeapi_serializer::json;
     pub use forgeapi_validation::{Validate, ValidationErrors, Validator};
     pub use serde::{Deserialize, Serialize};
