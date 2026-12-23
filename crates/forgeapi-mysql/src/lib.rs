@@ -36,9 +36,17 @@
 //! `2026-12-22T14:00:26.5`), `JSON` to JSON, `BIT` to integers and binary
 //! strings to bytes. Arrays are sent as JSON. DDL statements commit implicitly
 //! in MySQL, so they cannot be rolled back.
+//!
+//! # TLS
+//!
+//! Connections are **not encrypted** unless the URL says `require_ssl=true`,
+//! which also checks the server's certificate and host name against the public
+//! root authorities. For a private authority, such as a managed database's, add
+//! `ssl_ca=/path/to/ca.pem`, which implies `require_ssl=true`.
 
 mod convert;
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use forgeapi_database::driver::{BoxFuture, Connection, Driver, ExecResult};
@@ -46,13 +54,14 @@ use forgeapi_database::{
     ConstraintKind, Database, DbError, Dialect, PoolOptions, Row, Statement, Value,
 };
 use mysql_async::prelude::Queryable;
-use mysql_async::{Conn, Opts, Params};
-
-pub use mysql_async::Opts as MySqlOpts;
+use mysql_async::{Conn, Opts, OptsBuilder, Params, SslOpts};
+use percent_encoding::percent_decode_str;
 
 /// Connects to `url` and returns a pooled [`Database`].
 ///
-/// The URL has the form `mysql://user:password@host:3306/database`.
+/// The URL has the form
+/// `mysql://user:password@host:3306/database?require_ssl=true`. See the
+/// [crate documentation](crate) for TLS.
 pub async fn connect(url: &str, options: PoolOptions) -> Result<Database, DbError> {
     Database::connect(MySqlDriver::new(url)?, options).await
 }
@@ -66,20 +75,59 @@ pub struct MySqlDriver {
 impl MySqlDriver {
     /// Creates a driver from a `mysql://` URL.
     pub fn new(url: &str) -> Result<Self, DbError> {
-        let opts = Opts::from_url(url)
+        let (url, root_cert) = take_root_cert(url);
+        let mut opts = Opts::from_url(&url)
             .map_err(|error| DbError::config(format!("invalid MySQL URL: {error}")))?;
-        Ok(Self::from_opts(opts))
+        if let Some(path) = root_cert {
+            if let Err(error) = std::fs::metadata(&path) {
+                return Err(DbError::config(format!(
+                    "ssl_ca {}: {error}",
+                    path.display()
+                )));
+            }
+            let ssl = opts.ssl_opts().cloned().unwrap_or_else(SslOpts::default);
+            let ssl = ssl.with_root_certs(vec![path.into()]);
+            opts = OptsBuilder::from_opts(opts).ssl_opts(ssl).into();
+        }
+        // Without it the other settings are ignored and nothing is encrypted.
+        if opts.ssl_opts().is_none() && asks_for_verification(&url) {
+            return Err(DbError::config(
+                "verify_ca and verify_identity need require_ssl=true",
+            ));
+        }
+        Ok(Self { opts })
     }
+}
 
-    /// Creates a driver from connection options.
-    pub fn from_opts(opts: Opts) -> Self {
-        Self { opts }
-    }
+fn parameters(url: &str) -> impl Iterator<Item = &str> {
+    url.split_once('?')
+        .map_or("", |(_, query)| query)
+        .split('&')
+}
 
-    /// The connection options.
-    pub fn opts(&self) -> &Opts {
-        &self.opts
+/// Takes `ssl_ca`, which `mysql_async` does not read, out of the URL.
+fn take_root_cert(url: &str) -> (String, Option<PathBuf>) {
+    let mut root_cert = None;
+    let kept: Vec<&str> = parameters(url)
+        .filter(|parameter| match parameter.strip_prefix("ssl_ca=") {
+            Some(path) => {
+                let path = percent_decode_str(path).decode_utf8_lossy();
+                root_cert = Some(PathBuf::from(path.as_ref()));
+                false
+            }
+            None => !parameter.is_empty(),
+        })
+        .collect();
+    let mut rest = url.split('?').next().unwrap_or_default().to_owned();
+    if !kept.is_empty() {
+        rest.push('?');
+        rest.push_str(&kept.join("&"));
     }
+    (rest, root_cert)
+}
+
+fn asks_for_verification(url: &str) -> bool {
+    parameters(url).any(|parameter| matches!(parameter, "verify_ca=true" | "verify_identity=true"))
 }
 
 impl Driver for MySqlDriver {
@@ -282,6 +330,26 @@ mod tests {
             Some("email")
         );
         assert_eq!(constraint_name(ConstraintKind::Unique, "odd"), None);
+    }
+
+    #[test]
+    fn reads_tls_settings() {
+        let (url, root) = take_root_cert("mysql://u@db/app?ssl_ca=%2Fca.pem&require_ssl=true");
+        assert_eq!(url, "mysql://u@db/app?require_ssl=true");
+        assert_eq!(root, Some(PathBuf::from("/ca.pem")));
+
+        let plain = MySqlDriver::new("mysql://u@db/app").unwrap();
+        assert!(plain.opts.ssl_opts().is_none());
+        let required = MySqlDriver::new("mysql://u@db/app?require_ssl=true").unwrap();
+        assert!(required.opts.ssl_opts().is_some());
+        for url in [
+            "mysql://u@db/app?verify_ca=true",
+            "mysql://u@db/app?verify_identity=true",
+            "mysql://u@db/app?ssl_ca=missing.pem",
+        ] {
+            let error = MySqlDriver::new(url).unwrap_err();
+            assert!(matches!(error, DbError::Config { .. }), "{url}: {error:?}");
+        }
     }
 
     #[test]
