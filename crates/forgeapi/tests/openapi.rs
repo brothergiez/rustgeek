@@ -1,10 +1,10 @@
+#![allow(missing_docs, dead_code)]
 #![cfg(all(
     feature = "openapi",
     feature = "macros",
     feature = "testing",
     feature = "auth"
 ))]
-#![allow(missing_docs, dead_code)]
 
 use std::collections::HashMap;
 
