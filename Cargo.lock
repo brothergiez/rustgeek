@@ -617,12 +617,17 @@ version = "0.4.0"
 dependencies = [
  "argon2",
  "base64 0.23.1",
+ "forgeapi-context",
+ "forgeapi-controller",
+ "forgeapi-core",
  "forgeapi-error",
+ "forgeapi-middleware",
  "getrandom 0.4.4",
  "jsonwebtoken",
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
