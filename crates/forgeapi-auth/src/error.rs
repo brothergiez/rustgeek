@@ -1,5 +1,6 @@
 use std::fmt;
 
+use forgeapi_core::{IntoResponse, Response};
 use forgeapi_error::{BoxError, ForgeError, StatusCode};
 
 /// An authentication or authorization failure.
@@ -86,6 +87,12 @@ impl From<AuthError> for ForgeError {
             }
         };
         ForgeError::new(status, code, error.to_string())
+    }
+}
+
+impl IntoResponse for AuthError {
+    fn into_response(self) -> Response {
+        ForgeError::from(self).into_response()
     }
 }
 

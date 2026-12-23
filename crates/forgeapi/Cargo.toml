@@ -17,6 +17,8 @@ default = ["logging", "yaml"]
 logging = ["dep:tracing-subscriber"]
 ## YAML configuration files.
 yaml = ["forgeapi-config/yaml"]
+## Authentication and authorization, in `forgeapi::auth`.
+auth = ["dep:forgeapi-auth"]
 ## The SQL layer (query builder, transactions, migrations), in `forgeapi::database`.
 database = ["dep:forgeapi-database"]
 ## The PostgreSQL driver.
@@ -27,6 +29,7 @@ mysql = ["database", "dep:forgeapi-mysql"]
 mongodb = ["database", "dep:forgeapi-mongodb"]
 
 [dependencies]
+forgeapi-auth = { workspace = true, optional = true }
 forgeapi-config.workspace = true
 forgeapi-context.workspace = true
 forgeapi-controller.workspace = true

@@ -2,8 +2,11 @@
 
 use std::time::Duration;
 
+use forgeapi_config::ConfigError;
 use forgeapi_context::DEFAULT_BODY_LIMIT;
+use forgeapi_core::{HeaderName, Method};
 use forgeapi_http::ServerConfig;
+use forgeapi_middleware::Cors;
 use serde::{Deserialize, Serialize};
 
 /// The `[server]` configuration section.
@@ -114,6 +117,98 @@ pub enum LogFormat {
     Json,
 }
 
+/// The `[cors]` configuration section.
+///
+/// ```toml
+/// [cors]
+/// allowed_origins = ["https://app.example.com"]
+/// allow_credentials = false
+/// max_age = 3600            # seconds, 0 omits it
+/// # allowed_methods = ["GET", "POST"]
+/// # allowed_headers = ["content-type", "authorization"]   # or ["*"]
+/// # exposed_headers = ["x-request-id"]
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+#[non_exhaustive]
+pub struct CorsSettings {
+    /// Origins that may read responses, or `["*"]`. None by default.
+    pub allowed_origins: Vec<String>,
+    /// Replaces the default methods when set.
+    pub allowed_methods: Option<Vec<String>>,
+    /// Replaces the default request headers when set; `["*"]` allows any.
+    pub allowed_headers: Option<Vec<String>>,
+    /// Response headers that scripts may read.
+    pub exposed_headers: Vec<String>,
+    /// Whether cookies and credentials are allowed.
+    pub allow_credentials: bool,
+    /// Seconds browsers may cache preflight responses. Defaults to `3600`.
+    pub max_age: u64,
+}
+
+impl Default for CorsSettings {
+    fn default() -> Self {
+        Self {
+            allowed_origins: Vec::new(),
+            allowed_methods: None,
+            allowed_headers: None,
+            exposed_headers: Vec::new(),
+            allow_credentials: false,
+            max_age: 3600,
+        }
+    }
+}
+
+impl CorsSettings {
+    /// The [`Cors`] middleware described by these settings.
+    pub fn build(&self) -> Result<Cors, ConfigError> {
+        let any_origin = self.allowed_origins.iter().any(|origin| origin == "*");
+        if any_origin && self.allow_credentials {
+            return Err(ConfigError::validation(
+                "cors.allow_credentials cannot be used with the origin \"*\"",
+            ));
+        }
+        let mut cors = self
+            .allowed_origins
+            .iter()
+            .fold(Cors::new(), Cors::allow_origin)
+            .allow_credentials(self.allow_credentials)
+            .max_age((self.max_age > 0).then(|| Duration::from_secs(self.max_age)));
+
+        if let Some(methods) = &self.allowed_methods {
+            let methods = methods
+                .iter()
+                .map(|method| {
+                    Method::from_bytes(method.to_ascii_uppercase().as_bytes()).map_err(|_| {
+                        ConfigError::validation(format!(
+                            "cors.allowed_methods: invalid method `{method}`"
+                        ))
+                    })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            cors = cors.allow_methods(methods);
+        }
+        if let Some(headers) = &self.allowed_headers {
+            cors = if headers.iter().any(|header| header == "*") {
+                cors.allow_any_header()
+            } else {
+                cors.allow_headers(header_names("cors.allowed_headers", headers)?)
+            };
+        }
+        Ok(cors.expose_headers(header_names("cors.exposed_headers", &self.exposed_headers)?))
+    }
+}
+
+fn header_names(key: &str, names: &[String]) -> Result<Vec<HeaderName>, ConfigError> {
+    names
+        .iter()
+        .map(|name| {
+            HeaderName::from_bytes(name.as_bytes())
+                .map_err(|_| ConfigError::validation(format!("{key}: invalid header `{name}`")))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,5 +227,25 @@ mod tests {
         assert_eq!(settings.request_timeout(), Some(Duration::from_secs(30)));
         settings.request_timeout = 0;
         assert_eq!(settings.request_timeout(), None);
+    }
+
+    #[test]
+    fn builds_cors_and_rejects_unsafe_settings() {
+        let mut settings = CorsSettings {
+            allowed_origins: vec!["https://app.example.com".into()],
+            allowed_methods: Some(vec!["get".into()]),
+            allowed_headers: Some(vec!["*".into()]),
+            allow_credentials: true,
+            ..CorsSettings::default()
+        };
+        let cors = format!("{:?}", settings.build().unwrap());
+        assert!(cors.contains("https://app.example.com") && cors.contains("[GET]"));
+
+        settings.allowed_origins.push("*".into());
+        assert!(settings.build().is_err());
+
+        settings.allow_credentials = false;
+        settings.exposed_headers = vec!["not a header".into()];
+        assert!(settings.build().is_err());
     }
 }

@@ -50,6 +50,7 @@
 //! | [`validation`] | `forgeapi-validation` | request validation |
 //! | [`serializer`] | `forgeapi-serializer` | JSON |
 //! | [`server`] | `forgeapi-http` | HTTP transport |
+//! | `auth` | `forgeapi-auth` | authentication and authorization (`auth` feature) |
 //! | `database` | `forgeapi-database`, `-postgres`, `-mysql`, `-mongodb` | databases (opt-in features) |
 //!
 //! [`ForgeApp`] is the application kernel: it owns the route table, the shared
@@ -57,6 +58,8 @@
 //! [`ForgeService`] that the transport drives.
 
 mod app;
+#[cfg(feature = "auth")]
+pub mod auth;
 #[cfg(feature = "database")]
 pub mod database;
 mod error_handler;

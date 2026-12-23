@@ -24,6 +24,7 @@ async fn main() -> ForgeResult<()> {
 |---|---|---|
 | `logging` | yes | `forgeapi::logging`, built on `tracing-subscriber` |
 | `yaml` | yes | YAML configuration files |
+| `auth` | no | `forgeapi::auth`: passwords, JWT, refresh tokens, guards, RBAC, API keys |
 | `database` | no | `forgeapi::database`: query builder, transactions, migrations |
 | `postgres` | no | the PostgreSQL driver (implies `database`) |
 | `mysql` | no | the MySQL driver (implies `database`) |
