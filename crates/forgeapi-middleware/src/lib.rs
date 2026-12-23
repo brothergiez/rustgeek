@@ -20,6 +20,7 @@
 //! - [`SecurityHeaders`]: secure default response headers.
 //! - [`Cors`]: cross-origin resource sharing, including preflight requests.
 //! - [`RateLimit`]: per-client request limits.
+//! - [`BodyLimit`]: a different request body limit for some routes.
 //!
 //! ```
 //! use forgeapi_core::{IntoResponse, StatusCode};
@@ -33,6 +34,7 @@
 //! });
 //! ```
 
+mod body_limit;
 mod cors;
 mod logger;
 mod pipeline;
@@ -40,6 +42,7 @@ mod rate_limit;
 mod request_id;
 mod security;
 
+pub use body_limit::BodyLimit;
 pub use cors::Cors;
 pub use logger::Logger;
 pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
