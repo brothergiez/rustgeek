@@ -742,6 +742,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-cache"
+version = "0.6.0"
+dependencies = [
+ "forgeapi-core",
+ "forgeapi-error",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "forgeapi-cli"
 version = "0.6.0"
 dependencies = [
