@@ -85,6 +85,7 @@ impl RouteInfo {
 
 /// The outcome of [`Router::lookup`].
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum Lookup<'a, T> {
     /// A route matched both the path and the method.
     Found(Match<'a, T>),
@@ -99,6 +100,7 @@ pub enum Lookup<'a, T> {
 
 /// A successful route match.
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct Match<'a, T> {
     /// The endpoint registered for the route.
     pub value: &'a T,

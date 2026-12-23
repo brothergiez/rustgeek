@@ -15,6 +15,7 @@ const API_KEY: &str = "apiKeyAuth";
 
 /// A route to document.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub struct RouteDoc<'a> {
     /// The HTTP method.
     pub method: &'a Method,
@@ -28,6 +29,19 @@ pub struct RouteDoc<'a> {
     pub secured: bool,
 }
 
+impl<'a> RouteDoc<'a> {
+    /// Describes an unnamed, undocumented and public route.
+    pub fn new(method: &'a Method, pattern: &'a str) -> Self {
+        Self {
+            method,
+            pattern,
+            name: None,
+            doc: None,
+            secured: false,
+        }
+    }
+}
+
 /// The description of an API: its information and where to serve it.
 ///
 /// ```
@@ -35,13 +49,10 @@ pub struct RouteDoc<'a> {
 /// use forgeapi_core::Method;
 ///
 /// let api = OpenApi::new("Bookstore", "1.0.0").bearer_auth();
-/// let document = api.generate([RouteDoc {
-///     method: &Method::GET,
-///     pattern: "/books/:id<uint>",
-///     name: Some("books.show"),
-///     doc: None,
-///     secured: true,
-/// }]);
+/// let mut route = RouteDoc::new(&Method::GET, "/books/:id<uint>");
+/// route.name = Some("books.show");
+/// route.secured = true;
+/// let document = api.generate([route]);
 ///
 /// assert_eq!(document["openapi"], "3.1.0");
 /// let operation = &document["paths"]["/books/{id}"]["get"];
@@ -423,6 +434,7 @@ fn constraint_schema(constraint: Constraint) -> Value {
         Constraint::Alnum => json!({ "type": "string", "pattern": "^[A-Za-z0-9]+$" }),
         Constraint::Slug => json!({ "type": "string", "pattern": "^[a-z0-9-]+$" }),
         Constraint::Uuid => json!({ "type": "string", "format": "uuid" }),
+        _ => json!({ "type": "string" }),
     }
 }
 

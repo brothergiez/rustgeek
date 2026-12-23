@@ -381,16 +381,13 @@ pub fn map_error(error: mongodb::error::Error) -> DbError {
     };
     if let Some((code, message)) = write_error {
         if code == DUPLICATE_KEY {
-            return DbError::Constraint {
-                kind: ConstraintKind::Unique,
-                constraint: index_name(message),
-                message: message.clone(),
-            };
+            return DbError::constraint(
+                ConstraintKind::Unique,
+                index_name(message),
+                message.clone(),
+            );
         }
-        return DbError::Query {
-            code: Some(code.to_string()),
-            message: message.clone(),
-        };
+        return DbError::query(Some(code.to_string()), message.clone());
     }
     match error.kind.as_ref() {
         ErrorKind::ServerSelection { .. } => {

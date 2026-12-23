@@ -41,6 +41,7 @@ pub trait Numeric {
 
 /// A number compared by validation rules.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub enum Number {
     /// An integer.
     Int(i128),

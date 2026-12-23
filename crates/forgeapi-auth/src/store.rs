@@ -9,6 +9,7 @@ use crate::{AuthError, Claims};
 
 /// A refresh token as kept by a [`TokenStore`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct StoredToken {
     /// Digest of the token. The token itself is never stored.
     pub hash: String,
@@ -20,6 +21,25 @@ pub struct StoredToken {
     pub expires_at: u64,
     /// When the session expires, however often it is refreshed.
     pub session_expires_at: u64,
+}
+
+impl StoredToken {
+    /// Creates a token record, as a [`TokenStore`] does when loading one.
+    pub fn new(
+        hash: impl Into<String>,
+        session: impl Into<String>,
+        claims: Claims,
+        expires_at: u64,
+        session_expires_at: u64,
+    ) -> Self {
+        Self {
+            hash: hash.into(),
+            session: session.into(),
+            claims,
+            expires_at,
+            session_expires_at,
+        }
+    }
 }
 
 /// Persistence for refresh tokens and sessions.

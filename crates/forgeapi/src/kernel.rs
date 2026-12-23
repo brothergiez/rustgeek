@@ -238,7 +238,8 @@ impl Endpoint for RoutingEndpoint {
                 options_response(&allowed)
             }
             Lookup::MethodNotAllowed { allowed } => method_not_allowed(&method, &allowed),
-            Lookup::NotFound => match &self.fallback {
+            // `NotFound`; `Lookup` is non-exhaustive.
+            _ => match &self.fallback {
                 Some(fallback) => return Box::pin(guarded(fallback.call(ctx), deadline)),
                 None => ForgeError::not_found(format!("No route matches {method} {}", ctx.path()))
                     .into_response(),

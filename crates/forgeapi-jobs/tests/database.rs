@@ -29,14 +29,8 @@ async fn check(db: Database) {
 /// Workers asking at the same moment must get different jobs.
 async fn reserves_each_job_once(store: &DatabaseQueue) {
     for index in 0..20 {
-        let job = NewJob {
-            id: format!("parallel-{index}"),
-            name: "test".to_owned(),
-            payload: "{}".to_owned(),
-            max_attempts: 1,
-            timeout: std::time::Duration::from_secs(60),
-            available_at: 0,
-        };
+        let timeout = std::time::Duration::from_secs(60);
+        let job = NewJob::new(format!("parallel-{index}"), "test", "{}", 1, timeout, 0);
         store.push("parallel", job).await.unwrap();
     }
 

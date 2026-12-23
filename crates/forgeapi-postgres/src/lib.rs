@@ -285,15 +285,10 @@ fn map_error(error: tokio_postgres::Error) -> DbError {
             _ => None,
         };
         return match kind {
-            Some(kind) => DbError::Constraint {
-                kind,
-                constraint: db.constraint().map(str::to_owned),
-                message: db.message().to_owned(),
-            },
-            None => DbError::Query {
-                code: Some(code.to_owned()),
-                message: db.message().to_owned(),
-            },
+            Some(kind) => {
+                DbError::constraint(kind, db.constraint().map(str::to_owned), db.message())
+            }
+            None => DbError::query(Some(code.to_owned()), db.message()),
         };
     }
     let message = error.to_string();

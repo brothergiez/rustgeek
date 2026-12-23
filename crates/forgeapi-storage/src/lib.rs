@@ -35,11 +35,19 @@ pub use memory::MemoryStorage;
 
 /// A stored file.
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct StoredFile {
     /// Its length in bytes.
     pub size: u64,
     /// Its content.
     pub body: Body,
+}
+
+impl StoredFile {
+    /// Describes a file of `size` bytes, as a [`Storage`] implementation returns.
+    pub fn new(size: u64, body: Body) -> Self {
+        Self { size, body }
+    }
 }
 
 /// Sends the file as a download of unknown type, which a browser will not run.

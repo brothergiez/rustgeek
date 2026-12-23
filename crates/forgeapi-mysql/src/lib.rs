@@ -270,17 +270,14 @@ fn map_error(error: mysql_async::Error) -> DbError {
         1048 | 1364 => ConstraintKind::NotNull,
         3819 => ConstraintKind::Check,
         code => {
-            return DbError::Query {
-                code: Some(code.to_string()),
-                message: server.message.clone(),
-            };
+            return DbError::query(Some(code.to_string()), server.message.clone());
         }
     };
-    DbError::Constraint {
+    DbError::constraint(
         kind,
-        constraint: constraint_name(kind, &server.message),
-        message: server.message.clone(),
-    }
+        constraint_name(kind, &server.message),
+        server.message.clone(),
+    )
 }
 
 /// Extracts the constraint name from a MySQL error message.

@@ -7,6 +7,7 @@ use crate::RouteError;
 
 /// A constraint restricting the values accepted by a route parameter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Constraint {
     /// Any non-empty segment (`:id`).
     Any,

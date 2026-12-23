@@ -259,6 +259,7 @@ impl ForgeError {
 
 /// The serialized, client-facing representation of a [`ForgeError`].
 #[derive(Debug, Serialize)]
+#[non_exhaustive]
 pub struct ErrorBody<'a> {
     /// Numeric HTTP status.
     pub status: u16,

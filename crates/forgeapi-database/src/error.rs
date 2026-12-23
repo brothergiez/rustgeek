@@ -37,6 +37,7 @@ impl fmt::Display for ConstraintKind {
 #[non_exhaustive]
 pub enum DbError {
     /// A connection could not be established.
+    #[non_exhaustive]
     Connect {
         /// Why connecting failed.
         message: String,
@@ -50,6 +51,7 @@ pub enum DbError {
     /// A query expected a row but returned none.
     NotFound,
     /// A statement violated an integrity constraint.
+    #[non_exhaustive]
     Constraint {
         /// The kind of constraint.
         kind: ConstraintKind,
@@ -59,6 +61,7 @@ pub enum DbError {
         message: String,
     },
     /// The database rejected a statement.
+    #[non_exhaustive]
     Query {
         /// The database error code, such as a PostgreSQL SQLSTATE.
         code: Option<String>,
@@ -66,6 +69,7 @@ pub enum DbError {
         message: String,
     },
     /// A column could not be converted into the requested type.
+    #[non_exhaustive]
     Decode {
         /// The column, when known.
         column: Option<String>,
@@ -73,21 +77,25 @@ pub enum DbError {
         message: String,
     },
     /// A parameter could not be converted into the column type.
+    #[non_exhaustive]
     Encode {
         /// Why encoding failed.
         message: String,
     },
     /// A query builder produced an invalid statement.
+    #[non_exhaustive]
     Build {
         /// What is invalid.
         message: String,
     },
     /// A migration failed or the migration history is inconsistent.
+    #[non_exhaustive]
     Migration {
         /// What failed.
         message: String,
     },
     /// The configuration is invalid, such as a malformed URL.
+    #[non_exhaustive]
     Config {
         /// What is invalid.
         message: String,
@@ -102,6 +110,27 @@ impl DbError {
         DbError::Connect {
             message: message.into(),
             source: Some(source.into()),
+        }
+    }
+
+    /// Creates a [`DbError::Constraint`] error, for drivers.
+    pub fn constraint(
+        kind: ConstraintKind,
+        constraint: Option<String>,
+        message: impl Into<String>,
+    ) -> Self {
+        DbError::Constraint {
+            kind,
+            constraint,
+            message: message.into(),
+        }
+    }
+
+    /// Creates a [`DbError::Query`] error, for drivers.
+    pub fn query(code: Option<String>, message: impl Into<String>) -> Self {
+        DbError::Query {
+            code,
+            message: message.into(),
         }
     }
 

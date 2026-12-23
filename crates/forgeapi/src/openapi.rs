@@ -57,12 +57,12 @@ impl ForgeApp {
                 &default
             }
         };
-        api.generate(self.route_table().map(|(route, endpoint)| RouteDoc {
-            method: route.method(),
-            pattern: route.pattern(),
-            name: route.name(),
-            doc: endpoint.meta.get::<OperationDoc>(),
-            secured: self.is_secured(endpoint),
+        api.generate(self.route_table().map(|(route, endpoint)| {
+            let mut doc = RouteDoc::new(route.method(), route.pattern());
+            doc.name = route.name();
+            doc.doc = endpoint.meta.get::<OperationDoc>();
+            doc.secured = self.is_secured(endpoint);
+            doc
         }))
     }
 

@@ -16,6 +16,7 @@ pub fn lease_deadline(now: u64, timeout: Duration) -> u64 {
 
 /// A job to be added to a queue. Times are milliseconds since the Unix epoch.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NewJob {
     /// A unique identifier.
     pub id: String,
@@ -31,8 +32,30 @@ pub struct NewJob {
     pub available_at: u64,
 }
 
+impl NewJob {
+    /// Describes a job to add.
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        payload: impl Into<String>,
+        max_attempts: u32,
+        timeout: Duration,
+        available_at: u64,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            payload: payload.into(),
+            max_attempts,
+            timeout,
+            available_at,
+        }
+    }
+}
+
 /// A job held by one worker until its lease ends.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ReservedJob {
     /// The identifier.
     pub id: String,
@@ -50,8 +73,32 @@ pub struct ReservedJob {
     pub token: String,
 }
 
+impl ReservedJob {
+    /// Describes a job a [`QueueStore`] handed to a worker.
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        payload: impl Into<String>,
+        attempts: u32,
+        max_attempts: u32,
+        timeout: Duration,
+        token: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            payload: payload.into(),
+            attempts,
+            max_attempts,
+            timeout,
+            token: token.into(),
+        }
+    }
+}
+
 /// A job that will not be tried again unless asked to.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct FailedJob {
     /// The identifier.
     pub id: String,
@@ -67,8 +114,30 @@ pub struct FailedJob {
     pub failed_at: u64,
 }
 
+impl FailedJob {
+    /// Describes a job that will not be tried again.
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        payload: impl Into<String>,
+        attempts: u32,
+        error: impl Into<String>,
+        failed_at: u64,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            payload: payload.into(),
+            attempts,
+            error: error.into(),
+            failed_at,
+        }
+    }
+}
+
 /// How many jobs a queue holds.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct QueueSize {
     /// Waiting to run, including delayed ones.
     pub pending: u64,
@@ -76,6 +145,17 @@ pub struct QueueSize {
     pub reserved: u64,
     /// Kept after failing.
     pub failed: u64,
+}
+
+impl QueueSize {
+    /// Counts of a queue.
+    pub fn new(pending: u64, reserved: u64, failed: u64) -> Self {
+        Self {
+            pending,
+            reserved,
+            failed,
+        }
+    }
 }
 
 /// Where jobs wait. All operations are atomic, so several workers can share a

@@ -12,11 +12,13 @@ use forgeapi_error::ForgeError;
 #[non_exhaustive]
 pub enum ConfigError {
     /// A required configuration file does not exist.
+    #[non_exhaustive]
     NotFound {
         /// Path of the missing file.
         path: PathBuf,
     },
     /// A configuration file could not be read.
+    #[non_exhaustive]
     Io {
         /// Path of the file.
         path: PathBuf,
@@ -24,11 +26,13 @@ pub enum ConfigError {
         source: io::Error,
     },
     /// A configuration file has an extension that is not supported.
+    #[non_exhaustive]
     UnsupportedFormat {
         /// Path of the file.
         path: PathBuf,
     },
     /// A configuration source could not be parsed.
+    #[non_exhaustive]
     Parse {
         /// Name of the source, usually a file path.
         source_name: String,
@@ -38,11 +42,13 @@ pub enum ConfigError {
         message: String,
     },
     /// A required key is missing.
+    #[non_exhaustive]
     Missing {
         /// The dotted key, such as `database.url`.
         key: String,
     },
     /// A value could not be converted to the requested type.
+    #[non_exhaustive]
     Invalid {
         /// The dotted key of the offending value; empty for the root.
         key: String,
@@ -50,6 +56,7 @@ pub enum ConfigError {
         message: String,
     },
     /// A `${VAR}` reference could not be resolved.
+    #[non_exhaustive]
     Interpolation {
         /// The dotted key containing the reference.
         key: String,
@@ -57,6 +64,7 @@ pub enum ConfigError {
         message: String,
     },
     /// A validation rule rejected the configuration.
+    #[non_exhaustive]
     Validation {
         /// Description of the problem.
         message: String,

@@ -238,14 +238,16 @@ impl QueueStore for RedisQueue {
             invocation.arg(now).arg(lease_deadline(0, Duration::ZERO));
             let job: Option<Reserved> = self.invoke(invocation).await?;
             Ok(job.map(
-                |(id, name, payload, attempts, max_attempts, timeout, token)| ReservedJob {
-                    id,
-                    name,
-                    payload,
-                    attempts,
-                    max_attempts,
-                    timeout: Duration::from_millis(timeout),
-                    token,
+                |(id, name, payload, attempts, max_attempts, timeout, token)| {
+                    ReservedJob::new(
+                        id,
+                        name,
+                        payload,
+                        attempts,
+                        max_attempts,
+                        Duration::from_millis(timeout),
+                        token,
+                    )
                 },
             ))
         })
@@ -324,16 +326,9 @@ impl QueueStore for RedisQueue {
             let jobs: Vec<Failed> = self.invoke(invocation).await?;
             Ok(jobs
                 .into_iter()
-                .map(
-                    |(id, name, payload, attempts, error, failed_at)| FailedJob {
-                        id,
-                        name,
-                        payload,
-                        attempts,
-                        error,
-                        failed_at,
-                    },
-                )
+                .map(|(id, name, payload, attempts, error, failed_at)| {
+                    FailedJob::new(id, name, payload, attempts, error, failed_at)
+                })
                 .collect())
         })
     }
@@ -372,11 +367,7 @@ impl QueueStore for RedisQueue {
             let mut invocation = self.script(&SIZE, queue);
             invocation.arg(now);
             let (pending, reserved, failed) = self.invoke(invocation).await?;
-            Ok(QueueSize {
-                pending,
-                reserved,
-                failed,
-            })
+            Ok(QueueSize::new(pending, reserved, failed))
         })
     }
 }

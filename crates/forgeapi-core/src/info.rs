@@ -11,6 +11,7 @@ use http::StatusCode;
 /// is meant for logs, never for clients. Use [`ErrorInfo::public_message`] for the
 /// client-facing message.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct ErrorInfo {
     /// HTTP status of the error.
     pub status: StatusCode,
