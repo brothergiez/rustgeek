@@ -15,6 +15,7 @@ use tokio::net::{TcpListener, ToSocketAddrs};
 
 use crate::error_handler::{ErrorHandlerFn, ErrorResponse};
 use crate::group::{RouteGroup, join_paths};
+use crate::introspect;
 use crate::kernel::{ForgeService, KernelParts};
 use crate::settings::ServerSettings;
 
@@ -472,6 +473,10 @@ impl ForgeApp {
     where
         F: Future<Output = ()> + Send,
     {
+        // Tooling only wants a description, so do not take the port.
+        if let Some(path) = introspect::target() {
+            return self.write_introspection(path);
+        }
         let listener = TcpListener::bind(addr).await?;
         self.serve(listener, signal).await
     }
@@ -481,6 +486,9 @@ impl ForgeApp {
     where
         F: Future<Output = ()> + Send,
     {
+        if let Some(path) = introspect::target() {
+            return self.write_introspection(path);
+        }
         let config = self.server.clone();
         let service = self.try_into_service().map_err(ForgeError::from)?;
         tracing::info!(

@@ -67,6 +67,7 @@ pub mod auth;
 pub mod database;
 mod error_handler;
 mod group;
+mod introspect;
 mod kernel;
 #[cfg(feature = "logging")]
 pub mod logging;
