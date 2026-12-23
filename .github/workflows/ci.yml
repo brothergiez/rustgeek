@@ -51,6 +51,13 @@ jobs:
       - run: cargo check -p forgeapi --no-default-features --features macros
       - run: cargo check -p forgeapi --no-default-features --features openapi
       - run: cargo check -p forgeapi --no-default-features --features testing
+      - run: cargo check -p forgeapi --no-default-features --features cache
+      - run: cargo check -p forgeapi --no-default-features --features jobs
+      - run: cargo check -p forgeapi --no-default-features --features jobs,database
+      - run: cargo check -p forgeapi --no-default-features --features redis
+      - run: cargo check -p forgeapi --no-default-features --features realtime
+      - run: cargo check -p forgeapi --no-default-features --features multipart
+      - run: cargo check -p forgeapi --no-default-features --features storage
 
   test:
     name: Tests (${{ matrix.os }})
@@ -93,7 +100,7 @@ jobs:
       - run: cargo +1.88 check --workspace --all-targets --all-features
 
   databases:
-    name: Database integration
+    name: Database and Redis integration
     needs: [fmt, clippy]
     runs-on: ubuntu-latest
     services:
@@ -115,10 +122,17 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -pforge"
           --health-interval 5s --health-timeout 5s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       FORGEAPI_TEST_POSTGRES_URL: postgres://postgres:forge@localhost:5432/forge_test
       FORGEAPI_TEST_MYSQL_URL: mysql://root:forge@127.0.0.1:3306/forge_test
       FORGEAPI_TEST_MONGODB_URL: mongodb://localhost:27017/forge_test?directConnection=true
+      FORGEAPI_TEST_REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
