@@ -199,10 +199,7 @@ impl Worker {
                 "no attempts left; a worker may have stopped while running the job".to_owned(),
             )),
             Some(handler) => self.attempt(handler, &job).await,
-            None => Err(Failure::Retry(
-                format!("no handler is registered for `{}`", job.name),
-                UNKNOWN_JOB_DELAY,
-            )),
+            None => Err(Failure::Unknown),
         };
 
         let store = &self.queue.store;
@@ -211,6 +208,12 @@ impl Worker {
             Ok(()) => {
                 tracing::debug!(job = %job.name, id = %job.id, "job succeeded");
                 store.complete(queue, &job.id, &job.token).await
+            }
+            Err(Failure::Unknown) => {
+                let error = format!("no handler is registered for `{}`", job.name);
+                tracing::warn!(job = %job.name, id = %job.id, "{error}, postponing it");
+                let at = after(now(), UNKNOWN_JOB_DELAY);
+                store.postpone(queue, &job.id, &job.token, at, &error).await
             }
             Err(Failure::Retry(error, delay)) if job.attempts < job.max_attempts => {
                 tracing::warn!(job = %job.name, id = %job.id, attempt = job.attempts, %error,
@@ -256,6 +259,8 @@ impl Worker {
 
 /// Why an attempt did not succeed.
 enum Failure {
+    /// This worker has no handler for the job.
+    Unknown,
     Retry(String, Duration),
     Final(String),
 }

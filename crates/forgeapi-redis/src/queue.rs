@@ -85,6 +85,22 @@ return 1
 );
 
 script!(
+    POSTPONE,
+    r"
+local job = ARGV[1] .. ARGV[2]
+if redis.call('HGET', job, 'token') ~= ARGV[3] then
+    return 0
+end
+redis.call('ZREM', KEYS[2], ARGV[2])
+redis.call('HDEL', job, 'token')
+redis.call('HINCRBY', job, 'attempts', -1)
+redis.call('HSET', job, 'available_at', ARGV[4], 'error', ARGV[5])
+redis.call('ZADD', KEYS[1], ARGV[4], ARGV[2])
+return 1
+"
+);
+
+script!(
     FAIL,
     r"
 local job = ARGV[1] .. ARGV[2]
@@ -258,6 +274,21 @@ impl QueueStore for RedisQueue {
     ) -> BoxFuture<'a, Result<bool, QueueError>> {
         Box::pin(async move {
             let mut invocation = self.script(&RELEASE, queue);
+            invocation.arg(id).arg(token).arg(available_at).arg(error);
+            self.invoke(invocation).await
+        })
+    }
+
+    fn postpone<'a>(
+        &'a self,
+        queue: &'a str,
+        id: &'a str,
+        token: &'a str,
+        available_at: u64,
+        error: &'a str,
+    ) -> BoxFuture<'a, Result<bool, QueueError>> {
+        Box::pin(async move {
+            let mut invocation = self.script(&POSTPONE, queue);
             invocation.arg(id).arg(token).arg(available_at).arg(error);
             self.invoke(invocation).await
         })

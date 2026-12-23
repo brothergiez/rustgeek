@@ -131,6 +131,29 @@ impl QueueStore for MemoryQueue {
         }))
     }
 
+    fn postpone<'a>(
+        &'a self,
+        queue: &'a str,
+        id: &'a str,
+        token: &'a str,
+        available_at: u64,
+        error: &'a str,
+    ) -> BoxFuture<'a, Result<bool, QueueError>> {
+        ready(self.with(queue, |records| {
+            let record = records
+                .iter_mut()
+                .find(|record| record.is_held_by(id, token));
+            record.is_some_and(|record| {
+                record.attempts = record.attempts.saturating_sub(1);
+                record.job.available_at = available_at;
+                record.reserved_until = 0;
+                record.token = None;
+                record.error = error.to_owned();
+                true
+            })
+        }))
+    }
+
     fn fail<'a>(
         &'a self,
         queue: &'a str,

@@ -114,6 +114,17 @@ pub trait QueueStore: Send + Sync + 'static {
         error: &'a str,
     ) -> BoxFuture<'a, Result<bool, QueueError>>;
 
+    /// Like [`release`](Self::release), but the attempt does not count: the
+    /// worker could not try the job.
+    fn postpone<'a>(
+        &'a self,
+        queue: &'a str,
+        id: &'a str,
+        token: &'a str,
+        available_at: u64,
+        error: &'a str,
+    ) -> BoxFuture<'a, Result<bool, QueueError>>;
+
     /// Keeps a job as failed.
     fn fail<'a>(
         &'a self,

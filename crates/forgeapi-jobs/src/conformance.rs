@@ -74,6 +74,25 @@ pub async fn check(store: &dyn QueueStore, queue: &str) {
     let third = store.reserve(queue, later).await.unwrap().unwrap();
     assert_eq!((third.id.as_str(), third.attempts), (a.as_str(), 2));
 
+    // Postponed jobs wait too, without using up an attempt.
+    let stale = third.token.clone();
+    let later = later + 1_000;
+    assert!(
+        store
+            .postpone(queue, &a, &stale, later, "not here")
+            .await
+            .unwrap()
+    );
+    assert!(
+        !store
+            .postpone(queue, &a, &stale, later, "stale")
+            .await
+            .unwrap()
+    );
+    assert!(store.reserve(queue, later - 1).await.unwrap().is_none());
+    let third = store.reserve(queue, later).await.unwrap().unwrap();
+    assert_eq!((third.id.as_str(), third.attempts), (a.as_str(), 2));
+
     assert!(
         store
             .fail(queue, &a, &third.token, "broken", later)

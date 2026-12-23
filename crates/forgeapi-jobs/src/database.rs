@@ -280,6 +280,34 @@ impl QueueStore for DatabaseQueue {
         })
     }
 
+    fn postpone<'a>(
+        &'a self,
+        queue: &'a str,
+        id: &'a str,
+        token: &'a str,
+        available_at: u64,
+        error: &'a str,
+    ) -> BoxFuture<'a, Result<bool, QueueError>> {
+        Box::pin(async move {
+            let result = self
+                .db
+                .sql(self.sql(
+                    "UPDATE {table} SET attempts = attempts - 1, available_at = ?, \
+                     reserved_until = 0, token = NULL, error = ? \
+                     WHERE queue = ? AND id = ? AND token = ?",
+                ))
+                .bind(signed(available_at))
+                .bind(error)
+                .bind(queue)
+                .bind(id)
+                .bind(token)
+                .execute()
+                .await
+                .map_err(failure)?;
+            Ok(result.rows_affected() > 0)
+        })
+    }
+
     fn fail<'a>(
         &'a self,
         queue: &'a str,
