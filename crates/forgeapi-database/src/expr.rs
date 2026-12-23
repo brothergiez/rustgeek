@@ -204,6 +204,32 @@ impl Expr {
         Expr(Kind::Or(conditions.into_iter().collect()))
     }
 
+    /// Whether every row matches whatever it contains, as for an empty
+    /// [`Expr::all`] or `not_in` of nothing.
+    pub(crate) fn matches_everything(&self) -> bool {
+        match &self.0 {
+            Kind::In {
+                values, negated, ..
+            } => *negated && values.is_empty(),
+            Kind::And(all) => all.iter().all(Expr::matches_everything),
+            Kind::Or(any) => any.iter().any(Expr::matches_everything),
+            Kind::Not(inner) => inner.matches_nothing(),
+            _ => false,
+        }
+    }
+
+    fn matches_nothing(&self) -> bool {
+        match &self.0 {
+            Kind::In {
+                values, negated, ..
+            } => !*negated && values.is_empty(),
+            Kind::And(all) => all.iter().any(Expr::matches_nothing),
+            Kind::Or(any) => any.iter().all(Expr::matches_nothing),
+            Kind::Not(inner) => inner.matches_everything(),
+            _ => false,
+        }
+    }
+
     pub(crate) fn write(&self, out: &mut SqlWriter) -> Result<(), DbError> {
         match &self.0 {
             Kind::Compare {

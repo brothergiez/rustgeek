@@ -42,6 +42,11 @@ fn write_filter(out: &mut SqlWriter, filter: Option<&Expr>) -> Result<(), DbErro
     Ok(())
 }
 
+/// A condition built from an empty list may restrict nothing.
+fn is_unfiltered(filter: Option<&Expr>) -> bool {
+    filter.is_none_or(Expr::matches_everything)
+}
+
 fn and_filter(current: Option<Expr>, condition: Expr) -> Option<Expr> {
     Some(match current {
         Some(current) => current.and(condition),
@@ -202,8 +207,18 @@ impl Select {
 impl ToStatement for Select {
     fn to_statement(&self, dialect: Dialect) -> Result<Statement, DbError> {
         let mut out = SqlWriter::new(dialect);
+        // One row per group would make `COUNT(*)` count each group.
+        let count_groups = self.count && !self.group_by.is_empty();
+        if count_groups {
+            out.push("SELECT COUNT(*) AS ");
+            out.identifier("count")?;
+            out.push(" FROM (");
+        }
         out.push("SELECT ");
-        if self.count {
+        if count_groups {
+            out.push("1 AS ");
+            out.identifier("group")?;
+        } else if self.count {
             out.push("COUNT(*) AS ");
             out.identifier("count")?;
         } else if self.columns.is_empty() {
@@ -228,6 +243,10 @@ impl ToStatement for Select {
         if !self.group_by.is_empty() {
             out.push(" GROUP BY ");
             out.identifiers(&self.group_by)?;
+        }
+        if count_groups {
+            out.push(") AS ");
+            out.identifier("groups")?;
         }
         if !self.count {
             if !self.order_by.is_empty() {
@@ -422,7 +441,7 @@ impl ToStatement for Update {
         if self.values.is_empty() {
             return Err(DbError::build("UPDATE without any column to set"));
         }
-        if self.filter.is_none() && !self.all_rows {
+        if !self.all_rows && is_unfiltered(self.filter.as_ref()) {
             return Err(DbError::build(
                 "UPDATE without a filter; call `all_rows()` to update every row",
             ));
@@ -492,7 +511,7 @@ impl Delete {
 
 impl ToStatement for Delete {
     fn to_statement(&self, dialect: Dialect) -> Result<Statement, DbError> {
-        if self.filter.is_none() && !self.all_rows {
+        if !self.all_rows && is_unfiltered(self.filter.as_ref()) {
             return Err(DbError::build(
                 "DELETE without a filter; call `all_rows()` to delete every row",
             ));
@@ -648,6 +667,41 @@ mod tests {
                 .order_by("name DESC", Order::Asc)
                 .to_statement(Dialect::Postgres)
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn conditions_from_empty_lists_do_not_count_as_filters() {
+        let none: Vec<i64> = Vec::new();
+        for filter in [
+            Expr::all([]),
+            col("id").not_in(none.clone()),
+            col("id").is_in(none.clone()).not(),
+            Expr::any([col("id").eq(1), Expr::all([])]),
+        ] {
+            let delete = Delete::from("users").filter(filter.clone());
+            assert!(
+                delete.to_statement(Dialect::Postgres).is_err(),
+                "{filter:?}"
+            );
+        }
+        // Matching nothing is safe, and so is asking for every row.
+        let delete = Delete::from("users").filter(col("id").is_in(none));
+        assert!(delete.to_statement(Dialect::Postgres).is_ok());
+        let delete = Delete::from("users").filter(Expr::all([])).all_rows();
+        assert!(delete.to_statement(Dialect::Postgres).is_ok());
+    }
+
+    #[test]
+    fn counts_groups() {
+        let statement = Select::from("posts")
+            .group_by(["author_id"])
+            .count()
+            .to_statement(Dialect::Postgres)
+            .unwrap();
+        assert_eq!(
+            statement.sql(),
+            r#"SELECT COUNT(*) AS "count" FROM (SELECT 1 AS "group" FROM "posts" GROUP BY "author_id") AS "groups""#
         );
     }
 }
