@@ -35,6 +35,16 @@ let id = result.last_insert_id();
 - MySQL commits DDL implicitly: migrations that change the schema cannot be
   rolled back if they fail halfway.
 
+## TLS
+
+Connections are **not encrypted** by default. Add `require_ssl=true` to require
+TLS with a valid certificate for the host, or `ssl_ca=/path/to/ca.pem` for a
+private authority:
+
+```text
+mysql://app:secret@db.internal/app?ssl_ca=/etc/ssl/db-ca.pem
+```
+
 ## Testing
 
 The integration tests run against a real server when `FORGEAPI_TEST_MYSQL_URL`

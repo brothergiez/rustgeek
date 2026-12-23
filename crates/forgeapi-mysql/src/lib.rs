@@ -56,6 +56,7 @@ use forgeapi_database::{
 use mysql_async::prelude::Queryable;
 use mysql_async::{Conn, Opts, OptsBuilder, Params, SslOpts};
 use percent_encoding::percent_decode_str;
+use rustls::crypto::{CryptoProvider, aws_lc_rs};
 
 /// Connects to `url` and returns a pooled [`Database`].
 ///
@@ -94,6 +95,12 @@ impl MySqlDriver {
             return Err(DbError::config(
                 "verify_ca and verify_identity need require_ssl=true",
             ));
+        }
+        // `mysql_async` takes rustls' process-wide provider, which rustls cannot
+        // choose by itself when the application's dependencies enable several.
+        if opts.ssl_opts().is_some() && CryptoProvider::get_default().is_none() {
+            // Losing a race to install one is fine.
+            let _ = aws_lc_rs::default_provider().install_default();
         }
         Ok(Self { opts })
     }
