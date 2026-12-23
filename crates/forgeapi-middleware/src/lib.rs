@@ -17,6 +17,7 @@
 //!
 //! - [`RequestIdMiddleware`]: assigns and propagates request ids.
 //! - [`Logger`]: structured request logging with `tracing`.
+//! - [`Metrics`]: request metrics in the Prometheus format.
 //! - [`SecurityHeaders`]: secure default response headers.
 //! - [`Cors`]: cross-origin resource sharing, including preflight requests.
 //! - [`CrossOriginProtection`]: protection against cross-site request forgery.
@@ -39,6 +40,7 @@ mod body_limit;
 mod cors;
 mod cross_origin;
 mod logger;
+mod metrics;
 mod pipeline;
 mod rate_limit;
 mod request_id;
@@ -48,6 +50,7 @@ pub use body_limit::BodyLimit;
 pub use cors::Cors;
 pub use cross_origin::CrossOriginProtection;
 pub use logger::Logger;
+pub use metrics::Metrics;
 pub use pipeline::{BoxMiddleware, Endpoint, FromFn, Middleware, Next, Pipeline, from_fn};
 pub use rate_limit::RateLimit;
 pub use request_id::{REQUEST_ID_HEADER, RequestIdMiddleware, generate_request_id};
