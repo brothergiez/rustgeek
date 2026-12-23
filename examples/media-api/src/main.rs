@@ -8,9 +8,13 @@
 //! └── main.rs     wiring of the server, the worker and the scheduler
 //! ```
 //!
-//! It needs no services: the queue and the cache live in memory, and files in a
-//! temporary directory. Set `REDIS_URL` to keep the queue and the cache in Redis,
-//! and `ADDR` to listen elsewhere than `127.0.0.1:3000`.
+//! It needs no services: the queue and the cache live in memory, and files in
+//! `./media-data`, or `DATA_DIR`. Set `REDIS_URL` to keep the queue and the cache
+//! in Redis, and `ADDR` to listen elsewhere than `127.0.0.1:3000`.
+//!
+//! It has no accounts: anyone reaching it can read and delete every file. Limit
+//! it to your machine, or add authentication as the `authentication` example
+//! does.
 //!
 //! ```bash
 //! cargo run -p media-api
@@ -33,7 +37,7 @@ use std::time::{Duration, SystemTime};
 use forgeapi::cache::Cache;
 use forgeapi::jobs::{Queue, Scheduler, Worker};
 use forgeapi::lifecycle::shutdown_signal;
-use forgeapi::middleware::{BodyLimit, Logger, RequestIdMiddleware};
+use forgeapi::middleware::{BodyLimit, Logger, RateLimit, RequestIdMiddleware};
 use forgeapi::prelude::*;
 use forgeapi::redis::Redis;
 use forgeapi::storage::{LocalStorage, Storage};
@@ -67,7 +71,9 @@ fn build(storage: Arc<dyn Storage>, queue: Queue, cache: Cache) -> Application {
         files
             .middleware(pages)
             .middleware(BodyLimit::new(UPLOAD_LIMIT));
-        files.post("/", routes::upload);
+        files
+            .post("/", routes::upload)
+            .middleware(RateLimit::per_minute(30));
         files.get("/", routes::list);
         files.get("/:id", routes::download);
         files.delete("/:id", routes::delete);
@@ -95,7 +101,8 @@ async fn main() -> ForgeResult<()> {
         }
         Err(_) => (Queue::memory(), Cache::memory()),
     };
-    let directory = std::env::temp_dir().join("forgeapi-media");
+    // Not the shared temporary directory, where others could prepare it.
+    let directory = std::env::var_os("DATA_DIR").unwrap_or_else(|| "media-data".into());
     let storage = Arc::new(LocalStorage::new(directory));
     let Application {
         service,

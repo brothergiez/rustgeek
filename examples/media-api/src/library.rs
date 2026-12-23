@@ -14,6 +14,9 @@ use tokio::sync::broadcast;
 /// How long uploaded files are kept.
 const RETENTION: Duration = Duration::from_secs(24 * 60 * 60);
 
+/// The most files kept at once, which bounds the disk used.
+const MAX_FILES: usize = 100;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct FileInfo {
     pub id: u64,
@@ -50,6 +53,10 @@ impl Library {
 
     fn files(&self) -> std::sync::MutexGuard<'_, BTreeMap<u64, FileInfo>> {
         self.files.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn is_full(&self) -> bool {
+        self.files().len() >= MAX_FILES
     }
 
     pub fn list(&self) -> Vec<FileInfo> {

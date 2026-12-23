@@ -18,6 +18,13 @@ pub async fn upload(
         if field.name() != Some("file") {
             continue;
         }
+        if library.is_full() {
+            return Err(ForgeError::new(
+                StatusCode::INSUFFICIENT_STORAGE,
+                "STORAGE_FULL",
+                "No room for more files; delete some first",
+            ));
+        }
         let name = field
             .safe_file_name()
             .ok_or_else(|| ForgeError::bad_request("The file has no usable name"))?;

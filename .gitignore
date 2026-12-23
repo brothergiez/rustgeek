@@ -1,4 +1,5 @@
 /target
+/media-data
 **/*.rs.bk
 *.pdb
 
