@@ -6,7 +6,7 @@ use forgeapi_config::{Config, ConfigError};
 use forgeapi_context::DEFAULT_BODY_LIMIT;
 use forgeapi_controller::{BoxedHandler, Controller, ControllerRoutes, Handler};
 use forgeapi_core::lifecycle::shutdown_signal;
-use forgeapi_core::{AppState, ForgeError, ForgeResult, IntoResponse, Method};
+use forgeapi_core::{AppState, Extensions, ForgeError, ForgeResult, IntoResponse, Method};
 use forgeapi_di::{ContainerBuilder, DiError, Lifetime};
 use forgeapi_http::{Server, ServerConfig};
 use forgeapi_middleware::{BoxMiddleware, Middleware};
@@ -43,12 +43,16 @@ pub struct ForgeApp {
     server: ServerConfig,
     settings: ServerSettings,
     config: Option<Arc<Config>>,
+    #[cfg(feature = "openapi")]
+    pub(crate) openapi: Option<forgeapi_openapi::OpenApi>,
 }
 
 /// A registered route handler together with its route-level middleware.
 pub(crate) struct RouteEndpoint {
     pub(crate) handler: BoxedHandler,
     pub(crate) middleware: Vec<BoxMiddleware>,
+    /// Data about the route for tooling, such as its documentation.
+    pub(crate) meta: Extensions,
 }
 
 impl Default for ForgeApp {
@@ -94,6 +98,8 @@ impl ForgeApp {
             server: ServerConfig::default(),
             settings: ServerSettings::default(),
             config: None,
+            #[cfg(feature = "openapi")]
+            openapi: None,
         }
     }
 
@@ -198,6 +204,7 @@ impl ForgeApp {
         self.endpoints.push(RouteEndpoint {
             handler,
             middleware: Vec::new(),
+            meta: Extensions::new(),
         });
         Ok(RouteBuilder {
             router: &mut self.router,
@@ -265,12 +272,14 @@ impl ForgeApp {
             for middleware in middleware {
                 group.middleware_boxed(middleware);
             }
-            for route in routes {
+            for mut route in routes {
+                let meta = route.take_meta();
                 let (method, path, handler, name, middleware) = route.into_parts();
                 let mut builder = match group.try_route_boxed(method, &path, handler) {
                     Ok(builder) => builder,
                     Err(err) => panic!("ForgeApi: {err}"),
                 };
+                builder.endpoint.meta = meta;
                 if let Some(name) = name {
                     builder = builder.name(name);
                 }
@@ -386,6 +395,22 @@ impl ForgeApp {
         self.router.url_for(name, params)
     }
 
+    /// The registered routes with their endpoints.
+    #[cfg_attr(not(feature = "openapi"), allow(dead_code))]
+    pub(crate) fn route_table(&self) -> impl Iterator<Item = (&RouteInfo, &RouteEndpoint)> {
+        // Both are appended to together, so positions correspond.
+        self.router.routes().zip(&self.endpoints)
+    }
+
+    /// Whether authentication middleware protects the endpoint.
+    #[cfg_attr(not(feature = "openapi"), allow(dead_code))]
+    pub(crate) fn is_secured(&self, endpoint: &RouteEndpoint) -> bool {
+        self.middleware
+            .iter()
+            .chain(&endpoint.middleware)
+            .any(|middleware| middleware.requires_authentication())
+    }
+
     pub(crate) fn endpoint_count(&self) -> usize {
         self.endpoints.len()
     }
@@ -410,6 +435,8 @@ impl ForgeApp {
     /// Finalizes the application into a [`ForgeService`], building and validating
     /// the dependency injection container.
     pub fn try_into_service(mut self) -> Result<ForgeService, DiError> {
+        #[cfg(feature = "openapi")]
+        self.serve_openapi();
         let container = self.services.build()?;
         self.state.insert(container);
         Ok(ForgeService::new(KernelParts {
@@ -519,6 +546,12 @@ impl RouteBuilder<'_> {
 
     pub(crate) fn middleware_boxed(self, middleware: BoxMiddleware) -> Self {
         self.endpoint.middleware.push(middleware);
+        self
+    }
+
+    /// Attaches data about the route for tooling, such as its documentation.
+    pub fn meta<T: Clone + Send + Sync + 'static>(self, value: T) -> Self {
+        self.endpoint.meta.insert(value);
         self
     }
 

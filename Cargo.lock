@@ -611,6 +611,7 @@ dependencies = [
  "forgeapi-middleware",
  "forgeapi-mongodb",
  "forgeapi-mysql",
+ "forgeapi-openapi",
  "forgeapi-postgres",
  "forgeapi-router",
  "forgeapi-serializer",

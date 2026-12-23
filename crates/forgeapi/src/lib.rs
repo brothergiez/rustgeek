@@ -53,6 +53,7 @@
 //! | [`server`] | `forgeapi-http` | HTTP transport |
 //! | `auth` | `forgeapi-auth` | authentication and authorization (`auth` feature) |
 //! | `database` | `forgeapi-database`, `-postgres`, `-mysql`, `-mongodb` | databases (opt-in features) |
+//! | `openapi` | `forgeapi-openapi` | OpenAPI documents and Swagger UI (`openapi` feature) |
 //! | `testing` | `forgeapi-testing` | in-process testing (`testing` feature) |
 //!
 //! [`ForgeApp`] is the application kernel: it owns the route table, the shared
@@ -69,6 +70,8 @@ mod group;
 mod kernel;
 #[cfg(feature = "logging")]
 pub mod logging;
+#[cfg(feature = "openapi")]
+pub mod openapi;
 pub mod settings;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -95,11 +98,23 @@ pub use forgeapi_core::{
     RemoteAddr, Request, Response, Service, StatusCode, Uri, Version, header, http, lifecycle,
 };
 
+#[cfg(all(feature = "macros", feature = "openapi"))]
+pub use forgeapi_macros::ApiSchema;
 #[cfg(feature = "macros")]
 pub use forgeapi_macros::{Injectable, Validate, controller, routes};
 
 pub use serde;
 pub use serde_json;
+
+/// Documentation is only collected with the `openapi` feature.
+#[cfg(not(feature = "openapi"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __describe_route {
+    ($route:ident, $($rest:tt)*) => {
+        let _ = &$route;
+    };
+}
 
 /// The most commonly used ForgeApi items.
 ///
@@ -107,6 +122,8 @@ pub use serde_json;
 /// use forgeapi::prelude::*;
 /// ```
 pub mod prelude {
+    #[cfg(feature = "openapi")]
+    pub use crate::openapi::{OpenApi, OperationDoc};
     pub use crate::{ErrorResponse, ForgeApp, ForgeService};
     pub use forgeapi_config::{Config, Secret};
     pub use forgeapi_context::{RequestContext, RequestId};
@@ -119,6 +136,8 @@ pub mod prelude {
         Response, StatusCode, Uri,
     };
     pub use forgeapi_di::{Container, Injectable, Lifetime};
+    #[cfg(all(feature = "macros", feature = "openapi"))]
+    pub use forgeapi_macros::ApiSchema;
     #[cfg(feature = "macros")]
     pub use forgeapi_macros::{Injectable, Validate, controller, routes};
     pub use forgeapi_middleware::{Middleware, Next, from_fn};
