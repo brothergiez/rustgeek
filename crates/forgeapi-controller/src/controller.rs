@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 
 use forgeapi_context::RequestContext;
-use forgeapi_core::{ForgeResult, Method};
+use forgeapi_core::{Extensions, ForgeResult, Method};
 use forgeapi_di::Injectable;
 use forgeapi_middleware::{BoxMiddleware, Middleware};
 
@@ -74,6 +74,9 @@ pub trait Controller: Injectable {
 pub trait ControllerDefinition: Sized {
     /// The path prefix of every route.
     const PREFIX: &'static str;
+
+    /// The tag grouping the routes in documentation.
+    const TAG: Option<&'static str> = None;
 
     /// Adds the controller's middleware.
     fn configure(routes: &mut ControllerRoutes<Self>);
@@ -151,6 +154,7 @@ impl<C> ControllerRoutes<C> {
             handler: BoxedHandler::new(handler),
             name: None,
             middleware: Vec::new(),
+            meta: Extensions::new(),
         });
         let index = self.routes.len() - 1;
         &mut self.routes[index]
@@ -189,6 +193,7 @@ pub struct ControllerRoute {
     handler: BoxedHandler,
     name: Option<String>,
     middleware: Vec<BoxMiddleware>,
+    meta: Extensions,
 }
 
 impl ControllerRoute {
@@ -202,6 +207,17 @@ impl ControllerRoute {
     pub fn middleware(&mut self, middleware: impl Middleware) -> &mut Self {
         self.middleware.push(Arc::new(middleware));
         self
+    }
+
+    /// Attaches data about the route for tooling, such as its documentation.
+    pub fn meta<T: Clone + Send + Sync + 'static>(&mut self, value: T) -> &mut Self {
+        self.meta.insert(value);
+        self
+    }
+
+    /// Takes the data attached with [`ControllerRoute::meta`].
+    pub fn take_meta(&mut self) -> Extensions {
+        std::mem::take(&mut self.meta)
     }
 
     /// The route method.
