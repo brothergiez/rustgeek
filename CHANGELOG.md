@@ -7,6 +7,40 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+The *Security* milestone.
+
+### Added
+
+- `forgeapi-auth`: authentication and authorization.
+  - `PasswordHasher`: Argon2id hashing on the blocking pool with bounded
+    concurrency, constant-effort checks for unknown accounts and `needs_rehash`.
+  - `Jwt` and `Claims`: HS256, RS256 and EdDSA access tokens with a single
+    accepted algorithm per key and expiry, issuer and audience checks.
+  - `TokenService`: sessions with rotating refresh tokens, reuse detection,
+    immediate revocation, idle and absolute lifetimes and a pluggable
+    `TokenStore` (in memory by default).
+  - `Authenticate` middleware, the `Authenticator` trait and the `Identity`
+    extractor.
+  - `Require` guards for roles, permissions (with wildcards) and custom policies,
+    and `Rbac` role definitions with inheritance.
+  - `ApiKeys`: `x-api-key` authentication compared in constant time.
+  - `AuthError`, mapped to `401`, `403` and sanitized `500` responses.
+- `Cors` middleware: preflight handling and origin lists or predicates. No origin
+  is allowed by default, and credentials cannot be combined with `*`.
+- `RateLimit` middleware: per-client limits with `429`, `retry-after`,
+  `ratelimit-*` headers and bounded memory.
+- `forgeapi` feature `auth` (off by default), the `forgeapi::auth` module with
+  `AuthSettings` for the `[auth]` section, and `CorsSettings` for `[cors]`.
+- `authentication` example: a secured REST API.
+
+### Changed
+
+- The minimum supported Rust version is now 1.88 (was 1.85). Dependencies of
+  the `auth` feature require it, and the `mysql_async` version pin is no longer
+  needed.
+
 ## [0.4.0] - 2026-12-22
 
 The *Database* milestone.
@@ -151,7 +185,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/brothergiez/forge-api/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/brothergiez/forge-api/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/brothergiez/forge-api/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/brothergiez/forge-api/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/brothergiez/forge-api/compare/v0.1.0...v0.2.0
