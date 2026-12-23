@@ -778,6 +778,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-openapi"
+version = "0.5.0"
+dependencies = [
+ "forgeapi-controller",
+ "forgeapi-core",
+ "forgeapi-router",
+ "forgeapi-serializer",
+ "serde_json",
+]
+
+[[package]]
 name = "forgeapi-postgres"
 version = "0.5.0"
 dependencies = [
