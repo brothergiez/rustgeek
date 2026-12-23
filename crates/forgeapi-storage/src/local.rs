@@ -72,17 +72,16 @@ impl LocalStorage {
     }
 
     async fn open(&self, key: &str) -> Result<Option<StoredFile>, StorageError> {
-        let path = self.path(key)?;
-        let file = match File::open(path).await {
+        // Windows refuses to open a directory, so look before opening.
+        if !self.is_file(key).await? {
+            return Ok(None);
+        }
+        let file = match File::open(self.path(key)?).await {
             Ok(file) => file,
             Err(error) if is_missing(&error) => return Ok(None),
             Err(error) => return Err(error.into()),
         };
-        let metadata = file.metadata().await?;
-        if !metadata.is_file() {
-            return Ok(None);
-        }
-        let size = metadata.len();
+        let size = file.metadata().await?.len();
 
         // Never more than the size announced, even if the file grows.
         let chunks = stream::try_unfold(file.take(size), |mut file| async move {
