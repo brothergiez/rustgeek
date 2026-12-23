@@ -1733,6 +1733,7 @@ numbers, the hardware they come from and how to reproduce them are in
 
 ## Deployment and documentation
 
+- [Wiki](docs/wiki/Home.md): step-by-step guides to every feature, and a FAQ.
 - [Deployment](docs/deployment.md): containers, configuration, proxies, health
   checks, shutdown and migrations.
 - [Stability](docs/stability.md): what Semantic Versioning covers.
