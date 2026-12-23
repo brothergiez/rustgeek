@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/brothergiez/forge-api/actions/workflows/ci.yml/badge.svg)](https://github.com/brothergiez/forge-api/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition 2024](https://img.shields.io/badge/edition-2024-informational.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 
 </div>
@@ -1250,10 +1250,8 @@ export FORGEAPI_TEST_MONGODB_URL='mongodb://localhost:57017/forge_test?directCon
 cargo test --workspace --all-features
 ```
 
-The minimum supported Rust version is **1.85** (Rust 2024 edition). `Cargo.lock`
-tracks the newest dependencies; on Rust 1.85 run `cargo update`, and with the
-`mysql` feature also `cargo update -p mysql_async --precise 0.36.2`
-(`mysql_async` 0.37 needs Rust 1.88).
+The minimum supported Rust version is **1.88** (Rust 2024 edition). `Cargo.lock`
+tracks the newest dependency releases.
 
 ## Contributing
 

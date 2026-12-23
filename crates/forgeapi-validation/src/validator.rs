@@ -145,11 +145,11 @@ impl<T: ?Sized> std::fmt::Debug for Field<'_, T> {
 impl<'v, T: ?Sized> Field<'v, T> {
     fn apply(mut self, check: impl FnOnce(&T) -> Option<String>) -> Self {
         self.last_failed = false;
-        if !self.skip {
-            if let Some(message) = check(self.value) {
-                self.validator.errors.add(self.name.clone(), message);
-                self.last_failed = true;
-            }
+        if !self.skip
+            && let Some(message) = check(self.value)
+        {
+            self.validator.errors.add(self.name.clone(), message);
+            self.last_failed = true;
         }
         self
     }
@@ -307,11 +307,11 @@ impl<'v, T: ?Sized> Field<'v, T> {
     where
         T: Validate,
     {
-        if !self.skip {
-            if let Err(errors) = self.value.validate() {
-                let name = self.name.clone();
-                self.validator.errors.merge(&name, errors);
-            }
+        if !self.skip
+            && let Err(errors) = self.value.validate()
+        {
+            let name = self.name.clone();
+            self.validator.errors.merge(&name, errors);
         }
         self
     }

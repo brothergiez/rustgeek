@@ -69,13 +69,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.85
+      - uses: dtolnay/rust-toolchain@1.88
       - uses: Swatinem/rust-cache@v2
-      # Cargo.lock tracks the newest dependencies; resolve the newest ones that
-      # still build on 1.85. mysql_async 0.37 needs 1.88 without declaring it.
-      - run: cargo +1.85 update
-      - run: cargo +1.85 update -p mysql_async --precise 0.36.2
-      - run: cargo +1.85 check --workspace --all-targets --all-features
+      # A fresh resolution, as a new project would get, must build.
+      - run: cargo +1.88 update
+      - run: cargo +1.88 check --workspace --all-targets --all-features
 
   databases:
     name: Database integration

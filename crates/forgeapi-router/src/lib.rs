@@ -301,10 +301,10 @@ impl<T> Router<T> {
     /// Assigns a unique name to a route, enabling [`Router::url_for`].
     pub fn set_name(&mut self, id: RouteId, name: impl Into<String>) -> Result<(), RouteError> {
         let name: Arc<str> = name.into().into();
-        if let Some(existing) = self.names.get(&name) {
-            if *existing != id {
-                return Err(RouteError::DuplicateName(name.to_string()));
-            }
+        if let Some(existing) = self.names.get(&name)
+            && *existing != id
+        {
+            return Err(RouteError::DuplicateName(name.to_string()));
         }
         let route = self.routes.get_mut(id.0).ok_or(RouteError::UnknownRoute)?;
         if let Some(previous) = route.name.replace(name.clone()) {
@@ -419,10 +419,10 @@ impl Search<'_> {
             return self.resolve(&node.endpoints);
         };
 
-        if let Some(child) = node.statics.get(segment) {
-            if let Some(found) = self.find(child, index + 1) {
-                return Some(found);
-            }
+        if let Some(child) = node.statics.get(segment)
+            && let Some(found) = self.find(child, index + 1)
+        {
+            return Some(found);
         }
 
         if !node.params.is_empty() {
@@ -439,12 +439,12 @@ impl Search<'_> {
             }
         }
 
-        if let Some(wildcard) = &node.wildcard {
-            if let Some(found) = self.resolve(&wildcard.endpoints) {
-                let rest = self.segments[index..].join("/");
-                self.params.push(wildcard.name.clone(), decode(&rest));
-                return Some(found);
-            }
+        if let Some(wildcard) = &node.wildcard
+            && let Some(found) = self.resolve(&wildcard.endpoints)
+        {
+            let rest = self.segments[index..].join("/");
+            self.params.push(wildcard.name.clone(), decode(&rest));
+            return Some(found);
         }
 
         None

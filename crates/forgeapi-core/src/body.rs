@@ -118,10 +118,10 @@ impl Body {
             ))
         };
 
-        if let Some(len) = self.exact_len() {
-            if len > limit as u64 {
-                return Err(too_large());
-            }
+        if let Some(len) = self.exact_len()
+            && len > limit as u64
+        {
+            return Err(too_large());
         }
 
         match self.kind {

@@ -145,18 +145,18 @@ impl Authenticate {
             tracing::error!(%error, "authentication failed");
         }
         let mut response = ForgeError::from(error).into_response();
-        if response.status() == forgeapi_core::StatusCode::UNAUTHORIZED {
-            if let Some(scheme) = self.methods.iter().find_map(|method| method.challenge()) {
-                let challenge = if missing {
-                    scheme.to_owned()
-                } else {
-                    format!("{scheme} error=\"invalid_token\"")
-                };
-                if let Ok(value) = HeaderValue::from_str(&challenge) {
-                    response
-                        .headers_mut()
-                        .insert(header::WWW_AUTHENTICATE, value);
-                }
+        if response.status() == forgeapi_core::StatusCode::UNAUTHORIZED
+            && let Some(scheme) = self.methods.iter().find_map(|method| method.challenge())
+        {
+            let challenge = if missing {
+                scheme.to_owned()
+            } else {
+                format!("{scheme} error=\"invalid_token\"")
+            };
+            if let Ok(value) = HeaderValue::from_str(&challenge) {
+                response
+                    .headers_mut()
+                    .insert(header::WWW_AUTHENTICATE, value);
             }
         }
         response
