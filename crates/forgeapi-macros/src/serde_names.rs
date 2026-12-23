@@ -1,13 +1,23 @@
-//! Reads the `#[serde(...)]` attributes that change how fields appear in JSON, so
-//! validation errors use the same names as the request.
+//! Reads the `#[serde(...)]` attributes that change how values appear in JSON, so
+//! validation errors and schemas match the real payloads.
 
-use syn::{Attribute, Expr, LitStr, Token};
+use syn::{Attribute, Expr, ExprLit, Lit, LitStr, Token};
 
 /// The serde settings of a container or field that the macros honour.
 #[derive(Default)]
 pub(crate) struct SerdeAttrs {
     pub(crate) rename: Option<String>,
     pub(crate) rename_all: Option<RenameRule>,
+    pub(crate) rename_all_fields: Option<RenameRule>,
+    pub(crate) tag: Option<String>,
+    pub(crate) content: Option<String>,
+    pub(crate) untagged: bool,
+    pub(crate) default: bool,
+    pub(crate) flatten: bool,
+    pub(crate) skip: bool,
+    pub(crate) skip_serializing: bool,
+    pub(crate) skip_deserializing: bool,
+    pub(crate) skip_serializing_if: bool,
 }
 
 impl SerdeAttrs {
@@ -23,7 +33,33 @@ impl SerdeAttrs {
                     if let Some(rule) = deserialize_name(&meta)? {
                         parsed.rename_all = Some(RenameRule::parse(&rule)?);
                     }
+                } else if meta.path.is_ident("rename_all_fields") {
+                    if let Some(rule) = deserialize_name(&meta)? {
+                        parsed.rename_all_fields = Some(RenameRule::parse(&rule)?);
+                    }
+                } else if meta.path.is_ident("tag") {
+                    parsed.tag = Some(meta.value()?.parse::<LitStr>()?.value());
+                } else if meta.path.is_ident("content") {
+                    parsed.content = Some(meta.value()?.parse::<LitStr>()?.value());
                 } else {
+                    let flag = if meta.path.is_ident("untagged") {
+                        &mut parsed.untagged
+                    } else if meta.path.is_ident("default") {
+                        &mut parsed.default
+                    } else if meta.path.is_ident("flatten") {
+                        &mut parsed.flatten
+                    } else if meta.path.is_ident("skip") {
+                        &mut parsed.skip
+                    } else if meta.path.is_ident("skip_serializing") {
+                        &mut parsed.skip_serializing
+                    } else if meta.path.is_ident("skip_deserializing") {
+                        &mut parsed.skip_deserializing
+                    } else if meta.path.is_ident("skip_serializing_if") {
+                        &mut parsed.skip_serializing_if
+                    } else {
+                        return skip(&meta);
+                    };
+                    *flag = true;
                     skip(&meta)?;
                 }
                 Ok(())
@@ -87,6 +123,25 @@ impl RenameRule {
         })
     }
 
+    /// Renames a `PascalCase` variant the way serde does.
+    pub(crate) fn variant(self, name: &str) -> String {
+        match self {
+            Self::Pascal => name.to_owned(),
+            Self::Lower => name.to_ascii_lowercase(),
+            Self::Upper => name.to_ascii_uppercase(),
+            Self::Camel => {
+                let mut chars = name.chars();
+                chars.next().map_or_else(String::new, |first| {
+                    first.to_ascii_lowercase().to_string() + chars.as_str()
+                })
+            }
+            Self::Snake => snake(name),
+            Self::ScreamingSnake => snake(name).to_ascii_uppercase(),
+            Self::Kebab => snake(name).replace('_', "-"),
+            Self::ScreamingKebab => snake(name).to_ascii_uppercase().replace('_', "-"),
+        }
+    }
+
     /// Renames a `snake_case` field the way serde does.
     pub(crate) fn field(self, name: &str) -> String {
         match self {
@@ -120,4 +175,33 @@ fn pascal(snake: &str) -> String {
         }
     }
     output
+}
+
+fn snake(pascal: &str) -> String {
+    let mut output = String::new();
+    for (index, c) in pascal.char_indices() {
+        if index > 0 && c.is_uppercase() {
+            output.push('_');
+        }
+        output.push(c.to_ascii_lowercase());
+    }
+    output
+}
+
+/// The text of the `///` comments of an item, without the leading space.
+pub(crate) fn doc_comment(attrs: &[Attribute]) -> Option<String> {
+    let lines: Vec<String> = attrs
+        .iter()
+        .filter(|attr| attr.path().is_ident("doc"))
+        .filter_map(|attr| match &attr.meta.require_name_value().ok()?.value {
+            Expr::Lit(ExprLit {
+                lit: Lit::Str(line),
+                ..
+            }) => Some(line.value()),
+            _ => None,
+        })
+        .map(|line| line.strip_prefix(' ').unwrap_or(&line).to_owned())
+        .collect();
+    let text = lines.join("\n").trim().to_owned();
+    (!text.is_empty()).then_some(text)
 }

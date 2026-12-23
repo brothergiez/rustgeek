@@ -5,22 +5,90 @@ use quote::{quote, quote_spanned};
 use syn::meta::ParseNestedMeta;
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
-use syn::{Data, DeriveInput, Expr, Fields, LitStr, Path, Token, Type};
+use syn::{Attribute, Data, DeriveInput, Expr, Fields, LitStr, Path, Token, Type};
 
 use crate::serde_names::SerdeAttrs;
 
-/// One rule of a field: the method calls it expands to.
-struct Rule {
-    calls: Vec<TokenStream>,
+/// One rule of a field.
+pub(crate) enum Check {
+    Required,
+    Email,
+    Url,
+    Nested,
+    Length(Option<Expr>, Option<Expr>),
+    Range(Option<Expr>, Option<Expr>),
+    OneOf(Vec<Expr>),
+    Matches(Path),
+    Custom(Path),
+}
+
+pub(crate) struct Rule {
+    pub(crate) check: Check,
+    span: Span,
     message: Option<LitStr>,
 }
 
 #[derive(Default)]
-struct FieldRules {
-    rules: Vec<Rule>,
+pub(crate) struct FieldRules {
+    pub(crate) rules: Vec<Rule>,
     /// Rules applied to every item of a collection.
-    each: Vec<Rule>,
+    pub(crate) each: Vec<Rule>,
     each_span: Option<Span>,
+}
+
+impl FieldRules {
+    /// Reads the `#[validate(...)]` attributes of a field.
+    pub(crate) fn parse(attrs: &[Attribute]) -> syn::Result<Self> {
+        let mut rules = Self::default();
+        for attr in attrs.iter().filter(|attr| attr.path().is_ident("validate")) {
+            attr.parse_nested_meta(|meta| parse_field_rule(&meta, &mut rules))?;
+        }
+        Ok(rules)
+    }
+}
+
+impl Rule {
+    /// The method calls on `Field` that apply the rule.
+    fn calls(&self) -> TokenStream {
+        let span = self.span;
+        let message = self
+            .message
+            .as_ref()
+            .map(|message| quote!(.message(#message)));
+        let calls = match &self.check {
+            Check::Required => vec![quote_spanned!(span=> .required())],
+            Check::Email => vec![quote_spanned!(span=> .email())],
+            Check::Url => vec![quote_spanned!(span=> .url())],
+            Check::Nested => vec![quote_spanned!(span=> .nested())],
+            Check::Length(min, max) => [
+                min.as_ref()
+                    .map(|min| quote_spanned!(span=> .min_length(#min))),
+                max.as_ref()
+                    .map(|max| quote_spanned!(span=> .max_length(#max))),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
+            Check::Range(min, max) => [
+                min.as_ref().map(|min| quote_spanned!(span=> .min(#min))),
+                max.as_ref().map(|max| quote_spanned!(span=> .max(#max))),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
+            Check::OneOf(allowed) => vec![quote_spanned!(span=> .one_of(&[#(#allowed),*]))],
+            Check::Matches(predicate) => {
+                // The message is an argument of `matches`, not a replacement.
+                let text = self
+                    .message
+                    .as_ref()
+                    .map_or_else(|| quote!("Invalid format"), |text| quote!(#text));
+                return quote_spanned!(span=> .matches(#predicate, #text));
+            }
+            Check::Custom(check) => vec![quote_spanned!(span=> .custom(#check))],
+        };
+        quote!(#(#calls #message)*)
+    }
 }
 
 pub(crate) fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
@@ -40,14 +108,7 @@ pub(crate) fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
 
     let mut statements = Vec::new();
     for field in &fields.named {
-        let mut rules = FieldRules::default();
-        for attr in field
-            .attrs
-            .iter()
-            .filter(|attr| attr.path().is_ident("validate"))
-        {
-            attr.parse_nested_meta(|meta| parse_field_rule(&meta, &mut rules))?;
-        }
+        let rules = FieldRules::parse(&field.attrs)?;
         if rules.rules.is_empty() && rules.each.is_empty() {
             continue;
         }
@@ -123,13 +184,7 @@ pub(crate) fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
 }
 
 fn chain(rules: &[Rule]) -> TokenStream {
-    let calls = rules.iter().flat_map(|rule| {
-        let message = rule
-            .message
-            .as_ref()
-            .map(|message| quote!(.message(#message)));
-        rule.calls.iter().map(move |call| quote!(#call #message))
-    });
+    let calls = rules.iter().map(Rule::calls);
     quote!(#(#calls)*)
 }
 
@@ -149,7 +204,7 @@ fn parse_rule(meta: &ParseNestedMeta<'_>, rules: &mut Vec<Rule>) -> syn::Result<
         .map(ToString::to_string)
         .unwrap_or_default();
     let mut message = None;
-    let calls = match name.as_str() {
+    let check = match name.as_str() {
         "message" => {
             let text: LitStr = meta.value()?.parse()?;
             let Some(previous) = rules.last_mut() else {
@@ -162,8 +217,12 @@ fn parse_rule(meta: &ParseNestedMeta<'_>, rules: &mut Vec<Rule>) -> syn::Result<
             if meta.input.peek(syn::token::Paren) {
                 meta.parse_nested_meta(|nested| set_message(&nested, &mut message))?;
             }
-            let method = syn::Ident::new(&name, span);
-            vec![quote_spanned!(span=> .#method())]
+            match name.as_str() {
+                "required" => Check::Required,
+                "email" => Check::Email,
+                "url" => Check::Url,
+                _ => Check::Nested,
+            }
         }
         "length" | "range" => {
             let (mut min, mut max) = (None, None);
@@ -177,39 +236,30 @@ fn parse_rule(meta: &ParseNestedMeta<'_>, rules: &mut Vec<Rule>) -> syn::Result<
                 }
                 Ok(())
             })?;
-            let (min_method, max_method) = if name == "length" {
-                (quote!(min_length), quote!(max_length))
-            } else {
-                (quote!(min), quote!(max))
-            };
-            let calls: Vec<TokenStream> = [
-                min.map(|min| quote_spanned!(span=> .#min_method(#min))),
-                max.map(|max| quote_spanned!(span=> .#max_method(#max))),
-            ]
-            .into_iter()
-            .flatten()
-            .collect();
-            if calls.is_empty() {
+            if min.is_none() && max.is_none() {
                 return Err(meta.error(format!("`{name}` needs `min`, `max` or both")));
             }
-            calls
+            if name == "length" {
+                Check::Length(min, max)
+            } else {
+                Check::Range(min, max)
+            }
         }
         "one_of" => {
             let content;
             syn::parenthesized!(content in meta.input);
             let allowed = Punctuated::<Expr, Token![,]>::parse_terminated(&content)?;
-            let allowed = allowed.iter();
-            vec![quote_spanned!(span=> .one_of(&[#(#allowed),*]))]
+            Check::OneOf(allowed.into_iter().collect())
         }
         "matches" => {
             let (predicate, text) = function_and_message(meta)?;
-            let text = text.map_or_else(|| quote!("Invalid format"), |text| quote!(#text));
-            vec![quote_spanned!(span=> .matches(#predicate, #text))]
+            message = text;
+            Check::Matches(predicate)
         }
         "custom" => {
             let (check, text) = function_and_message(meta)?;
             message = text;
-            vec![quote_spanned!(span=> .custom(#check))]
+            Check::Custom(check)
         }
         _ => {
             return Err(meta.error(
@@ -218,7 +268,11 @@ fn parse_rule(meta: &ParseNestedMeta<'_>, rules: &mut Vec<Rule>) -> syn::Result<
             ));
         }
     };
-    rules.push(Rule { calls, message });
+    rules.push(Rule {
+        check,
+        span,
+        message,
+    });
     Ok(())
 }
 

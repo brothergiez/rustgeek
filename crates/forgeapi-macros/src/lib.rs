@@ -5,6 +5,7 @@
 
 mod controller;
 mod injectable;
+mod schema;
 mod serde_names;
 mod validate;
 
@@ -47,6 +48,32 @@ pub fn derive_validate(input: TokenStream) -> TokenStream {
         .into()
 }
 
+/// Implements `ApiSchema`, the JSON Schema used in OpenAPI documents (feature
+/// `openapi`).
+///
+/// The schema follows serde's `rename`, `rename_all`, `skip`, `default`,
+/// `flatten`, `tag`, `content` and `untagged` attributes, and turns `///`
+/// comments into descriptions and `#[validate]` rules into constraints.
+/// `#[schema(description = "..", format = "..", example = .., with = Type)]`
+/// refines a field.
+///
+/// ```ignore
+/// #[derive(Serialize, ApiSchema)]
+/// struct User {
+///     /// Assigned by the server.
+///     id: u64,
+///     #[schema(format = "date-time", with = String)]
+///     created_at: Timestamp,
+/// }
+/// ```
+#[proc_macro_derive(ApiSchema, attributes(schema, validate))]
+pub fn derive_api_schema(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+    schema::derive(input)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 /// Implements `Injectable`, resolving every field from the container.
 ///
 /// Fields are `Arc<T>`, or `Option<Arc<T>>` for a dependency that may be
@@ -72,6 +99,7 @@ pub fn derive_injectable(input: TokenStream) -> TokenStream {
 /// sets the path prefix of the routes declared by [`macro@routes`].
 ///
 /// `middleware = expr` adds middleware to every route and can be repeated.
+/// `tag = "..."` groups the routes in OpenAPI documents.
 ///
 /// ```ignore
 /// #[controller("/users", middleware = Require::role("admin"))]
@@ -94,6 +122,11 @@ pub fn controller(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// `#[options]` or `#[head]` take `&self` (or `self: Arc<Self>`) followed by
 /// extractors. Each attribute accepts a path relative to the prefix,
 /// `name = "..."` and `middleware = expr`.
+///
+/// With the `openapi` feature, the argument and return types and the `///`
+/// comment of each method document the route. `summary`, `description`,
+/// `status`, `tag`, `operation_id`, `errors(404 = "...")`, `deprecated`,
+/// `hidden`, `secured` and `public` refine it.
 ///
 /// ```ignore
 /// #[routes]
