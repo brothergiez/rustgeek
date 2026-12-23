@@ -48,6 +48,9 @@ jobs:
       - run: cargo check -p forgeapi --no-default-features --features postgres
       - run: cargo check -p forgeapi --no-default-features --features mysql
       - run: cargo check -p forgeapi --no-default-features --features mongodb
+      - run: cargo check -p forgeapi --no-default-features --features macros
+      - run: cargo check -p forgeapi --no-default-features --features openapi
+      - run: cargo check -p forgeapi --no-default-features --features testing
 
   test:
     name: Tests (${{ matrix.os }})
@@ -63,6 +66,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace --all-targets
       - run: cargo test --workspace --doc
+
+  scaffold:
+    name: Generated project
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      # Create a project with `forge`, add to it with the generators, then
+      # format, lint and test it.
+      - run: cargo test -p forgeapi-cli -- --ignored
 
   msrv:
     name: Minimum supported Rust version
