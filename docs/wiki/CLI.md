@@ -1,0 +1,85 @@
+# Command line tool
+
+`geek` creates projects and works on them. Install it with
+`cargo install --git https://github.com/brothergiez/rustgeek rustgeek-cli`.
+
+Run commands from the project directory, where `Cargo.toml` is.
+
+## Projects
+
+### `geek new <name>`
+
+Creates a project in a new directory. Names follow Cargo's rules: letters,
+digits, `-` and `_`.
+
+| Option | Effect |
+|---|---|
+| `--path <checkout>` | Depends on the `rustgeek` crate of a local checkout instead of GitHub |
+
+While the repository is private, the new project fetches it with your own `git`
+(see `.cargo/config.toml`), so your GitHub credentials must give you access.
+
+### `geek serve`, `geek build`, `geek test`, `geek check`
+
+Run `cargo run`, `cargo build`, `cargo test` and `cargo check`. Extra arguments
+are passed to Cargo:
+
+```bash
+geek build --release
+geek test -- --nocapture
+geek serve -- --some-argument-for-your-app
+```
+
+## Generators
+
+| Command | Creates | Registers in |
+|---|---|---|
+| `geek make:controller <Name>` | `src/controllers/<name>.rs` | `src/controllers/mod.rs`, `src/routes.rs` |
+| `geek make:service <Name>` | `src/services/<name>.rs` | `src/services/mod.rs` (as a singleton) |
+| `geek make:model <Name>` | `src/models/<name>.rs` | `src/models/mod.rs` |
+| `geek make:middleware <Name>` | `src/middleware/<name>.rs` | `src/middleware/mod.rs` |
+| `geek make:migration <name>` | `migrations/<timestamp>_<name>.up.sql` and `.down.sql` | |
+
+`UserController`, `user_controller` and `user-controller` all produce
+`UserController`. Names must be valid Rust identifiers once converted, and a path
+such as `../escape` is refused.
+
+The generators insert their lines above the `// geek:modules`,
+`// geek:controllers` and `// geek:services` comments. In a project that does not
+have these comments, the files are still created and the command prints the
+lines to add yourself.
+
+## Migrations
+
+| Command | What it does |
+|---|---|
+| `geek migrate` or `geek migrate up` | Applies every pending migration |
+| `geek migrate:status` or `geek migrate status` | Shows which migrations are applied and which are pending |
+| `geek migrate:rollback` or `geek migrate rollback` | Reverts the latest migration |
+| `geek migrate:rollback --steps <n>` | Reverts the latest `n` migrations |
+
+These commands work with PostgreSQL and MySQL. The connection comes from
+`database.url` in `geek.toml`, or from `DATABASE_URL` when that is empty:
+
+```bash
+DATABASE_URL=postgres://app:secret@localhost/app geek migrate
+```
+
+`geek migrate` also reads `.env`, like the application. See
+[Databases](Databases.md#migrations) for the migration files.
+
+## Inspection
+
+### `geek routes`
+
+Lists every route with its methods, path, name and whether it requires
+authentication.
+
+### `geek openapi:generate`
+
+Writes the OpenAPI document to `openapi.json`. `--output <file>` chooses another
+file, and `--output -` prints it.
+
+Both commands build the application and run it with the `RUSTGEEK_INTROSPECT`
+environment variable, so the application reports its routes and exits instead of
+listening.
