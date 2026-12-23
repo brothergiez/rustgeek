@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::hash::{BuildHasher, RandomState};
 use std::net::{IpAddr, Ipv6Addr};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -13,6 +14,9 @@ use crate::{Middleware, Next};
 
 /// Default number of clients tracked at once.
 const DEFAULT_MAX_KEYS: usize = 100_000;
+
+/// Longer keys are stored as their hash.
+const MAX_KEY_BYTES: usize = 64;
 
 type KeyFn = Arc<dyn Fn(&RequestContext) -> Option<String> + Send + Sync>;
 
@@ -49,6 +53,8 @@ struct State {
     /// The time at which each client's allowance is fully restored.
     clients: HashMap<String, Instant>,
     max_keys: usize,
+    /// Randomly seeded, so that clients cannot make their keys collide.
+    hashers: [RandomState; 2],
 }
 
 struct Decision {
@@ -77,6 +83,7 @@ impl RateLimit {
             state: Arc::new(Mutex::new(State {
                 clients: HashMap::new(),
                 max_keys: DEFAULT_MAX_KEYS,
+                hashers: Default::default(),
             })),
         }
     }
@@ -120,6 +127,17 @@ impl RateLimit {
         // The exact multiple avoids rounding errors from the division.
         let window = interval * self.limit;
         let mut state = self.lock();
+        // Keys may come from headers, so their length is up to the client.
+        let key = if key.len() > MAX_KEY_BYTES {
+            let [first, second] = &state.hashers;
+            format!(
+                "#{:016x}{:016x}",
+                first.hash_one(&key),
+                second.hash_one(&key)
+            )
+        } else {
+            key
+        };
 
         let restored_at = state.clients.get(&key).copied().unwrap_or(now).max(now);
         let next = restored_at + interval;
