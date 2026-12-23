@@ -797,6 +797,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "forgeapi-testing"
+version = "0.5.0"
+dependencies = [
+ "forgeapi-core",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "tokio",
+]
+
+[[package]]
 name = "forgeapi-validation"
 version = "0.5.0"
 dependencies = [

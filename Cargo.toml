@@ -30,6 +30,7 @@ forgeapi-mysql = { path = "crates/forgeapi-mysql", version = "0.5.0" }
 forgeapi-postgres = { path = "crates/forgeapi-postgres", version = "0.5.0" }
 forgeapi-router = { path = "crates/forgeapi-router", version = "0.5.0" }
 forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.5.0" }
+forgeapi-testing = { path = "crates/forgeapi-testing", version = "0.5.0" }
 forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.5.0" }
 
 # Infrastructure
