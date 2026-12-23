@@ -1,0 +1,27 @@
+[package]
+name = "forgeapi-storage"
+description = "File storage for the ForgeApi framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+forgeapi-core.workspace = true
+forgeapi-error.workspace = true
+
+futures-util.workspace = true
+getrandom.workspace = true
+http-body-util.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

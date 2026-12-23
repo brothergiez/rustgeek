@@ -37,6 +37,7 @@ forgeapi-realtime = { path = "crates/forgeapi-realtime", version = "0.6.0" }
 forgeapi-redis = { path = "crates/forgeapi-redis", version = "0.6.0" }
 forgeapi-router = { path = "crates/forgeapi-router", version = "0.6.0" }
 forgeapi-serializer = { path = "crates/forgeapi-serializer", version = "0.6.0" }
+forgeapi-storage = { path = "crates/forgeapi-storage", version = "0.6.0" }
 forgeapi-testing = { path = "crates/forgeapi-testing", version = "0.6.0" }
 forgeapi-validation = { path = "crates/forgeapi-validation", version = "0.6.0" }
 
