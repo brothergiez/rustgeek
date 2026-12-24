@@ -83,20 +83,32 @@ if $dry_run; then
   exit 0
 fi
 
+# 0 when the URL returns 200, 1 when it returns 404, and retries other failures.
+registry_has() {
+  local url=$1
+  local code=""
+  local attempt
+  for attempt in 1 2 3 4 5 6; do
+    code=$(curl -sS -o /dev/null -w '%{http_code}' -A "$user_agent" "$url" || true)
+    if [[ $code == 200 ]]; then
+      return 0
+    fi
+    if [[ $code == 404 ]]; then
+      return 1
+    fi
+    echo "crates.io returned ${code:-nothing} for $url; retrying" >&2
+    sleep 10
+  done
+  echo "could not ask crates.io about $url" >&2
+  exit 1
+}
+
 published() {
-  local name=$1
-  local code
-  code=$(curl -sS -o /dev/null -w '%{http_code}' -A "$user_agent" \
-    "https://crates.io/api/v1/crates/${name}/${version}")
-  [[ $code == 200 ]]
+  registry_has "https://crates.io/api/v1/crates/${1}/${version}"
 }
 
 crate_exists() {
-  local name=$1
-  local code
-  code=$(curl -sS -o /dev/null -w '%{http_code}' -A "$user_agent" \
-    "https://crates.io/api/v1/crates/${name}")
-  [[ $code == 200 ]]
+  registry_has "https://crates.io/api/v1/crates/${1}"
 }
 
 # Seconds to wait after a 429. The response names the time to try again.
@@ -146,6 +158,11 @@ for name in "${order[@]}"; do
       delay=$(retry_after "$output")
       echo "rate limited; waiting ${delay}s before retrying $name"
       sleep "$delay"
+      continue
+    fi
+    if grep -qiE 'Could not resolve host|Couldn.t resolve host|failed to fetch|network|timed out|connection reset|error sending request' <<<"$output"; then
+      echo "network error; waiting 30s before retrying $name"
+      sleep 30
       continue
     fi
     echo "publishing $name failed" >&2
