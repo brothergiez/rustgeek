@@ -12,3 +12,8 @@ format = "pretty"
 [database]
 # Used by `geek migrate`. Set DATABASE_URL in `.env` or the environment.
 url = "${DATABASE_URL:-}"
+
+[queue]
+# sync runs a job during dispatch. Use database, redis or sqs with `geek queue:work`.
+connection = "sync"
+name = "default"

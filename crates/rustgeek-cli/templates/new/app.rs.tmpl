@@ -1,12 +1,14 @@
 //! Assembles the application. Tests build it the same way the server does.
 
 use rustgeek::config::{Config, ConfigError};
+use rustgeek::jobs::Queue;
 use rustgeek::middleware::{Logger, RequestIdMiddleware, SecurityHeaders};
 use rustgeek::prelude::*;
 
 /// Builds the application from its configuration.
-pub fn build(config: Config) -> Result<GeekApp, ConfigError> {
+pub fn build(config: Config, queue: Queue) -> Result<GeekApp, ConfigError> {
     let mut app = GeekApp::from_config(config)?;
+    app.services().instance(queue);
 
     // Swagger UI at /docs, the document at /openapi.json.
     app.openapi(OpenApi::new("{{name}}", env!("CARGO_PKG_VERSION")));

@@ -1,0 +1,28 @@
+//! Background jobs. `geek queue:work` runs the worker.
+
+use rustgeek::config::Config;
+use rustgeek::jobs::{Queue, Worker};
+use rustgeek::lifecycle::shutdown_signal;
+
+// geek:modules
+
+/// Registers the jobs of this application.
+pub fn register(worker: Worker) -> Worker {
+    #[allow(unused_mut)]
+    let mut worker = worker;
+    // geek:jobs
+    worker
+}
+
+/// Runs the worker until shutdown.
+pub async fn work(config: Config, queue: Queue) -> Result<(), Box<dyn std::error::Error>> {
+    if queue.is_sync() {
+        println!("sync connection runs jobs during dispatch; nothing to work");
+        return Ok(());
+    }
+    let app = crate::app::build(config, queue.clone())?;
+    let service = app.try_into_service()?;
+    let worker = register(Worker::new(queue).services(service.container()));
+    worker.run(shutdown_signal()).await;
+    Ok(())
+}

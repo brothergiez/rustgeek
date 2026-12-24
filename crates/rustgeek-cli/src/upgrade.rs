@@ -14,6 +14,7 @@ const PATCHED: &[&str] = &[
     "src/services/mod.rs",
     "src/models/mod.rs",
     "src/middleware/mod.rs",
+    "src/jobs/mod.rs",
 ];
 
 /// One step from the previous template version to `to`.
@@ -41,7 +42,36 @@ enum Change {
 }
 
 /// Migrations in order. Add one whenever [`TEMPLATE_VERSION`] increases.
-const MIGRATIONS: &[Migration] = &[];
+const MIGRATIONS: &[Migration] = &[Migration {
+    to: 2,
+    changes: &[
+        Change::Add {
+            path: "src/jobs/mod.rs",
+        },
+        Change::Patch {
+            path: "src/lib.rs",
+            from: "pub mod controllers;\n",
+            to: "pub mod controllers;\npub mod jobs;\n",
+        },
+        Change::Replace {
+            path: "src/main.rs",
+        },
+        Change::Replace { path: "src/app.rs" },
+        Change::Replace {
+            path: "tests/api.rs",
+        },
+        Change::Patch {
+            path: "geek.toml",
+            from: "url = \"${DATABASE_URL:-}\"\n",
+            to: "url = \"${DATABASE_URL:-}\"\n\n[queue]\n# sync runs a job during dispatch. Use database, redis or sqs with `geek queue:work`.\nconnection = \"sync\"\nname = \"default\"\n",
+        },
+        Change::Patch {
+            path: "Cargo.toml",
+            from: "features = [\"openapi\"]",
+            to: "features = [\"openapi\", \"jobs\"]",
+        },
+    ],
+}];
 
 /// Upgrades the project, or records a manifest for a project that has none.
 pub(crate) fn run(project: &Project, dry_run: bool, adopt: bool) -> Result<()> {

@@ -14,6 +14,7 @@ pub(crate) enum Kind {
     Service,
     Model,
     Middleware,
+    Job,
 }
 
 /// A line to add above a marker comment.
@@ -47,6 +48,7 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
             include_str!("../templates/make/middleware.rs.tmpl"),
             name.with_suffix("middleware"),
         ),
+        Kind::Job => ("jobs", include_str!("../templates/make/job.rs.tmpl"), name),
     };
     let module = name.snake();
     let type_name = name.pascal();
@@ -57,6 +59,7 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
     let resources = name.clone().without_suffix("controller").plural();
     let source = template
         .replace("{{type}}", &type_name)
+        .replace("{{name}}", &module)
         .replace("{{function}}", &module)
         .replace("{{prefix}}", &format!("/{}", resources.kebab()))
         .replace("{{tag}}", &resources.title())
@@ -67,6 +70,9 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
     if path.exists() {
         return Err(format!("{relative} already exists").into());
     }
+    if kind == Kind::Job {
+        ensure_jobs(project)?;
+    }
     fs::create_dir_all(project.root.join("src").join(directory))?;
     fs::write(&path, source)?;
     println!("created {relative}");
@@ -75,6 +81,7 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
         Kind::Service => "make:service",
         Kind::Model => "make:model",
         Kind::Middleware => "make:middleware",
+        Kind::Job => "make:job",
     };
 
     // Middleware is a function; everything else is a type.
@@ -89,6 +96,7 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
             Kind::Service => "src/services/mod.rs",
             Kind::Model => "src/models/mod.rs",
             Kind::Middleware => "src/middleware/mod.rs",
+            Kind::Job => "src/jobs/mod.rs",
         },
         marker: "// geek:modules",
         lines: format!("mod {module};\npub use {module}::{export};"),
@@ -105,6 +113,11 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
             lines: format!("app.services().add::<{type_name}>(Lifetime::Singleton);"),
         }),
         Kind::Model | Kind::Middleware => {}
+        Kind::Job => registrations.push(Registration {
+            file: "src/jobs/mod.rs",
+            marker: "// geek:jobs",
+            lines: format!("worker = worker.register::<{type_name}>();"),
+        }),
     }
 
     let mut updated = Vec::new();
@@ -130,6 +143,46 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
     }
     crate::manifest::record_created(&project.root, &[&relative], origin)?;
     crate::manifest::record_updates(&project.root, &updated)?;
+    Ok(())
+}
+
+/// Creates the jobs module of a project that does not have one yet.
+fn ensure_jobs(project: &Project) -> Result<()> {
+    let module = project.root.join("src/jobs/mod.rs");
+    if !module.exists() {
+        fs::create_dir_all(project.root.join("src/jobs"))?;
+        fs::write(&module, include_str!("../templates/new/jobs.rs.tmpl"))?;
+        println!("created src/jobs/mod.rs");
+    }
+    let lib = project.root.join("src/lib.rs");
+    if let Ok(source) = fs::read_to_string(&lib)
+        && !source.contains("pub mod jobs;")
+    {
+        fs::write(&lib, format!("pub mod jobs;\n{source}"))?;
+        println!("updated src/lib.rs");
+    }
+    enable_jobs_feature(project)?;
+    Ok(())
+}
+
+/// Adds the `jobs` feature to the `rustgeek` dependency when it is missing.
+fn enable_jobs_feature(project: &Project) -> Result<()> {
+    let path = project.root.join("Cargo.toml");
+    let source = fs::read_to_string(&path)?;
+    if source.contains("\"jobs\"") {
+        return Ok(());
+    }
+    let updated = source.replacen(
+        "features = [\"openapi\"]",
+        "features = [\"openapi\", \"jobs\"]",
+        1,
+    );
+    if updated == source {
+        println!("add the `jobs` feature to the rustgeek dependency in Cargo.toml");
+        return Ok(());
+    }
+    fs::write(path, updated)?;
+    println!("updated Cargo.toml");
     Ok(())
 }
 

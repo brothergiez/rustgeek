@@ -4,7 +4,7 @@ use rustgeek::testing::TestClient;
 /// The application, driven in process without a TCP listener.
 fn build_test_app() -> TestClient {
     let config = Config::builder().build().expect("configuration");
-    {{crate}}::app::build(config)
+    {{crate}}::app::build(config, rustgeek::jobs::Queue::sync())
         .expect("application")
         .into_test_client()
 }

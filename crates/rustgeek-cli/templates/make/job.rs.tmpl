@@ -1,0 +1,14 @@
+use rustgeek::jobs::{BoxError, Job, JobContext};
+use serde::{Deserialize, Serialize};
+
+/// A background job. Store identifiers, and load the current data in `handle`.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct {{type}} {}
+
+impl Job for {{type}} {
+    const NAME: &'static str = "{{name}}";
+
+    async fn handle(self, _ctx: JobContext) -> Result<(), BoxError> {
+        Ok(())
+    }
+}

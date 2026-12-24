@@ -6,6 +6,7 @@ mod migrate;
 mod names;
 mod new;
 mod project;
+mod queue;
 mod report;
 mod seed;
 mod upgrade;
@@ -92,6 +93,30 @@ enum Command {
     MakeMigration {
         /// Such as `create_users`
         name: String,
+    },
+    /// Create a background job and register it with the worker
+    #[command(name = "make:job")]
+    MakeJob {
+        /// Such as `SendWelcome` or `send_welcome`
+        name: String,
+    },
+    /// Run the queue worker
+    #[command(name = "queue:work")]
+    QueueWork(CargoArgs),
+    /// List failed jobs
+    #[command(name = "queue:failed")]
+    QueueFailed,
+    /// Retry a failed job, or every failed job
+    #[command(name = "queue:retry")]
+    QueueRetry {
+        /// The job id. Omit it to retry every failed job.
+        id: Option<String>,
+    },
+    /// Delete a failed job, or every failed job
+    #[command(name = "queue:forget")]
+    QueueForget {
+        /// The job id. Omit it to delete every failed job.
+        id: Option<String>,
     },
     /// Create a seed script
     #[command(name = "make:seed")]
@@ -184,6 +209,11 @@ fn run(command: Command) -> Result<ExitCode> {
         | Command::Migrate {
             action: Some(MigrateAction::Create { name }),
         } => migrate::create(&project()?, &name)?,
+        Command::MakeJob { name } => make::generate(&project()?, Kind::Job, &name)?,
+        Command::QueueWork(cargo) => return queue::work(&project()?, &cargo.args),
+        Command::QueueFailed => queue::failed(&project()?)?,
+        Command::QueueRetry { id } => queue::retry(&project()?, id.as_deref())?,
+        Command::QueueForget { id } => queue::forget(&project()?, id.as_deref())?,
         Command::MakeSeed { name } => seed::create(&project()?, &name)?,
         Command::Seed { name } => seed::run(&project()?, name.as_deref())?,
         Command::Migrate {

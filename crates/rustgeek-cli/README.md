@@ -21,6 +21,11 @@ geek serve
 | `geek make:migration <name>` | Creates the up and down scripts of a migration |
 | `geek make:seed <name>` | Creates `seeds/<name>.sql` |
 | `geek seed` | Runs every seed; `geek seed <name>` runs one seed |
+| `geek make:job <name>` | Creates a job and registers it with the worker |
+| `geek queue:work` | Runs the application worker |
+| `geek queue:failed` | Lists failed jobs |
+| `geek queue:retry` | Retries failed jobs |
+| `geek queue:forget` | Deletes failed jobs |
 | `geek migrate` | Applies pending migrations (also `migrate up`) |
 | `geek migrate:status` | Shows which migrations are applied (also `migrate status`) |
 | `geek migrate:rollback` | Reverts the last migration; `--steps <n>` reverts more |

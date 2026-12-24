@@ -58,6 +58,7 @@ pub(crate) const FILES: &[(&str, &str)] = &[
     ("src/requests/mod.rs", template!("requests.rs.tmpl")),
     ("src/middleware/mod.rs", template!("middleware.rs.tmpl")),
     ("src/config/mod.rs", template!("config.rs.tmpl")),
+    ("src/jobs/mod.rs", template!("jobs.rs.tmpl")),
 ];
 
 /// Creates a project in `directory`, depending on the checkout at `framework`

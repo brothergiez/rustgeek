@@ -32,6 +32,8 @@ geek make:service UserService
 geek make:model User
 geek make:middleware AuthMiddleware
 geek make:migration create_users
+geek make:job SendWelcome
+geek queue:work
 geek migrate            # needs DATABASE_URL
 geek routes
 geek openapi:generate

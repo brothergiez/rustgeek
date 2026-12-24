@@ -4,6 +4,10 @@ use rustgeek::config::Config;
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
     rustgeek::logging::init_from_config(&config)?;
-    {{crate}}::app::build(config)?.run().await?;
+    let queue = rustgeek::jobs::connect(&config).await?;
+    if std::env::var_os("RUSTGEEK_QUEUE_WORK").is_some() {
+        return {{crate}}::jobs::work(config, queue).await;
+    }
+    {{crate}}::app::build(config, queue)?.run().await?;
     Ok(())
 }

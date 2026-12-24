@@ -10,7 +10,7 @@ use crate::Result;
 
 /// Bumped when the scaffold layout changes in a way `geek upgrade` must apply.
 /// Every bump needs a matching migration in `upgrade`.
-pub(crate) const TEMPLATE_VERSION: u32 = 1;
+pub(crate) const TEMPLATE_VERSION: u32 = 2;
 
 /// Projects created before the manifest existed.
 pub(crate) const UNKNOWN_TEMPLATE: u32 = 0;

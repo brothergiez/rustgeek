@@ -74,11 +74,12 @@ fn scaffold(temp: &TempDir) -> PathBuf {
     temp.0.join("demo-api")
 }
 
-const GENERATORS: [[&str; 2]; 6] = [
+const GENERATORS: [[&str; 2]; 7] = [
     ["make:controller", "UserController"],
     ["make:service", "user"],
     ["make:model", "User"],
     ["make:middleware", "AuthMiddleware"],
+    ["make:job", "SendWelcome"],
     ["make:migration", "create_users"],
     ["make:seed", "users"],
 ];
@@ -105,6 +106,7 @@ fn creates_a_project() {
         "src/requests",
         "src/middleware",
         "src/config",
+        "src/jobs",
         ".geek/manifest.toml",
     ] {
         assert!(project.join(path).exists(), "{path}");
@@ -114,7 +116,7 @@ fn creates_a_project() {
     assert!(!manifest.contains("{{"), "{manifest}");
     assert!(read(project.join("src/main.rs")).contains("demo_api::app::build"));
     let generated = read(project.join(".geek/manifest.toml"));
-    assert!(generated.contains("template = 1"), "{generated}");
+    assert!(generated.contains("template = 2"), "{generated}");
     assert!(
         generated.contains(&format!("cli = \"{}\"", env!("CARGO_PKG_VERSION"))),
         "{generated}"
@@ -169,6 +171,10 @@ fn generators_wire_new_items_into_the_project() {
     );
     assert!(read(source.join("models/mod.rs")).contains("pub use user::User;"));
     assert!(read(source.join("middleware/mod.rs")).contains("pub use auth_middleware::"));
+    assert!(read(source.join("jobs/send_welcome.rs")).contains("struct SendWelcome"));
+    assert!(
+        read(source.join("jobs/mod.rs")).contains("worker = worker.register::<SendWelcome>();")
+    );
     assert_eq!(fs::read_dir(project.join("migrations")).unwrap().count(), 3);
     assert!(project.join("seeds/users.sql").exists());
     let generated = read(project.join(".geek/manifest.toml"));
@@ -237,7 +243,7 @@ fn upgrade_reports_a_current_template() {
 
     let output = succeed(geek(&project, &["upgrade"]));
 
-    assert!(output.contains("template 1 is current"), "{output}");
+    assert!(output.contains("template 2 is current"), "{output}");
 }
 
 #[test]
@@ -258,7 +264,7 @@ fn upgrade_adopts_a_project_created_before_the_manifest() {
     assert!(output.contains("recorded .geek/manifest.toml"), "{output}");
     assert!(project.join(".geek/manifest.toml").exists());
     let current = succeed(geek(&project, &["upgrade"]));
-    assert!(current.contains("template 1 is current"), "{current}");
+    assert!(current.contains("template 2 is current"), "{current}");
 }
 
 #[test]
@@ -322,6 +328,27 @@ fn creates_a_seed_and_requires_a_database_url() {
 
     let error = fail(geek(&project, &["seed"]));
     assert!(error.contains("DATABASE_URL"), "{error}");
+}
+
+#[test]
+fn creates_a_job_and_sync_queue_has_nothing_to_work() {
+    let temp = TempDir::new("job");
+    let project = scaffold(&temp);
+
+    let output = succeed(geek(&project, &["make:job", "SendWelcome"]));
+    assert!(
+        output.contains("created src/jobs/send_welcome.rs"),
+        "{output}"
+    );
+    assert!(
+        read(project.join("src/jobs/mod.rs"))
+            .contains("worker = worker.register::<SendWelcome>();")
+    );
+
+    let work = succeed(geek(&project, &["queue:work"]));
+    assert!(work.contains("nothing to work"), "{work}");
+    let failed = succeed(geek(&project, &["queue:failed"]));
+    assert!(failed.contains("no failed jobs"), "{failed}");
 }
 
 /// Compiles a generated project, which takes a while. Run it with
