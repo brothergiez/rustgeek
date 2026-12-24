@@ -13,6 +13,8 @@ pub enum Dialect {
     MySql,
     /// SQLite: `?` placeholders, `"quoted"` identifiers, `RETURNING`.
     Sqlite,
+    /// SQL Server: `@P1` placeholders, `[quoted]` identifiers, `OUTPUT`.
+    SqlServer,
 }
 
 impl Dialect {
@@ -21,6 +23,7 @@ impl Dialect {
         match self {
             Dialect::Postgres => Cow::Owned(format!("${index}")),
             Dialect::MySql | Dialect::Sqlite => Cow::Borrowed("?"),
+            Dialect::SqlServer => Cow::Owned(format!("@P{index}")),
         }
     }
 
@@ -30,9 +33,10 @@ impl Dialect {
     /// start with a digit, and may be qualified with dots. `*` is accepted as the
     /// last part when `allow_wildcard` is set.
     pub fn quote_identifier(self, name: &str, allow_wildcard: bool) -> Result<String, DbError> {
-        let quote = match self {
-            Dialect::MySql => '`',
-            Dialect::Postgres | Dialect::Sqlite => '"',
+        let (open, close) = match self {
+            Dialect::MySql => ('`', '`'),
+            Dialect::Postgres | Dialect::Sqlite => ('"', '"'),
+            Dialect::SqlServer => ('[', ']'),
         };
         let parts: Vec<&str> = name.split('.').collect();
         let mut quoted = String::with_capacity(name.len() + 2 * parts.len());
@@ -47,16 +51,21 @@ impl Dialect {
             if !is_identifier(part) {
                 return Err(DbError::build(format!("invalid identifier `{name}`")));
             }
-            quoted.push(quote);
+            quoted.push(open);
             quoted.push_str(part);
-            quoted.push(quote);
+            quoted.push(close);
         }
         Ok(quoted)
     }
 
-    /// Whether `INSERT`, `UPDATE` and `DELETE` support `RETURNING`.
+    /// Whether `INSERT`, `UPDATE` and `DELETE` can return the changed rows.
+    ///
+    /// PostgreSQL and SQLite use `RETURNING`. SQL Server uses `OUTPUT`.
     pub fn supports_returning(self) -> bool {
-        matches!(self, Dialect::Postgres | Dialect::Sqlite)
+        matches!(
+            self,
+            Dialect::Postgres | Dialect::Sqlite | Dialect::SqlServer
+        )
     }
 
     /// The statement that starts a transaction.
@@ -64,6 +73,7 @@ impl Dialect {
         match self {
             Dialect::MySql => "START TRANSACTION",
             Dialect::Postgres | Dialect::Sqlite => "BEGIN",
+            Dialect::SqlServer => "BEGIN TRANSACTION",
         }
     }
 }
@@ -74,6 +84,7 @@ impl fmt::Display for Dialect {
             Dialect::Postgres => "PostgreSQL",
             Dialect::MySql => "MySQL",
             Dialect::Sqlite => "SQLite",
+            Dialect::SqlServer => "SQL Server",
         })
     }
 }
@@ -92,6 +103,7 @@ mod tests {
     fn writes_placeholders() {
         assert_eq!(Dialect::Postgres.placeholder(3), "$3");
         assert_eq!(Dialect::MySql.placeholder(3), "?");
+        assert_eq!(Dialect::SqlServer.placeholder(3), "@P3");
     }
 
     #[test]
@@ -105,6 +117,12 @@ mod tests {
         assert_eq!(
             Dialect::MySql.quote_identifier("users.*", true).unwrap(),
             "`users`.*"
+        );
+        assert_eq!(
+            Dialect::SqlServer
+                .quote_identifier("users.email", false)
+                .unwrap(),
+            "[users].[email]"
         );
         for invalid in ["", "1abc", "a b", "a;DROP", "a\"b", "a.", "*"] {
             assert!(

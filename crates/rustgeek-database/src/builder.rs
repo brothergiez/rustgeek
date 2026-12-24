@@ -54,7 +54,11 @@ fn and_filter(current: Option<Expr>, condition: Expr) -> Option<Expr> {
     })
 }
 
-fn write_returning(out: &mut SqlWriter, returning: &[String]) -> Result<(), DbError> {
+fn write_returning(
+    out: &mut SqlWriter,
+    returning: &[String],
+    deleted: bool,
+) -> Result<(), DbError> {
     if returning.is_empty() {
         return Ok(());
     }
@@ -63,6 +67,18 @@ fn write_returning(out: &mut SqlWriter, returning: &[String]) -> Result<(), DbEr
             "{} does not support RETURNING",
             out.dialect()
         )));
+    }
+    if out.dialect() == Dialect::SqlServer {
+        out.push(" OUTPUT ");
+        let prefix = if deleted { "DELETED." } else { "INSERTED." };
+        for (index, column) in returning.iter().enumerate() {
+            if index > 0 {
+                out.push(", ");
+            }
+            out.push(prefix);
+            out.identifier(column)?;
+        }
+        return Ok(());
     }
     out.push(" RETURNING ");
     out.identifiers(returning)
@@ -262,16 +278,28 @@ impl ToStatement for Select {
                     });
                 }
             }
-            match (self.limit, self.offset) {
-                (Some(limit), _) => out.push(&format!(" LIMIT {limit}")),
-                (None, Some(_)) if dialect == Dialect::MySql => {
-                    out.push(" LIMIT 18446744073709551615");
+            if dialect == Dialect::SqlServer {
+                if self.limit.is_some() || self.offset.is_some() {
+                    if self.order_by.is_empty() {
+                        out.push(" ORDER BY (SELECT NULL)");
+                    }
+                    out.push(&format!(" OFFSET {} ROWS", self.offset.unwrap_or(0)));
+                    if let Some(limit) = self.limit {
+                        out.push(&format!(" FETCH NEXT {limit} ROWS ONLY"));
+                    }
                 }
-                (None, Some(_)) if dialect == Dialect::Sqlite => out.push(" LIMIT -1"),
-                (None, _) => {}
-            }
-            if let Some(offset) = self.offset {
-                out.push(&format!(" OFFSET {offset}"));
+            } else {
+                match (self.limit, self.offset) {
+                    (Some(limit), _) => out.push(&format!(" LIMIT {limit}")),
+                    (None, Some(_)) if dialect == Dialect::MySql => {
+                        out.push(" LIMIT 18446744073709551615");
+                    }
+                    (None, Some(_)) if dialect == Dialect::Sqlite => out.push(" LIMIT -1"),
+                    (None, _) => {}
+                }
+                if let Some(offset) = self.offset {
+                    out.push(&format!(" OFFSET {offset}"));
+                }
             }
         }
         Ok(out.finish())
@@ -332,9 +360,12 @@ impl ToStatement for Insert {
         out.push("INSERT INTO ");
         out.identifier(&self.table)?;
         if self.values.is_empty() {
+            if dialect == Dialect::SqlServer {
+                write_returning(&mut out, &self.returning, false)?;
+            }
             out.push(match dialect {
                 Dialect::MySql => " () VALUES ()",
-                Dialect::Postgres | Dialect::Sqlite => " DEFAULT VALUES",
+                Dialect::Postgres | Dialect::Sqlite | Dialect::SqlServer => " DEFAULT VALUES",
             });
         } else {
             out.push(" (");
@@ -344,7 +375,11 @@ impl ToStatement for Insert {
                 }
                 out.identifier(column)?;
             }
-            out.push(") VALUES (");
+            out.push(")");
+            if dialect == Dialect::SqlServer {
+                write_returning(&mut out, &self.returning, false)?;
+            }
+            out.push(" VALUES (");
             for (index, (_, value)) in self.values.iter().enumerate() {
                 if index > 0 {
                     out.push(", ");
@@ -353,7 +388,9 @@ impl ToStatement for Insert {
             }
             out.push(")");
         }
-        write_returning(&mut out, &self.returning)?;
+        if dialect != Dialect::SqlServer {
+            write_returning(&mut out, &self.returning, false)?;
+        }
         Ok(out.finish())
     }
 }
@@ -461,8 +498,13 @@ impl ToStatement for Update {
                 Assignment::Raw(sql) => out.push(sql),
             }
         }
+        if dialect == Dialect::SqlServer {
+            write_returning(&mut out, &self.returning, false)?;
+        }
         write_filter(&mut out, self.filter.as_ref())?;
-        write_returning(&mut out, &self.returning)?;
+        if dialect != Dialect::SqlServer {
+            write_returning(&mut out, &self.returning, false)?;
+        }
         Ok(out.finish())
     }
 }
@@ -519,8 +561,13 @@ impl ToStatement for Delete {
         let mut out = SqlWriter::new(dialect);
         out.push("DELETE FROM ");
         out.identifier(&self.table)?;
+        if dialect == Dialect::SqlServer {
+            write_returning(&mut out, &self.returning, true)?;
+        }
         write_filter(&mut out, self.filter.as_ref())?;
-        write_returning(&mut out, &self.returning)?;
+        if dialect != Dialect::SqlServer {
+            write_returning(&mut out, &self.returning, true)?;
+        }
         Ok(out.finish())
     }
 }
@@ -595,6 +642,13 @@ mod tests {
             sql(&Insert::into("events"), Dialect::Postgres),
             r#"INSERT INTO "events" DEFAULT VALUES"#
         );
+        assert_eq!(
+            sql(
+                &Insert::into("users").value("name", "Ana").returning(["id"]),
+                Dialect::SqlServer
+            ),
+            "INSERT INTO [users] ([name]) OUTPUT INSERTED.[id] VALUES (@P1)"
+        );
         assert!(
             Insert::into("users")
                 .value("name", "Ana")
@@ -615,6 +669,16 @@ mod tests {
         assert_eq!(
             statement.sql(),
             r#"UPDATE "users" SET "name" = $1, "updated_at" = now() WHERE "id" = $2 RETURNING "id""#
+        );
+        assert_eq!(
+            sql(
+                &Update::table("users")
+                    .set("name", "Ana")
+                    .filter(col("id").eq(7))
+                    .returning(["id"]),
+                Dialect::SqlServer
+            ),
+            "UPDATE [users] SET [name] = @P1 OUTPUT INSERTED.[id] WHERE [id] = @P2"
         );
         assert_eq!(statement.params(), &[Value::from("Ana"), Value::Int(7)]);
 
@@ -652,6 +716,29 @@ mod tests {
         assert_eq!(
             sql(&Delete::from("sessions").all_rows(), Dialect::Postgres),
             r#"DELETE FROM "sessions""#
+        );
+        assert_eq!(
+            sql(
+                &Delete::from("users")
+                    .filter(col("id").eq(1))
+                    .returning(["id"]),
+                Dialect::SqlServer
+            ),
+            "DELETE FROM [users] OUTPUT DELETED.[id] WHERE [id] = @P1"
+        );
+        assert_eq!(
+            sql(
+                &Select::from("users")
+                    .order_by("id", Order::Asc)
+                    .limit(10)
+                    .offset(20),
+                Dialect::SqlServer
+            ),
+            "SELECT * FROM [users] ORDER BY [id] ASC OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY"
+        );
+        assert_eq!(
+            sql(&Select::from("users").limit(5), Dialect::SqlServer),
+            "SELECT * FROM [users] ORDER BY (SELECT NULL) OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY"
         );
     }
 

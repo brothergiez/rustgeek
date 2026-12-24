@@ -524,6 +524,14 @@ impl Migrator {
                  checksum TEXT NOT NULL, \
                  applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
             ),
+            Dialect::SqlServer => format!(
+                "IF OBJECT_ID(N'{table}', N'U') IS NULL \
+                 CREATE TABLE {table} (\
+                 version BIGINT PRIMARY KEY, \
+                 name NVARCHAR(255) NOT NULL, \
+                 checksum NVARCHAR(64) NOT NULL, \
+                 applied_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME())"
+            ),
         };
         connection.batch(&sql).await
     }
@@ -652,6 +660,22 @@ async fn lock(
             }
         }
         Dialect::Sqlite => Ok(()),
+        Dialect::SqlServer => {
+            let statement = Statement::with_params(
+                "DECLARE @result INT; \
+                 EXEC @result = sp_getapplock @Resource = @P1, @LockMode = N'Exclusive', \
+                 @LockOwner = N'Session', @LockTimeout = 300000; \
+                 SELECT @result AS locked",
+                vec![table.into()],
+            );
+            let rows = connection.query(&statement).await?;
+            match rows.first().map(|row| row.get::<Option<i64>>("locked")) {
+                Some(Ok(Some(code))) if code >= 0 => Ok(()),
+                _ => Err(DbError::migration(
+                    "timed out waiting for the migration lock",
+                )),
+            }
+        }
     }
 }
 
@@ -667,6 +691,10 @@ async fn unlock(
         ),
         Dialect::MySql => Statement::with_params("SELECT RELEASE_LOCK(?)", vec![table.into()]),
         Dialect::Sqlite => return Ok(()),
+        Dialect::SqlServer => Statement::with_params(
+            "EXEC sp_releaseapplock @Resource = @P1, @LockOwner = N'Session'",
+            vec![table.into()],
+        ),
     };
     connection.query(&statement).await.map(drop)
 }

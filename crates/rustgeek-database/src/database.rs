@@ -123,7 +123,7 @@ impl Database {
     /// Prepares a query whose rows decode into `T`.
     ///
     /// `statement` is raw SQL, in the placeholder syntax of the database (`$1` for
-    /// PostgreSQL, `?` for MySQL), or a query builder such as
+    /// PostgreSQL, `?` for MySQL, `@P1` for SQL Server), or a query builder such as
     /// [`Select`](crate::Select).
     pub fn query<T: FromRow>(&self, statement: impl ToStatement) -> Query<'_, T> {
         Query::new(
@@ -362,10 +362,14 @@ impl Transaction {
     fn leave<T>(&mut self, before: Health, result: &Result<T, DbError>) {
         self.health = match result {
             Ok(_) => before,
-            // 1213 is MySQL's deadlock error.
+            // 1213 is MySQL's deadlock error. 1205 is SQL Server's.
             Err(DbError::Query {
                 code: Some(code), ..
-            }) if code == "1213" && self.dialect() == Dialect::MySql => Health::RolledBack,
+            }) if (code == "1213" && self.dialect() == Dialect::MySql)
+                || (code == "1205" && self.dialect() == Dialect::SqlServer) =>
+            {
+                Health::RolledBack
+            }
             Err(_) => Health::Doubtful,
         };
     }
