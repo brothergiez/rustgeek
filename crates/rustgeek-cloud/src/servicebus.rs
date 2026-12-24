@@ -112,7 +112,7 @@ impl ServiceBus {
         }))
     }
 
-    /// Completes a locked message. `receipt` is the `Location` from [`receive`].
+    /// Completes a locked message. `receipt` is the `Location` from [`Self::receive`].
     pub async fn delete(&self, receipt: &str) -> Result<(), CloudError> {
         required("receipt", receipt)?;
         let response = self
