@@ -103,6 +103,8 @@ pub struct WebSocketUpgrade {
     accept: String,
     origin: Option<HeaderValue>,
     host: Option<HeaderValue>,
+    protocols: Vec<String>,
+    protocol: Option<String>,
     connection: Option<ConnectionHandle>,
     origins: Origins,
     max_message_size: usize,
@@ -147,6 +149,15 @@ impl FromContext for WebSocketUpgrade {
         let accept = derive_accept_key(key.as_bytes());
         let origin = headers.get(header::ORIGIN).cloned();
         let host = headers.get(header::HOST).cloned();
+        let protocols = headers
+            .get_all(header::SEC_WEBSOCKET_PROTOCOL)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(','))
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .collect();
         let connection = ctx.extensions().get::<ConnectionHandle>().cloned();
         // Present when the server can hand over the connection.
         let upgrade = ctx
@@ -159,6 +170,8 @@ impl FromContext for WebSocketUpgrade {
             accept,
             origin,
             host,
+            protocols,
+            protocol: None,
             connection,
             origins: Origins::SameAnd(Vec::new()),
             max_message_size: MAX_MESSAGE_SIZE,
@@ -186,6 +199,21 @@ impl WebSocketUpgrade {
     #[must_use]
     pub fn allow_any_origin(mut self) -> Self {
         self.origins = Origins::Any;
+        self
+    }
+
+    /// Subprotocols the client offered, in the order it sent them.
+    pub fn protocols(&self) -> &[String] {
+        &self.protocols
+    }
+
+    /// Selects the subprotocol echoed on the handshake.
+    ///
+    /// Call this when the client offered protocols. The value must be one the
+    /// client listed; browsers fail the connection otherwise.
+    #[must_use]
+    pub fn protocol(mut self, protocol: impl Into<String>) -> Self {
+        self.protocol = Some(protocol.into());
         self
     }
 
@@ -245,6 +273,7 @@ impl WebSocketUpgrade {
         let Self {
             upgrade,
             accept,
+            protocol,
             connection,
             max_message_size,
             ping_interval,
@@ -288,6 +317,11 @@ impl WebSocketUpgrade {
         headers.insert(header::UPGRADE, HeaderValue::from_static("websocket"));
         if let Ok(accept) = HeaderValue::from_str(&accept) {
             headers.insert(header::SEC_WEBSOCKET_ACCEPT, accept);
+        }
+        if let Some(protocol) = protocol
+            && let Ok(protocol) = HeaderValue::from_str(&protocol)
+        {
+            headers.insert(header::SEC_WEBSOCKET_PROTOCOL, protocol);
         }
         response
     }
@@ -380,6 +414,11 @@ impl WebSocket {
         self.close_with(CloseCode::Normal, "").await
     }
 
+    /// Closes the connection with `code` and `reason`.
+    pub async fn close_with_code(&mut self, code: u16, reason: &str) -> Result<(), WebSocketError> {
+        self.close_with(CloseCode::from(code), reason).await
+    }
+
     async fn write(&mut self, frame: Frame) -> Result<(), WebSocketError> {
         match tokio::time::timeout(SEND_TIMEOUT, self.inner.send(frame)).await {
             Ok(result) => result.map_err(|error| WebSocketError(error.into())),
@@ -390,11 +429,7 @@ impl WebSocket {
         }
     }
 
-    async fn close_with(
-        &mut self,
-        code: CloseCode,
-        reason: &'static str,
-    ) -> Result<(), WebSocketError> {
+    async fn close_with(&mut self, code: CloseCode, reason: &str) -> Result<(), WebSocketError> {
         if self.closed {
             return Ok(());
         }
