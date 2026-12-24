@@ -2,7 +2,7 @@
 name = "rustgeek-multipart"
 description = "Multipart form uploads for the RustGeek framework"
 readme = "README.md"
-version.workspace = true
+version = "1.2.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

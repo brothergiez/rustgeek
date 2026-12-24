@@ -45,6 +45,6 @@ release before the next major version removes it.
 
 ## Using the component crates
 
-All RustGeek crates are released together with the same version and depend on
-each other exactly. Prefer the `rustgeek` facade, which selects components with
-features.
+A release publishes each crate whose code changed, together with the crates that
+depend on it. Those crates keep exact dependency pins. Prefer the `rustgeek`
+facade, which selects components with features.

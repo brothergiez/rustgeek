@@ -2,7 +2,7 @@
 name = "rustgeek-session"
 description = "Cookie sessions with file, database, Redis, Memcached and DynamoDB stores"
 readme = "README.md"
-version.workspace = true
+version = "1.2.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
