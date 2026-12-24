@@ -1,12 +1,12 @@
 //! Databases: the SQL layer of `rustgeek-database` and its drivers.
 //!
-//! Enable a driver with the `postgres` or `mysql` feature, or the MongoDB
-//! adapter with `mongodb`. [`connect`] picks the SQL driver from the URL scheme
-//! of the `[database]` configuration section:
+//! Enable a driver with the `postgres`, `mysql` or `mssql` feature, or the
+//! MongoDB adapter with `mongodb`. [`connect`] picks the SQL driver from the URL
+//! scheme of the `[database]` configuration section:
 //!
 //! ```toml
 //! [database]
-//! url = "${DATABASE_URL}"          # postgres://… or mysql://…
+//! url = "${DATABASE_URL}"          # postgres://…, mysql://… or mssql://…
 //! max_connections = 10
 //! min_connections = 1
 //! acquire_timeout = 30            # seconds
@@ -34,6 +34,8 @@ pub use rustgeek_database::*;
 
 #[cfg(feature = "mongodb")]
 pub use rustgeek_mongodb as mongodb;
+#[cfg(feature = "mssql")]
+pub use rustgeek_mssql as mssql;
 #[cfg(feature = "mysql")]
 pub use rustgeek_mysql as mysql;
 #[cfg(feature = "postgres")]
@@ -158,8 +160,8 @@ pub fn observe(metrics: Metrics, database: &Database) -> Metrics {
 }
 
 /// Connects to the SQL database described by `settings`, choosing the driver
-/// from the URL scheme (`postgres`, `postgresql` or `mysql`), and checks that it
-/// is reachable.
+/// from the URL scheme (`postgres`, `postgresql`, `mysql`, `mssql` or
+/// `sqlserver`), and checks that it is reachable.
 ///
 /// Fails with [`DbError::Config`] when the URL is missing or its driver is not
 /// enabled.
@@ -175,9 +177,11 @@ pub async fn connect(settings: &DatabaseSettings) -> Result<Database, DbError> {
         "postgres" | "postgresql" => rustgeek_postgres::connect(url, options).await,
         #[cfg(feature = "mysql")]
         "mysql" => rustgeek_mysql::connect(url, options).await,
+        #[cfg(feature = "mssql")]
+        "mssql" | "sqlserver" => rustgeek_mssql::connect(url, options).await,
         scheme => Err(DbError::config(format!(
-            "no SQL driver for `{scheme}` URLs; enable the `postgres` or `mysql` \
-             feature of rustgeek"
+            "no SQL driver for `{scheme}` URLs; enable the `postgres`, `mysql` or \
+             `mssql` feature of rustgeek"
         ))),
     };
     database.map(|database| database.slow_query_threshold(settings.slow_query_threshold()))

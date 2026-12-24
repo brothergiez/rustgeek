@@ -16,7 +16,7 @@ name = "geek"
 path = "src/main.rs"
 
 [dependencies]
-rustgeek = { workspace = true, features = ["postgres", "mysql"] }
+rustgeek = { workspace = true, features = ["postgres", "mysql", "mssql"] }
 
 clap = { workspace = true, features = ["derive"] }
 serde_json.workspace = true

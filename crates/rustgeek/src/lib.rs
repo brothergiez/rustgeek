@@ -52,13 +52,14 @@
 //! | [`serializer`] | `rustgeek-serializer` | JSON |
 //! | [`server`] | `rustgeek-http` | HTTP transport |
 //! | `auth` | `rustgeek-auth` | authentication and authorization (`auth` feature) |
-//! | `database` | `rustgeek-database`, `-postgres`, `-mysql`, `-mongodb` | databases (opt-in features) |
+//! | `database` | `rustgeek-database`, `-postgres`, `-mysql`, `-mssql`, `-mongodb` | databases (opt-in features) |
 //! | `openapi` | `rustgeek-openapi` | OpenAPI documents and Swagger UI (`openapi` feature) |
 //! | `testing` | `rustgeek-testing` | in-process testing (`testing` feature) |
 //! | `cache` | `rustgeek-cache` | caching (`cache` feature) |
 //! | `jobs` | `rustgeek-jobs` | background jobs and scheduling (`jobs` feature) |
 //! | `redis` | `rustgeek-redis` | Redis cache and queue (`redis` feature) |
 //! | `kafka` | `rustgeek-kafka` | Kafka producer and consumer (`kafka` feature) |
+//! | `rabbitmq` | `rustgeek-rabbitmq` | RabbitMQ publisher and consumer (`rabbitmq` feature) |
 //! | `realtime` | `rustgeek-realtime` | server-sent events and WebSockets (`realtime` feature) |
 //! | `multipart` | `rustgeek-multipart` | form uploads (`multipart` feature) |
 //! | `storage` | `rustgeek-storage` | file storage (`storage` feature) |
@@ -108,6 +109,8 @@ pub use rustgeek_cache as cache;
 pub use rustgeek_jobs as jobs;
 #[cfg(feature = "kafka")]
 pub use rustgeek_kafka as kafka;
+#[cfg(feature = "rabbitmq")]
+pub use rustgeek_rabbitmq as rabbitmq;
 #[cfg(feature = "multipart")]
 pub use rustgeek_multipart as multipart;
 #[cfg(feature = "realtime")]
