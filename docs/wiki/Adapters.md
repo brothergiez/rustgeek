@@ -61,7 +61,9 @@ profile: subject, email and name. Create your own session after that.
 ## Cloud queues
 
 Enable `sqs`, `pubsub` or `servicebus`. Each client can send a message,
-receive one and delete or acknowledge it. These queues are not the job queue.
+receive one and delete or acknowledge it. With the `jobs` feature, `[queue]
+connection = "sqs"` uses SQS as the background job queue. Pub/Sub and Service
+Bus stay message clients.
 
 ## Push notifications
 

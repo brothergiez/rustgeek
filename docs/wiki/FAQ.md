@@ -53,16 +53,19 @@ depends on the same crates.io version as the CLI.
 
 ### Can Kafka or RabbitMQ replace the job queue?
 
-No. Jobs, retries and the scheduler use the memory, database or Redis queue.
+No. Jobs, retries and the scheduler use the sync, memory, database, Redis or
+SQS queue.
 The `kafka` feature is a producer and consumer for events. See [Kafka](Kafka.md).
 The `rabbitmq` feature publishes to a queue and consumes with acknowledgement.
-See [RabbitMQ](RabbitMQ.md).
+See [RabbitMQ](RabbitMQ.md). SQS can carry jobs when `[queue] connection` is
+`sqs`.
 
 ### Can I send email, search documents or take payments?
 
 Yes. Enable `mail`, `meilisearch` or `elasticsearch`, `oauth`, `sqs`,
 `pubsub`, `servicebus`, `push`, `stripe`, `xendit` or `telemetry`. See
-[Adapters](Adapters.md). Cloud queues do not replace the job queue.
+[Adapters](Adapters.md). SQS can be the job queue. Pub/Sub and Service Bus
+stay message clients.
 
 ### Can I store uploads in S3, Azure or Google Cloud?
 

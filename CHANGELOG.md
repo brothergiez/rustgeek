@@ -14,6 +14,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Queue connections follow the Laravel layout: `sync` runs a job during
+  dispatch, `[queue]` in `geek.toml` selects `sync`, `memory`, `database`,
+  `redis` or `sqs`, and `geek make:job`, `geek queue:work`, `geek queue:failed`,
+  `geek queue:retry` and `geek queue:forget` manage jobs. SQS failed jobs are
+  kept in `geek_failed_jobs` when a PostgreSQL or MySQL URL is set.
 - `rustgeek-mssql` (`mssql` feature): a SQL Server driver. Statements use
   `@P1` placeholders, and `returning` renders `OUTPUT`. The database job
   queue stays on PostgreSQL and MySQL.

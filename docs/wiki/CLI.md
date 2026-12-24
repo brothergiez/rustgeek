@@ -56,6 +56,7 @@ geek serve -- --some-argument-for-your-app
 | `geek make:middleware <Name>` | `src/middleware/<name>.rs` | `src/middleware/mod.rs` |
 | `geek make:migration <name>` | `migrations/<timestamp>_<name>.up.sql` and `.down.sql` | |
 | `geek make:seed <name>` | `seeds/<name>.sql` | |
+| `geek make:job <Name>` | `src/jobs/<name>.rs` | `src/jobs/mod.rs` |
 
 `UserController`, `user_controller` and `user-controller` all produce
 `UserController`. Names must be valid Rust identifiers once converted, and a path
@@ -95,6 +96,22 @@ DATABASE_URL=postgres://app:secret@localhost/app geek migrate
 
 Seed commands use the same database URL as migrations. See
 [Databases](Databases.md#seeds).
+
+## Queues
+
+| Command | What it does |
+|---|---|
+| `geek make:job <name>` | Creates a job and registers it with the worker |
+| `geek queue:work` | Runs the application worker |
+| `geek queue:failed` | Lists failed jobs |
+| `geek queue:retry` | Retries every failed job; pass an id to retry one |
+| `geek queue:forget` | Deletes every failed job; pass an id to delete one |
+
+These commands read `[queue]` from `geek.toml`. `sync` runs jobs during
+dispatch, so `queue:work` exits at once. `database` uses the same URL as
+migrations. `redis` uses `queue.url` or `REDIS_URL`. `sqs` uses `queue.region`,
+`queue.queue_url`, `queue.access_key` and `queue.secret_key`. Failed SQS jobs
+are listed from the database, so set `DATABASE_URL` as well.
 
 ## Inspection
 

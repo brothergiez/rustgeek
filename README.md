@@ -211,6 +211,9 @@ my-api/
 | `geek migrate`, `migrate:status`, `migrate:rollback` | Applies, lists and reverts migrations (PostgreSQL, MySQL) |
 | `geek make:seed <name>` | Creates `seeds/<name>.sql` |
 | `geek seed` | Runs every seed; `geek seed users` runs one seed |
+| `geek make:job <name>` | Creates a job and registers it with the worker |
+| `geek queue:work` | Runs the application worker |
+| `geek queue:failed`, `queue:retry`, `queue:forget` | Lists, retries and deletes failed jobs |
 | `geek routes` | Lists every route with its name and whether it needs authentication |
 | `geek openapi:generate` | Writes `openapi.json` |
 
@@ -1159,13 +1162,16 @@ once**, so make jobs safe to repeat.
 
 | Queue | Create it with | Jobs survive restarts | Shared between processes |
 |---|---|---|---|
+| Sync | `Queue::sync()` | the job runs during dispatch | no |
 | Memory | `Queue::memory()` | no | no |
 | PostgreSQL, MySQL 8 | `Queue::new(DatabaseQueue::new(db))` | yes | yes |
 | Redis | `redis.queue()` | as Redis is configured | yes |
+| SQS | `Queue::new(rustgeek::cloud::SqsQueue::new(sqs))` | yes | yes |
 
 `DatabaseQueue` needs the `jobs` and `database` features and a table, created by
-`install()`. Workers can run in the server process, as above, or in a binary of
-their own.
+`install()`. A generated project selects the connection with `[queue]` and runs
+the worker with `geek queue:work`. Workers can also run in the server process,
+as above, or in a binary of their own.
 
 ### Scheduled tasks
 
@@ -1281,8 +1287,8 @@ let user = login.login(&code).await?;
 ```
 
 OAuth returns the provider profile. Store `state` before the redirect and
-create your own session after `login`. Cloud queues are not the background
-job queue. SQLite URLs are `sqlite:app.db`, `sqlite:///var/lib/app.db` or
+create your own session after `login`. SQS can be the background job queue.
+Pub/Sub and Service Bus stay message queues. SQLite URLs are `sqlite:app.db`, `sqlite:///var/lib/app.db` or
 `sqlite::memory:`; a memory database needs `max_connections = 1`.
 
 `OtlpExporter::datadog` and `OtlpExporter::new_relic` post the text from

@@ -39,13 +39,31 @@ runs.
 
 | Queue | Create it with | Survives a restart | Shared between processes |
 |---|---|---|---|
+| Sync | `Queue::sync()` | the job runs during dispatch | no |
 | Memory | `Queue::memory()` | no | no |
 | PostgreSQL or MySQL 8 | `Queue::new(DatabaseQueue::new(db))` | yes | yes |
+| Redis | `redis.queue()` | depends on Redis persistence | yes |
+| SQS | `Queue::new(rustgeek::cloud::SqsQueue::new(sqs))` | yes | yes |
 
 SQL Server and SQLite are database drivers, and the database job queue is not
-available there. Use PostgreSQL, MySQL, Redis or the memory queue for jobs.
+available there. Use PostgreSQL, MySQL, Redis, SQS or the sync queue for jobs.
 
-| Redis | `redis.queue()` | depends on Redis persistence | yes |
+A generated project reads the connection from `[queue]` in `geek.toml`:
+
+```toml
+[queue]
+connection = "sync"   # sync, memory, database, redis or sqs
+name = "default"
+```
+
+```rust
+let queue = rustgeek::jobs::connect(&config).await?;
+queue.dispatch(&SendWelcome { user_id: 42 }).await?;
+```
+
+`sync` runs the job in the process that dispatched it, ignores a delay, and
+returns a failure to the caller. The other connections store the job for a
+worker.
 
 ```rust
 use rustgeek::jobs::{DatabaseQueue, Queue};
@@ -89,8 +107,19 @@ let (served, ()) = tokio::join!(
 served?;
 ```
 
-The worker above shares the process with the server. It can just as well run in
-a binary of its own, which suits jobs that take a lot of CPU.
+The worker above shares the process with the server. A generated project also
+runs it with `geek queue:work`, after `geek make:job` has registered the job.
+
+```bash
+geek make:job SendWelcome
+geek queue:work
+geek queue:failed
+geek queue:retry
+geek queue:forget <id>
+```
+
+`geek queue:work` does nothing while the connection is `sync`, because those
+jobs already ran during dispatch.
 
 - A job that fails, panics or times out is retried with exponential backoff, up
   to `MAX_ATTEMPTS`.
