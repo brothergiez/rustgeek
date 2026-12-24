@@ -146,6 +146,16 @@ impl<T: Clone + Send + Sync + 'static> FromContext for Extension<T> {
     }
 }
 
+/// Extracts the request context itself.
+///
+/// The context is moved out of the handler pipeline. Extract this first, or as
+/// the only argument: later extractors see an empty request.
+impl FromContext for RequestContext {
+    async fn from_context(ctx: &mut RequestContext) -> GeekResult<Self> {
+        Ok(ctx.take())
+    }
+}
+
 /// Extracts the id assigned by the request id middleware.
 ///
 /// Fails with `500 Internal Server Error` when no id was assigned; use
@@ -292,6 +302,14 @@ mod tests {
         ctx.extensions_mut().insert(RequestId::new("abc"));
         let id = RequestId::from_context(&mut ctx).await.unwrap();
         assert_eq!(id.as_str(), "abc");
+    }
+
+    #[tokio::test]
+    async fn extracts_the_request_context() {
+        let mut ctx = json_request("application/json", "{}");
+        let taken = RequestContext::from_context(&mut ctx).await.unwrap();
+        assert_eq!(taken.path(), "/users");
+        assert_eq!(ctx.path(), "/");
     }
 
     #[tokio::test]

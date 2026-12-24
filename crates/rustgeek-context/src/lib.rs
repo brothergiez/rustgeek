@@ -243,6 +243,26 @@ impl RequestContext {
             .map_err(|_| GeekError::bad_request("Request body is not valid UTF-8"))
     }
 
+    /// Takes this context and leaves an empty one that shares the same state.
+    ///
+    /// Use this when a handler extracts [`RequestContext`] itself. The body,
+    /// headers and extensions move with the returned value.
+    pub fn take(&mut self) -> Self {
+        let empty = Self {
+            method: Method::GET,
+            uri: Uri::from_static("/"),
+            version: self.version,
+            headers: HeaderMap::new(),
+            extensions: Extensions::new(),
+            params: PathParams::new(),
+            route: None,
+            body: None,
+            body_limit: self.body_limit,
+            state: Arc::clone(&self.state),
+        };
+        std::mem::replace(self, empty)
+    }
+
     /// Reconstructs an HTTP request from the context, including any unconsumed body.
     pub fn into_request(self) -> Request {
         let mut request = Request::new(self.body.unwrap_or_default());
@@ -313,6 +333,26 @@ mod tests {
         ctx.set_body_limit(5);
         let err = ctx.body_bytes().await.unwrap_err();
         assert_eq!(err.status(), rustgeek_core::StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    #[test]
+    fn take_moves_the_request_and_keeps_state() {
+        let mut state = AppState::new();
+        state.insert(7_u8);
+        let request = Request::builder()
+            .uri("/graphql")
+            .header("x-trace", "abc")
+            .body(Body::from("payload"))
+            .unwrap();
+        let mut ctx = RequestContext::new(request, Arc::new(state));
+        let taken = ctx.take();
+        assert_eq!(taken.path(), "/graphql");
+        assert_eq!(taken.header("x-trace"), Some("abc"));
+        assert!(!taken.is_body_consumed());
+        assert_eq!(ctx.path(), "/");
+        assert!(ctx.header("x-trace").is_none());
+        assert!(ctx.is_body_consumed());
+        assert_eq!(*ctx.require_state::<u8>().unwrap(), 7);
     }
 
     #[test]
