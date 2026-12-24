@@ -1,0 +1,50 @@
+[package]
+name = "rustgeek-session"
+description = "Cookie sessions with file, database, Redis, Memcached and DynamoDB stores"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+## Database session store.
+database = ["dep:rustgeek-database"]
+## Redis session store.
+redis = ["dep:redis"]
+## Memcached session store.
+memcached = []
+## DynamoDB session store.
+dynamodb = ["dep:chrono", "dep:reqwest"]
+
+[dependencies]
+rustgeek-context.workspace = true
+rustgeek-controller.workspace = true
+rustgeek-core.workspace = true
+rustgeek-database = { workspace = true, optional = true }
+rustgeek-error.workspace = true
+rustgeek-middleware.workspace = true
+
+base64.workspace = true
+chrono = { workspace = true, optional = true }
+getrandom.workspace = true
+hmac = "0.12"
+redis = { workspace = true, optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.10"
+subtle.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "net", "rt", "sync", "time"] }
+
+[dev-dependencies]
+rustgeek-sqlite.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

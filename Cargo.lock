@@ -3749,6 +3749,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustgeek-session"
+version = "1.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "getrandom 0.4.4",
+ "hmac 0.12.1",
+ "redis",
+ "reqwest 0.12.28",
+ "rustgeek-context",
+ "rustgeek-controller",
+ "rustgeek-core",
+ "rustgeek-database",
+ "rustgeek-error",
+ "rustgeek-middleware",
+ "rustgeek-sqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "subtle",
+ "tokio",
+]
+
+[[package]]
 name = "rustgeek-sqlite"
 version = "1.1.0"
 dependencies = [
