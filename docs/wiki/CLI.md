@@ -21,6 +21,20 @@ and a hash of every file the generator wrote. Commit that file. `geek make:*`
 adds the files it creates, and updates a hash only when the file had not been
 edited.
 
+### `geek upgrade`
+
+Brings a project up to the scaffold of this CLI. A file is rewritten only when
+its hash still matches the manifest. An edited file is left as it is, and the
+command stops so you can update that file yourself.
+
+| Option | Effect |
+|---|---|
+| `--dry-run` | Shows the changes and writes nothing |
+| `--adopt` | Records a manifest for a project created before `geek` wrote one |
+
+`--adopt` is for an older project. It does not rewrite source files. A scaffold
+file that no longer matches stays untouched, and `geek upgrade` reports it.
+
 ### `geek serve`, `geek build`, `geek test`, `geek check`
 
 Run `cargo run`, `cargo build`, `cargo test` and `cargo check`. Extra arguments

@@ -237,6 +237,13 @@ The files are still created. Add the printed lines yourself, or keep the
 `// geek:modules`, `// geek:controllers` and `// geek:services` comments from
 `geek new`.
 
+### How do I update a project after the scaffold changes?
+
+Commit `.geek/manifest.toml`, then run `geek upgrade`. Files you have not edited
+are updated. Files you have edited are left alone and listed, so you can apply
+the change yourself. `geek upgrade --dry-run` shows the plan first. A project
+created before the manifest existed needs `geek upgrade --adopt` once.
+
 ## Performance and operations
 
 ### How fast is it?

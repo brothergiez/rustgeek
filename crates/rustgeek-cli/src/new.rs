@@ -30,7 +30,7 @@ macro_rules! template {
 }
 
 /// The files of a new project.
-const FILES: &[(&str, &str)] = &[
+pub(crate) const FILES: &[(&str, &str)] = &[
     ("Cargo.toml", template!("Cargo.toml.tmpl")),
     ("geek.toml", template!("geek.toml.tmpl")),
     (".env.example", template!("env.example.tmpl")),
@@ -80,17 +80,12 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
         // The CLI and the framework are released together.
         None => format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
     };
-    let crate_name = name.replace('-', "_");
-    for (file, template) in FILES {
+    for (file, _) in FILES {
         let path = directory.join(file);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        let contents = template
-            .replace("{{name}}", name)
-            .replace("{{crate}}", &crate_name)
-            .replace("{{dependency}}", &dependency);
-        fs::write(path, contents)?;
+        fs::write(path, render(file, name, &dependency)?)?;
     }
     let files: Vec<&str> = FILES.iter().map(|(file, _)| *file).collect();
     crate::manifest::write_new(directory, &files)?;
@@ -98,6 +93,19 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
     println!("created {}\n", directory.display());
     println!("next:\n  cd {}\n  geek serve", directory.display());
     Ok(())
+}
+
+/// The contents `geek new` writes for `file`.
+pub(crate) fn render(file: &str, name: &str, dependency: &str) -> Result<String> {
+    let template = FILES
+        .iter()
+        .find(|(path, _)| *path == file)
+        .map(|(_, template)| *template)
+        .ok_or_else(|| format!("{file} is not a scaffold file"))?;
+    Ok(template
+        .replace("{{name}}", name)
+        .replace("{{crate}}", &name.replace('-', "_"))
+        .replace("{{dependency}}", dependency))
 }
 
 /// A path dependency on the `rustgeek` crate of a checkout.

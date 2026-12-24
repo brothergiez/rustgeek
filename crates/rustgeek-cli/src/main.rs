@@ -7,6 +7,7 @@ mod names;
 mod new;
 mod project;
 mod report;
+mod upgrade;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -43,6 +44,15 @@ enum Command {
         /// Depend on a local RustGeek checkout instead of the Git repository
         #[arg(long)]
         path: Option<PathBuf>,
+    },
+    /// Update generated files to the current scaffold
+    Upgrade {
+        /// Show the changes without writing them
+        #[arg(long)]
+        dry_run: bool,
+        /// Record a manifest for a project created before `geek` wrote one
+        #[arg(long)]
+        adopt: bool,
     },
     /// Run the application (`cargo run`)
     Serve(CargoArgs),
@@ -149,6 +159,7 @@ fn run(command: Command) -> Result<ExitCode> {
     let project = || Project::find(&std::env::current_dir()?);
     match command {
         Command::New { name, path } => new::create(&name, path.as_deref())?,
+        Command::Upgrade { dry_run, adopt } => upgrade::run(&project()?, dry_run, adopt)?,
         Command::Serve(cargo) => return project()?.cargo("run", &cargo.args),
         Command::Build(cargo) => return project()?.cargo("build", &cargo.args),
         Command::Test(cargo) => return project()?.cargo("test", &cargo.args),

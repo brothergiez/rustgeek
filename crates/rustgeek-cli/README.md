@@ -12,6 +12,7 @@ geek serve
 | Command | What it does |
 |---|---|
 | `geek new <name>` | Creates a project; `--path <checkout>` depends on a local RustGeek |
+| `geek upgrade` | Updates untouched generated files; `--dry-run` shows the plan, `--adopt` records an older project |
 | `geek serve`, `build`, `test`, `check` | Runs the matching cargo command; extra arguments are passed on |
 | `geek make:controller <name>` | Creates a controller and registers its routes |
 | `geek make:service <name>` | Creates a service and registers it in the container |

@@ -229,6 +229,50 @@ fn updates_the_hash_of_an_untouched_generated_file() {
 }
 
 #[test]
+fn upgrade_reports_a_current_template() {
+    let temp = TempDir::new("upgrade");
+    let project = scaffold(&temp);
+
+    let output = succeed(geek(&project, &["upgrade"]));
+
+    assert!(output.contains("template 1 is current"), "{output}");
+}
+
+#[test]
+fn upgrade_adopts_a_project_created_before_the_manifest() {
+    let temp = TempDir::new("adopt");
+    let project = scaffold(&temp);
+    succeed(geek(&project, &["make:controller", "Post"]));
+    fs::remove_dir_all(project.join(".geek")).unwrap();
+
+    let missing = fail(geek(&project, &["upgrade"]));
+    assert!(missing.contains("--adopt"), "{missing}");
+
+    let dry = succeed(geek(&project, &["upgrade", "--adopt", "--dry-run"]));
+    assert!(dry.contains("dry run"), "{dry}");
+    assert!(!project.join(".geek/manifest.toml").exists());
+
+    let output = succeed(geek(&project, &["upgrade", "--adopt"]));
+    assert!(output.contains("recorded .geek/manifest.toml"), "{output}");
+    assert!(project.join(".geek/manifest.toml").exists());
+    let current = succeed(geek(&project, &["upgrade"]));
+    assert!(current.contains("template 1 is current"), "{current}");
+}
+
+#[test]
+fn upgrade_refuses_a_scaffold_file_that_no_longer_matches() {
+    let temp = TempDir::new("diverged");
+    let project = scaffold(&temp);
+    fs::remove_dir_all(project.join(".geek")).unwrap();
+    fs::write(project.join("src/main.rs"), "fn main() {}\n").unwrap();
+
+    let error = fail(geek(&project, &["upgrade", "--adopt"]));
+
+    assert!(error.contains("src/main.rs differs"), "{error}");
+    assert!(project.join(".geek/manifest.toml").exists());
+}
+
+#[test]
 fn generators_work_without_a_manifest() {
     let temp = TempDir::new("no-manifest");
     let project = scaffold(&temp);

@@ -13,6 +13,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash
   of each generated file. `geek make:*` keeps that record up to date.
+- `geek upgrade` updates generated files that still match that manifest.
+  `--dry-run` shows the plan, and `--adopt` records a project created before
+  the manifest existed.
 
 ## [1.1.0] - 2026-12-24
 
