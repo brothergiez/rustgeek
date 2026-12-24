@@ -63,12 +63,35 @@ s3 = ["storage", "dep:rustgeek-objects", "rustgeek-objects/s3"]
 azure = ["storage", "dep:rustgeek-objects", "rustgeek-objects/azure"]
 ## Google Cloud Storage, in `rustgeek::storage`.
 gcs = ["storage", "dep:rustgeek-objects", "rustgeek-objects/gcs"]
+## SMTP email, in `rustgeek::mail`.
+mail = ["dep:rustgeek-mail"]
+## Meilisearch, in `rustgeek::search`.
+meilisearch = ["dep:rustgeek-search", "rustgeek-search/meilisearch"]
+## Elasticsearch and OpenSearch, in `rustgeek::search`.
+elasticsearch = ["dep:rustgeek-search", "rustgeek-search/elasticsearch"]
+## Google and GitHub login, in `rustgeek::oauth`.
+oauth = ["dep:rustgeek-oauth"]
+## Amazon SQS, in `rustgeek::cloud`.
+sqs = ["dep:rustgeek-cloud", "rustgeek-cloud/sqs"]
+## Google Cloud Pub/Sub, in `rustgeek::cloud`.
+pubsub = ["dep:rustgeek-cloud", "rustgeek-cloud/pubsub"]
+## Azure Service Bus, in `rustgeek::cloud`.
+servicebus = ["dep:rustgeek-cloud", "rustgeek-cloud/servicebus"]
+## Firebase Cloud Messaging, in `rustgeek::push`.
+push = ["dep:rustgeek-push"]
+## Stripe payments, in `rustgeek::pay`.
+stripe = ["dep:rustgeek-pay", "rustgeek-pay/stripe"]
+## Xendit payments, in `rustgeek::pay`.
+xendit = ["dep:rustgeek-pay", "rustgeek-pay/xendit"]
+## OTLP metric export, in `rustgeek::telemetry`.
+telemetry = ["dep:rustgeek-telemetry"]
 ## Serving HTTPS.
 tls = ["rustgeek-http/tls"]
 
 [dependencies]
 rustgeek-auth = { workspace = true, optional = true }
 rustgeek-cache = { workspace = true, optional = true }
+rustgeek-cloud = { workspace = true, optional = true }
 rustgeek-config.workspace = true
 rustgeek-context.workspace = true
 rustgeek-controller.workspace = true
@@ -80,13 +103,19 @@ rustgeek-http.workspace = true
 rustgeek-jobs = { workspace = true, optional = true }
 rustgeek-kafka = { workspace = true, optional = true }
 rustgeek-macros = { workspace = true, optional = true }
+rustgeek-mail = { workspace = true, optional = true }
 rustgeek-middleware.workspace = true
 rustgeek-mongodb = { workspace = true, optional = true }
 rustgeek-multipart = { workspace = true, optional = true }
 rustgeek-mssql = { workspace = true, optional = true }
 rustgeek-mysql = { workspace = true, optional = true }
+rustgeek-oauth = { workspace = true, optional = true }
 rustgeek-objects = { workspace = true, optional = true }
+rustgeek-pay = { workspace = true, optional = true }
+rustgeek-push = { workspace = true, optional = true }
 rustgeek-rabbitmq = { workspace = true, optional = true }
+rustgeek-search = { workspace = true, optional = true }
+rustgeek-telemetry = { workspace = true, optional = true }
 rustgeek-openapi = { workspace = true, optional = true }
 rustgeek-postgres = { workspace = true, optional = true }
 rustgeek-realtime = { workspace = true, optional = true }

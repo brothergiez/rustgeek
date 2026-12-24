@@ -63,6 +63,13 @@
 //! | `realtime` | `rustgeek-realtime` | server-sent events and WebSockets (`realtime` feature) |
 //! | `multipart` | `rustgeek-multipart` | form uploads (`multipart` feature) |
 //! | `storage` | `rustgeek-storage`, `rustgeek-objects` | file storage (`storage` feature; `s3`, `azure` and `gcs` add object stores) |
+//! | `mail` | `rustgeek-mail` | SMTP email (`mail` feature) |
+//! | `search` | `rustgeek-search` | Meilisearch and Elasticsearch (`meilisearch`, `elasticsearch`) |
+//! | `oauth` | `rustgeek-oauth` | Google and GitHub login (`oauth` feature) |
+//! | `cloud` | `rustgeek-cloud` | SQS, Pub/Sub and Service Bus (`sqs`, `pubsub`, `servicebus`) |
+//! | `push` | `rustgeek-push` | Firebase Cloud Messaging (`push` feature) |
+//! | `pay` | `rustgeek-pay` | Stripe and Xendit (`stripe`, `xendit`) |
+//! | `telemetry` | `rustgeek-telemetry` | OTLP metric export (`telemetry` feature) |
 //!
 //! [`GeekApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
@@ -72,6 +79,8 @@ mod app;
 #[cfg(feature = "auth")]
 pub mod auth;
 mod canonical;
+#[cfg(any(feature = "sqs", feature = "pubsub", feature = "servicebus"))]
+pub mod cloud;
 #[cfg(feature = "database")]
 pub mod database;
 mod error_handler;
@@ -81,9 +90,21 @@ mod introspect;
 mod kernel;
 #[cfg(feature = "logging")]
 pub mod logging;
+#[cfg(feature = "mail")]
+pub use rustgeek_mail as mail;
+#[cfg(feature = "oauth")]
+pub use rustgeek_oauth as oauth;
 #[cfg(feature = "openapi")]
 pub mod openapi;
+#[cfg(any(feature = "stripe", feature = "xendit"))]
+pub mod pay;
+#[cfg(feature = "push")]
+pub use rustgeek_push as push;
+#[cfg(any(feature = "meilisearch", feature = "elasticsearch"))]
+pub mod search;
 pub mod settings;
+#[cfg(feature = "telemetry")]
+pub use rustgeek_telemetry as telemetry;
 #[cfg(feature = "testing")]
 pub mod testing;
 
