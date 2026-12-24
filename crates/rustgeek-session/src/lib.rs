@@ -15,6 +15,8 @@ mod store;
 
 #[cfg(feature = "database")]
 mod database;
+#[cfg(feature = "dynamodb")]
+mod dynamodb;
 #[cfg(feature = "memcached")]
 mod memcached;
 #[cfg(feature = "redis")]
@@ -23,6 +25,8 @@ mod redis;
 pub use cookie::CookieSessions;
 #[cfg(feature = "database")]
 pub use database::DatabaseSessions;
+#[cfg(feature = "dynamodb")]
+pub use dynamodb::DynamoSessions;
 pub use error::SessionError;
 #[cfg(feature = "memcached")]
 pub use memcached::MemcachedSessions;
