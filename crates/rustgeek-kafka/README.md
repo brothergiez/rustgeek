@@ -2,7 +2,7 @@
 
 Kafka for the [RustGeek](https://github.com/brothergiez/rustgeek) framework: a
 producer and a consumer for one topic partition. Use it through the facade's
-`kafka` feature. This crate is not published yet.
+`kafka` feature.
 
 This client speaks the Kafka protocol in Rust. It does not join consumer groups
 and does not store offsets in Kafka. A [`Consumer`] remembers the next offset

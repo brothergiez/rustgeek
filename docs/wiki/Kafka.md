@@ -10,8 +10,7 @@ stay on the memory, database and Redis queues described in
 [Background jobs](Jobs.md).
 
 The client is enabled with the `kafka` feature, which is off by default. The
-crate is `rustgeek-kafka`; applications use it as `rustgeek::kafka`. The
-feature is in the repository and is not part of the published 1.0.1 crates.
+crate is `rustgeek-kafka`; applications use it as `rustgeek::kafka`.
 
 ## Connect, produce and consume
 

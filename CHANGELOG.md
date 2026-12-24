@@ -7,6 +7,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - `rustgeek-kafka` (`kafka` feature): a Kafka producer and consumer for one
@@ -355,7 +357,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/brothergiez/rustgeek/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/brothergiez/rustgeek/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/brothergiez/rustgeek/compare/508873c...v1.0.0
 [0.7.0]: https://github.com/brothergiez/rustgeek/compare/83cc79d...508873c

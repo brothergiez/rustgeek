@@ -25,7 +25,7 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v1.0.1`. The public API is [stable](docs/stability.md): upgrading
+> **Status:** `v1.1.0`. The public API is [stable](docs/stability.md): upgrading
 > within `1.x` does not break your code.
 
 ## Table of contents
@@ -1154,8 +1154,7 @@ itself. For work that must be retried, dispatch a job, as above.
 
 The `kafka` feature adds a producer and a consumer for one topic partition.
 Background jobs stay on the memory, database and Redis queues. Kafka is for
-events that other services read. The feature is in this repository and is not
-part of the published 1.0.1 crates.
+events that other services read.
 
 ```rust
 use rustgeek::kafka::{Kafka, Outgoing, Start};
