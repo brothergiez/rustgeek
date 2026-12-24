@@ -110,18 +110,19 @@ fn creates_a_project() {
 }
 
 #[test]
-fn depends_on_the_git_repository_by_default() {
-    let temp = TempDir::new("git");
+fn depends_on_the_crates_io_release_by_default() {
+    let temp = TempDir::new("registry");
 
     succeed(geek(&temp.0, &["new", "api"]));
 
     let project = temp.0.join("api");
     let manifest = read(project.join("Cargo.toml"));
+    let version = env!("CARGO_PKG_VERSION");
     assert!(
-        manifest.contains("rustgeek = { git = \"https://"),
+        manifest.contains(&format!("rustgeek = {{ version = \"{version}\"")),
         "{manifest}"
     );
-    assert!(read(project.join(".cargo/config.toml")).contains("git-fetch-with-cli = true"));
+    assert!(!project.join(".cargo/config.toml").exists());
 }
 
 #[test]

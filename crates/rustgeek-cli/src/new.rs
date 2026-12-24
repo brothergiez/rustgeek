@@ -6,8 +6,6 @@ use std::path::Path;
 use crate::Result;
 use crate::names::{Name, is_keyword};
 
-const REPOSITORY: &str = "https://github.com/brothergiez/rustgeek.git";
-
 /// Names that cargo refuses, or that would clash with a dependency.
 const RESERVED: &[&str] = &[
     "alloc",
@@ -79,14 +77,11 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
 
     let dependency = match framework {
         Some(path) => local_dependency(path)?,
-        None => format!("git = \"{REPOSITORY}\""),
+        // The CLI and the framework are released together.
+        None => format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
     };
     let crate_name = name.replace('-', "_");
-    // Only a Git dependency needs cargo to be configured for fetching it.
-    let git_config = framework
-        .is_none()
-        .then_some((".cargo/config.toml", template!("cargo_config.toml.tmpl")));
-    for (file, template) in FILES.iter().copied().chain(git_config) {
+    for (file, template) in FILES {
         let path = directory.join(file);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
