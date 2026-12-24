@@ -130,7 +130,7 @@ pub use rustgeek_validation as validation;
 #[cfg(feature = "cache")]
 pub use rustgeek_cache as cache;
 #[cfg(feature = "jobs")]
-pub use rustgeek_jobs as jobs;
+pub mod jobs;
 #[cfg(feature = "kafka")]
 pub use rustgeek_kafka as kafka;
 #[cfg(feature = "multipart")]

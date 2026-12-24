@@ -523,6 +523,10 @@ impl GeekApp {
         #[cfg(feature = "openapi")]
         self.serve_openapi();
         let container = self.services.build()?;
+        #[cfg(feature = "jobs")]
+        if let Ok(queue) = container.resolve::<crate::jobs::Queue>() {
+            queue.attach_services(container.clone());
+        }
         self.state.insert(container);
         Ok(GeekService::new(KernelParts {
             router: self.router,

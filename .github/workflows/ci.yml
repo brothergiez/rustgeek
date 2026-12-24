@@ -58,6 +58,7 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features cache
       - run: cargo check -p rustgeek --no-default-features --features jobs
       - run: cargo check -p rustgeek --no-default-features --features jobs,database
+      - run: cargo check -p rustgeek --no-default-features --features jobs,sqs
       - run: cargo check -p rustgeek --no-default-features --features redis
       - run: cargo check -p rustgeek --no-default-features --features kafka
       - run: cargo check -p rustgeek --no-default-features --features rabbitmq

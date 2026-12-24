@@ -44,7 +44,7 @@ mongodb = ["database", "dep:rustgeek-mongodb"]
 ## Caching and response caching middleware, in `rustgeek::cache`.
 cache = ["dep:rustgeek-cache"]
 ## Background jobs, workers and scheduled tasks, in `rustgeek::jobs`.
-jobs = ["dep:rustgeek-jobs"]
+jobs = ["dep:rustgeek-jobs", "rustgeek-cloud?/jobs"]
 ## Redis cache and job queue, in `rustgeek::redis`.
 redis = ["cache", "jobs", "dep:rustgeek-redis", "rustgeek-session?/redis"]
 ## Kafka producer and consumer, in `rustgeek::kafka`.
