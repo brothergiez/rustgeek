@@ -25,6 +25,7 @@ rustgeek-controller = { path = "crates/rustgeek-controller", version = "=1.1.0" 
 rustgeek-database = { path = "crates/rustgeek-database", version = "=1.1.0" }
 rustgeek-di = { path = "crates/rustgeek-di", version = "=1.1.0" }
 rustgeek-error = { path = "crates/rustgeek-error", version = "=1.1.0" }
+rustgeek-graphql = { path = "crates/rustgeek-graphql", version = "=1.1.0" }
 rustgeek-http = { path = "crates/rustgeek-http", version = "=1.1.0" }
 rustgeek-jobs = { path = "crates/rustgeek-jobs", version = "=1.1.0" }
 rustgeek-kafka = { path = "crates/rustgeek-kafka", version = "=1.1.0" }

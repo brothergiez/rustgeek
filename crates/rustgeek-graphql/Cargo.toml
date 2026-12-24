@@ -1,0 +1,38 @@
+[package]
+name = "rustgeek-graphql"
+description = "Apollo-compatible GraphQL server for the RustGeek framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+rustgeek-context.workspace = true
+rustgeek-controller.workspace = true
+rustgeek-core.workspace = true
+rustgeek-di.workspace = true
+rustgeek-realtime.workspace = true
+
+# 7.2 requires Rust 1.89; the workspace MSRV is 1.88. The companion crates
+# follow the same pin so Cargo does not pull 7.2 on a newer toolchain.
+async-graphql = { version = "=7.0.17", default-features = false }
+async-graphql-derive = "=7.0.17"
+async-graphql-parser = "=7.0.17"
+async-graphql-value = "=7.0.17"
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_urlencoded.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "macros"] }
+
+[dev-dependencies]
+async-graphql = { version = "=7.0.17", default-features = false }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
