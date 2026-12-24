@@ -4,8 +4,8 @@
 //! afterwards. Handlers receive [`Session`].
 //!
 //! Server-side stores keep the payload off the client: [`FileSessions`], and
-//! with the matching feature [`DatabaseSessions`], Redis, Memcached and
-//! DynamoDB. [`Sessions::cookie`] keeps the payload in the signed cookie.
+//! with the matching feature the database, Redis, Memcached and DynamoDB
+//! stores. [`Sessions::cookie`] keeps the payload in the signed cookie.
 
 mod cookie;
 mod error;
