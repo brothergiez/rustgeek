@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "examples/*"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -14,32 +14,32 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 
 [workspace.dependencies]
 # Internal crates
-rustgeek = { path = "crates/rustgeek", version = "=1.0.0" }
-rustgeek-auth = { path = "crates/rustgeek-auth", version = "=1.0.0" }
-rustgeek-cache = { path = "crates/rustgeek-cache", version = "=1.0.0" }
-rustgeek-core = { path = "crates/rustgeek-core", version = "=1.0.0" }
-rustgeek-config = { path = "crates/rustgeek-config", version = "=1.0.0", default-features = false }
-rustgeek-context = { path = "crates/rustgeek-context", version = "=1.0.0" }
-rustgeek-controller = { path = "crates/rustgeek-controller", version = "=1.0.0" }
-rustgeek-database = { path = "crates/rustgeek-database", version = "=1.0.0" }
-rustgeek-di = { path = "crates/rustgeek-di", version = "=1.0.0" }
-rustgeek-error = { path = "crates/rustgeek-error", version = "=1.0.0" }
-rustgeek-http = { path = "crates/rustgeek-http", version = "=1.0.0" }
-rustgeek-jobs = { path = "crates/rustgeek-jobs", version = "=1.0.0" }
-rustgeek-macros = { path = "crates/rustgeek-macros", version = "=1.0.0" }
-rustgeek-middleware = { path = "crates/rustgeek-middleware", version = "=1.0.0" }
-rustgeek-mongodb = { path = "crates/rustgeek-mongodb", version = "=1.0.0" }
-rustgeek-mysql = { path = "crates/rustgeek-mysql", version = "=1.0.0" }
-rustgeek-multipart = { path = "crates/rustgeek-multipart", version = "=1.0.0" }
-rustgeek-openapi = { path = "crates/rustgeek-openapi", version = "=1.0.0" }
-rustgeek-postgres = { path = "crates/rustgeek-postgres", version = "=1.0.0" }
-rustgeek-realtime = { path = "crates/rustgeek-realtime", version = "=1.0.0" }
-rustgeek-redis = { path = "crates/rustgeek-redis", version = "=1.0.0" }
-rustgeek-router = { path = "crates/rustgeek-router", version = "=1.0.0" }
-rustgeek-serializer = { path = "crates/rustgeek-serializer", version = "=1.0.0" }
-rustgeek-storage = { path = "crates/rustgeek-storage", version = "=1.0.0" }
-rustgeek-testing = { path = "crates/rustgeek-testing", version = "=1.0.0" }
-rustgeek-validation = { path = "crates/rustgeek-validation", version = "=1.0.0" }
+rustgeek = { path = "crates/rustgeek", version = "=1.0.1" }
+rustgeek-auth = { path = "crates/rustgeek-auth", version = "=1.0.1" }
+rustgeek-cache = { path = "crates/rustgeek-cache", version = "=1.0.1" }
+rustgeek-core = { path = "crates/rustgeek-core", version = "=1.0.1" }
+rustgeek-config = { path = "crates/rustgeek-config", version = "=1.0.1", default-features = false }
+rustgeek-context = { path = "crates/rustgeek-context", version = "=1.0.1" }
+rustgeek-controller = { path = "crates/rustgeek-controller", version = "=1.0.1" }
+rustgeek-database = { path = "crates/rustgeek-database", version = "=1.0.1" }
+rustgeek-di = { path = "crates/rustgeek-di", version = "=1.0.1" }
+rustgeek-error = { path = "crates/rustgeek-error", version = "=1.0.1" }
+rustgeek-http = { path = "crates/rustgeek-http", version = "=1.0.1" }
+rustgeek-jobs = { path = "crates/rustgeek-jobs", version = "=1.0.1" }
+rustgeek-macros = { path = "crates/rustgeek-macros", version = "=1.0.1" }
+rustgeek-middleware = { path = "crates/rustgeek-middleware", version = "=1.0.1" }
+rustgeek-mongodb = { path = "crates/rustgeek-mongodb", version = "=1.0.1" }
+rustgeek-mysql = { path = "crates/rustgeek-mysql", version = "=1.0.1" }
+rustgeek-multipart = { path = "crates/rustgeek-multipart", version = "=1.0.1" }
+rustgeek-openapi = { path = "crates/rustgeek-openapi", version = "=1.0.1" }
+rustgeek-postgres = { path = "crates/rustgeek-postgres", version = "=1.0.1" }
+rustgeek-realtime = { path = "crates/rustgeek-realtime", version = "=1.0.1" }
+rustgeek-redis = { path = "crates/rustgeek-redis", version = "=1.0.1" }
+rustgeek-router = { path = "crates/rustgeek-router", version = "=1.0.1" }
+rustgeek-serializer = { path = "crates/rustgeek-serializer", version = "=1.0.1" }
+rustgeek-storage = { path = "crates/rustgeek-storage", version = "=1.0.1" }
+rustgeek-testing = { path = "crates/rustgeek-testing", version = "=1.0.1" }
+rustgeek-validation = { path = "crates/rustgeek-validation", version = "=1.0.1" }
 
 # Infrastructure
 argon2 = "0.6"

@@ -14,10 +14,7 @@ digits, `-` and `_`.
 
 | Option | Effect |
 |---|---|
-| `--path <checkout>` | Depends on the `rustgeek` crate of a local checkout instead of GitHub |
-
-While the repository is private, the new project fetches it with your own `git`
-(see `.cargo/config.toml`), so your GitHub credentials must give you access.
+| `--path <checkout>` | Depends on the `rustgeek` crate of a local checkout instead of crates.io |
 
 ### `geek serve`, `geek build`, `geek test`, `geek check`
 

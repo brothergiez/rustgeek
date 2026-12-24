@@ -7,6 +7,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+### Fixed
+
+- `geek new` creates projects that depend on the matching crates.io release,
+  instead of the Git repository.
+
 ## [1.0.0] - 2026-12-23
 
 Published on [crates.io](https://crates.io/crates/rustgeek).
@@ -343,7 +350,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/brothergiez/rustgeek/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/brothergiez/rustgeek/compare/508873c...v1.0.0
 [0.7.0]: https://github.com/brothergiez/rustgeek/compare/83cc79d...508873c
 [0.6.0]: https://github.com/brothergiez/rustgeek/compare/8104cdc...83cc79d

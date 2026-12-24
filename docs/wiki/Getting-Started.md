@@ -35,17 +35,11 @@ it finishes requests in progress before exiting.
 If you work on RustGeek itself, `geek new my-api --path /path/to/rustgeek` makes
 the project depend on your local checkout.
 
-`geek` 1.0.0 still writes a Git dependency on this repository. That works,
-because the repository is public. To use the crates.io release instead, replace
-the `rustgeek` lines in `Cargo.toml` with `rustgeek = "1"` and
-`rustgeek = { version = "1", features = ["testing"] }`.
-
 ## What a new project contains
 
 ```text
 my-api/
 ├── Cargo.toml           dependencies; rustgeek with the openapi feature
-├── .cargo/config.toml   present when the project depends on RustGeek through Git
 ├── geek.toml            configuration
 ├── .env.example         copy to .env for local secrets
 ├── migrations/          SQL migrations

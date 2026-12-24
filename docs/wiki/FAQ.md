@@ -48,9 +48,8 @@ migrations table before the first start.
 rustgeek = "1"
 ```
 
-The crates are on [crates.io](https://crates.io/crates/rustgeek). `geek` 1.0.0
-still creates projects that depend on the Git repository, which is public. Change
-those lines to `rustgeek = "1"` if you want the crates.io release.
+The crates are on [crates.io](https://crates.io/crates/rustgeek). `geek new`
+depends on the same crates.io version as the CLI.
 
 ### Which features should I enable?
 
