@@ -28,7 +28,7 @@ geek serve
 `geek new` writes `.geek/manifest.toml` with the template version and a hash of
 each generated file. The generators add code above the `// geek:...` comments of
 a project made with `geek new`; without them they print what to add. Migration
-commands support PostgreSQL, MySQL and SQL Server and read `database.url` from `geek.toml`,
+commands support PostgreSQL, MySQL, SQL Server and SQLite and read `database.url` from `geek.toml`,
 or `DATABASE_URL`.
 
 `routes` and `openapi:generate` build the application and run it with

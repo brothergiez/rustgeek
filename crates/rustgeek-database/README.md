@@ -45,5 +45,5 @@ let id: i64 = db
 Migrator::from_dir("migrations")?.run(&db).await?;
 ```
 
-Most applications should enable the `postgres`, `mysql` or `mssql` feature of
+Most applications should enable the `postgres`, `mysql`, `mssql` or `sqlite` feature of
 the [`rustgeek`](../rustgeek) facade instead of depending on this crate directly.

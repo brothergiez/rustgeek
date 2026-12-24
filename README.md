@@ -49,6 +49,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Background jobs](#background-jobs)
 - [Kafka](#kafka)
 - [RabbitMQ](#rabbitmq)
+- [Mail, search, login and other services](#mail-search-login-and-other-services)
 - [Server-sent events and WebSockets](#server-sent-events-and-websockets)
 - [Uploads and file storage](#uploads-and-file-storage)
 - [Security](#security)
@@ -84,9 +85,10 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Controllers**: injectable route groups for a layered architecture of
   controllers, services and repositories.
 - **Centralized error handling**: one hook that shapes every error response.
-- **Databases**: SQL-first access to PostgreSQL and MySQL with native drivers,
-  connection pooling, a query builder, transactions and versioned migrations,
-  plus a MongoDB adapter. Constraint violations become `409`/`404` responses.
+- **Databases**: SQL-first access to PostgreSQL, MySQL, SQL Server and SQLite
+  with native drivers, connection pooling, a query builder, transactions and
+  versioned migrations, plus a MongoDB adapter. Constraint violations become
+  `409`/`404` responses.
 - **Security**: Argon2id passwords, JWT, rotating refresh tokens, route guards,
   role-based access control, API keys, CORS and rate limiting.
 - **Layered configuration**: TOML, YAML, JSON, `.env` files and environment
@@ -105,6 +107,10 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - **Background jobs**: typed jobs with retries, delays, timeouts and failed job
   storage on memory, database or Redis queues, and interval or cron scheduling.
 - **Kafka**: an optional producer and consumer for events on one topic partition.
+- **RabbitMQ**: an optional publisher and consumer for one queue.
+- **Services**: SMTP mail, Meilisearch and Elasticsearch, Google and GitHub
+  login, SQS, Pub/Sub and Service Bus, Firebase push, Stripe, Xendit, and OTLP
+  export for Datadog, New Relic and similar collectors.
 - **Realtime**: server-sent events and WebSockets that end cleanly on shutdown.
 - **Uploads and files**: streaming multipart and file storage on disk, S3,
   Azure Blob or Google Cloud Storage.
@@ -819,13 +825,14 @@ only the document, for example in production.
 
 RustGeek is SQL-first: you write SQL, or build it with a small query builder, and
 rows decode into your own `serde` types. Drivers are native (`tokio-postgres`,
-`mysql_async` and `tiberius`), pooling and transactions are RustGeek's own, and
-the core framework never depends on them. Enable what you need:
+`mysql_async`, `tiberius` and `rusqlite`), pooling and transactions are
+RustGeek's own, and the core framework never depends on them. Enable what you
+need:
 
 ```toml
 [dependencies]
 rustgeek = { version = "1", features = ["postgres"] }
-# or "mysql", "mssql", or "mongodb" for the MongoDB adapter
+# or "mysql", "mssql", "sqlite", or "mongodb" for the MongoDB adapter
 ```
 
 ### Connecting
@@ -835,7 +842,7 @@ appears in logs:
 
 ```toml
 [database]
-url = "${DATABASE_URL}"        # postgres://…, mysql://… or mssql://…, see TLS below
+url = "${DATABASE_URL}"        # postgres://…, mysql://…, mssql://… or sqlite:…, see TLS below
 max_connections = 10
 min_connections = 1
 acquire_timeout = 30           # seconds
@@ -872,8 +879,8 @@ MySQL does not encrypt by default.
 
 ### Queries
 
-Statements use the database's placeholders (`$1` for PostgreSQL, `?` for MySQL,
-`@P1` for SQL Server).
+Statements use the database's placeholders (`$1` for PostgreSQL, `?` for MySQL
+and SQLite, `@P1` for SQL Server).
 Rows decode by column name into any `Deserialize` type, by position into tuples,
 or into a scalar:
 
@@ -1212,6 +1219,47 @@ while let Some(delivery) = consumer.next().await? {
 Publishing uses the default exchange and the queue name as the routing key.
 A delivery stays unacknowledged until `ack`. Broker errors become a sanitized
 `500`; the details stay in the logs.
+
+## Mail, search, login and other services
+
+These adapters are optional features of the facade. Each one talks to one
+service and returns a sanitized error when the call fails.
+
+| Feature | Module | What it does |
+|---|---|---|
+| `mail` | `rustgeek::mail` | Send email over SMTP, or keep it in `MemoryMailer` |
+| `meilisearch` | `rustgeek::search` | Index and search documents in Meilisearch |
+| `elasticsearch` | `rustgeek::search` | Index and search documents in Elasticsearch or OpenSearch |
+| `oauth` | `rustgeek::oauth` | Google and GitHub authorization-code login |
+| `sqs` | `rustgeek::cloud` | Send and receive one SQS message |
+| `pubsub` | `rustgeek::cloud` | Publish and pull one Pub/Sub message |
+| `servicebus` | `rustgeek::cloud` | Send and receive one Service Bus message |
+| `push` | `rustgeek::push` | Send one Firebase Cloud Messaging notification |
+| `stripe` | `rustgeek::pay` | Create a payment intent and check the webhook signature |
+| `xendit` | `rustgeek::pay` | Create an invoice and check the callback token |
+| `telemetry` | `rustgeek::telemetry` | Export metrics as OTLP JSON |
+
+```rust,ignore
+let mailer = rustgeek::mail::SmtpMailer::starttls("smtp.example.com", 587, "apikey", "secret")?;
+mailer.send(rustgeek::mail::Message::new(
+    "noreply@example.com",
+    "ana@example.com",
+    "Welcome",
+    "Thanks for signing up.",
+)).await?;
+
+let login = rustgeek::oauth::OAuthClient::google(client_id, client_secret, redirect_uri)?;
+let url = login.authorize_url(&state);
+let user = login.login(&code).await?;
+```
+
+OAuth returns the provider profile. Store `state` before the redirect and
+create your own session after `login`. Cloud queues are not the background
+job queue. SQLite URLs are `sqlite:app.db`, `sqlite:///var/lib/app.db` or
+`sqlite::memory:`; a memory database needs `max_connections = 1`.
+
+`OtlpExporter::datadog` and `OtlpExporter::new_relic` post the text from
+`Metrics::render`. A custom collector uses `OtlpExporter::new`.
 
 ## Server-sent events and WebSockets
 
@@ -1711,6 +1759,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-postgres`](crates/rustgeek-postgres) | PostgreSQL driver (`postgres` feature) |
 | [`rustgeek-mysql`](crates/rustgeek-mysql) | MySQL driver (`mysql` feature) |
 | [`rustgeek-mssql`](crates/rustgeek-mssql) | SQL Server driver (`mssql` feature) |
+| [`rustgeek-sqlite`](crates/rustgeek-sqlite) | SQLite driver (`sqlite` feature) |
 | [`rustgeek-mongodb`](crates/rustgeek-mongodb) | MongoDB adapter (`mongodb` feature) |
 | [`rustgeek-auth`](crates/rustgeek-auth) | Passwords, JWT, sessions, guards, RBAC and API keys (`auth` feature) |
 | [`rustgeek-macros`](crates/rustgeek-macros) | Derive and attribute macros (`macros` feature, on by default) |
@@ -1725,6 +1774,13 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
 | [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
 | [`rustgeek-objects`](crates/rustgeek-objects) | S3, Azure Blob and Google Cloud Storage (`s3`, `azure`, `gcs`) |
+| [`rustgeek-mail`](crates/rustgeek-mail) | SMTP email (`mail` feature) |
+| [`rustgeek-search`](crates/rustgeek-search) | Meilisearch and Elasticsearch (`meilisearch`, `elasticsearch`) |
+| [`rustgeek-oauth`](crates/rustgeek-oauth) | Google and GitHub login (`oauth` feature) |
+| [`rustgeek-cloud`](crates/rustgeek-cloud) | SQS, Pub/Sub and Service Bus (`sqs`, `pubsub`, `servicebus`) |
+| [`rustgeek-push`](crates/rustgeek-push) | Firebase Cloud Messaging (`push` feature) |
+| [`rustgeek-pay`](crates/rustgeek-pay) | Stripe and Xendit (`stripe`, `xendit`) |
+| [`rustgeek-telemetry`](crates/rustgeek-telemetry) | OTLP metric export (`telemetry` feature) |
 | [`rustgeek-cli`](crates/rustgeek-cli) | The `geek` command line tool |
 
 ```mermaid
@@ -1737,10 +1793,12 @@ flowchart TD
     Facade -. optional .-> Postgres[rustgeek-postgres]
     Facade -. optional .-> MySQL[rustgeek-mysql]
     Facade -. optional .-> MsSQL[rustgeek-mssql]
+    Facade -. optional .-> SQLite[rustgeek-sqlite]
     Facade -. optional .-> Mongo[rustgeek-mongodb]
     Postgres --> Database[rustgeek-database]
     MySQL --> Database
     MsSQL --> Database
+    SQLite --> Database
     Mongo --> Database
     Database --> Error
     Facade -. optional .-> Auth[rustgeek-auth]
@@ -1761,6 +1819,13 @@ flowchart TD
     Facade -. optional .-> Multipart[rustgeek-multipart]
     Facade -. optional .-> Storage[rustgeek-storage]
     Facade -. optional .-> Objects[rustgeek-objects]
+    Facade -. optional .-> Mail[rustgeek-mail]
+    Facade -. optional .-> Search[rustgeek-search]
+    Facade -. optional .-> OAuth[rustgeek-oauth]
+    Facade -. optional .-> Cloud[rustgeek-cloud]
+    Facade -. optional .-> Push[rustgeek-push]
+    Facade -. optional .-> Pay[rustgeek-pay]
+    Facade -. optional .-> Telemetry[rustgeek-telemetry]
     Objects --> Storage
     Redis --> Jobs
     Redis --> Cache

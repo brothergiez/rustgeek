@@ -24,6 +24,23 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   storage, Azure Blob Storage and Google Cloud Storage. The S3 client also
   talks to MinIO, DigitalOcean Spaces and Aliyun OSS. Uploads are buffered;
   downloads stream.
+- `rustgeek-sqlite` (`sqlite` feature): a SQLite driver. `database::connect`
+  and `geek migrate` accept `sqlite:` URLs. The database job queue stays on
+  PostgreSQL and MySQL.
+- `rustgeek-mail` (`mail` feature): send email over SMTP, or keep it in
+  memory while testing.
+- `rustgeek-search` (`meilisearch` and `elasticsearch` features): index
+  documents and search them. OpenSearch uses the Elasticsearch client.
+- `rustgeek-oauth` (`oauth` feature): Google and GitHub authorization-code
+  login. The application still creates its own session.
+- `rustgeek-cloud` (`sqs`, `pubsub` and `servicebus` features): send and
+  receive one message on SQS, Pub/Sub or Service Bus.
+- `rustgeek-push` (`push` feature): send a Firebase Cloud Messaging
+  notification to one device token.
+- `rustgeek-pay` (`stripe` and `xendit` features): create a Stripe payment
+  intent or a Xendit invoice, and check the provider callback.
+- `rustgeek-telemetry` (`telemetry` feature): export Prometheus metrics as
+  OTLP JSON for Datadog, New Relic and other collectors.
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash

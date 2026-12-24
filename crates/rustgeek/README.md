@@ -32,6 +32,7 @@ async fn main() -> GeekResult<()> {
 | `postgres` | no | the PostgreSQL driver (implies `database`) |
 | `mysql` | no | the MySQL driver (implies `database`) |
 | `mssql` | no | the SQL Server driver (implies `database`) |
+| `sqlite` | no | the SQLite driver (implies `database`) |
 | `mongodb` | no | the MongoDB adapter (implies `database`) |
 | `kafka` | no | `rustgeek::kafka`: a Kafka producer and consumer |
 | `rabbitmq` | no | `rustgeek::rabbitmq`: a RabbitMQ publisher and consumer |
@@ -39,6 +40,17 @@ async fn main() -> GeekResult<()> {
 | `s3` | no | S3, MinIO, DigitalOcean Spaces and Aliyun OSS (implies `storage`) |
 | `azure` | no | Azure Blob Storage (implies `storage`) |
 | `gcs` | no | Google Cloud Storage (implies `storage`) |
+| `mail` | no | `rustgeek::mail`: SMTP email |
+| `meilisearch` | no | `rustgeek::search`: Meilisearch |
+| `elasticsearch` | no | `rustgeek::search`: Elasticsearch and OpenSearch |
+| `oauth` | no | `rustgeek::oauth`: Google and GitHub login |
+| `sqs` | no | `rustgeek::cloud`: Amazon SQS |
+| `pubsub` | no | `rustgeek::cloud`: Google Cloud Pub/Sub |
+| `servicebus` | no | `rustgeek::cloud`: Azure Service Bus |
+| `push` | no | `rustgeek::push`: Firebase Cloud Messaging |
+| `stripe` | no | `rustgeek::pay`: Stripe payment intents |
+| `xendit` | no | `rustgeek::pay`: Xendit invoices |
+| `telemetry` | no | `rustgeek::telemetry`: OTLP metric export |
 
 See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
 documentation.

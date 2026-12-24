@@ -1,15 +1,15 @@
 # Databases
 
 RustGeek is SQL-first: you write SQL, or build it with a query builder, and rows
-decode into your own serde types. PostgreSQL, MySQL and SQL Server use native
-drivers with RustGeek's own pool and transactions; MongoDB has an adapter.
+decode into your own serde types. PostgreSQL, MySQL, SQL Server and SQLite use
+native drivers with RustGeek's own pool and transactions; MongoDB has an adapter.
 
 ## Enabling a driver
 
 ```toml
 [dependencies]
 rustgeek = { version = "1", features = ["postgres"] }
-# or features = ["mysql"], features = ["mssql"], or features = ["mongodb"]
+# or features = ["mysql"], features = ["mssql"], features = ["sqlite"], or features = ["mongodb"]
 ```
 
 Start local servers with Docker, as in the
@@ -21,7 +21,7 @@ Start local servers with Docker, as in the
 ```toml
 # geek.toml
 [database]
-url = "${DATABASE_URL}"        # postgres://…, mysql://…, mssql://… or mongodb://…
+url = "${DATABASE_URL}"        # postgres://…, mysql://…, mssql://…, sqlite:… or mongodb://…
 max_connections = 10
 min_connections = 1
 acquire_timeout = 30           # seconds
@@ -61,7 +61,7 @@ database is reached over a network you do not fully trust.
 
 ## Queries
 
-Placeholders are `$1`, `$2`, … for PostgreSQL, `?` for MySQL and `@P1`, `@P2`, … for SQL Server. Rows decode by
+Placeholders are `$1`, `$2`, … for PostgreSQL, `?` for MySQL and SQLite, and `@P1`, `@P2`, … for SQL Server. Rows decode by
 column name into any `Deserialize` type, by position into tuples, or into a
 single value:
 
@@ -233,7 +233,8 @@ for status in migrator.status(&db).await? {
 - On PostgreSQL, each migration runs in a transaction. Put
   `-- geek:no-transaction` on a line of the file for statements that cannot,
   such as `CREATE INDEX CONCURRENTLY`. MySQL commits schema changes implicitly.
-  SQL Server migrations use T-SQL, without `GO` batch separators.
+  SQL Server migrations use T-SQL, without `GO` batch separators. SQLite
+  migrations use SQLite SQL. A `sqlite::memory:` URL needs `max_connections = 1`.
 - Migrations can be compiled into the binary with
   `Migration::new(version, name, include_str!("..."))`.
 - During a rolling deployment the previous version runs against the new schema,

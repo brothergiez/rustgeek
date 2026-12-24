@@ -58,6 +58,12 @@ The `kafka` feature is a producer and consumer for events. See [Kafka](Kafka.md)
 The `rabbitmq` feature publishes to a queue and consumes with acknowledgement.
 See [RabbitMQ](RabbitMQ.md).
 
+### Can I send email, search documents or take payments?
+
+Yes. Enable `mail`, `meilisearch` or `elasticsearch`, `oauth`, `sqs`,
+`pubsub`, `servicebus`, `push`, `stripe`, `xendit` or `telemetry`. See
+[Adapters](Adapters.md). Cloud queues do not replace the job queue.
+
 ### Can I store uploads in S3, Azure or Google Cloud?
 
 Yes. Enable `s3`, `azure` or `gcs`. Those types implement the same `Storage`
@@ -67,7 +73,7 @@ and Aliyun OSS. See [Uploads](Uploads.md).
 ### Which features should I enable?
 
 Only what you use. The defaults are `logging`, `macros` and `yaml`. Common
-choices: `postgres`, `mysql` or `mssql` for SQL, `auth` for accounts, `openapi` for
+choices: `postgres`, `mysql`, `mssql` or `sqlite` for SQL, `auth` for accounts, `openapi` for
 documentation, `testing` in dev-dependencies. See the feature list in
 [`crates/rustgeek/Cargo.toml`](../../crates/rustgeek/Cargo.toml).
 

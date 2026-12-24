@@ -110,6 +110,18 @@ the number of time series stays bounded.
 `counter(name, help, fn)` adds a value that only increases. Metric names must be
 unique.
 
+The `telemetry` feature exports that same text as OTLP JSON:
+
+```rust
+use rustgeek::telemetry::OtlpExporter;
+
+let exporter = OtlpExporter::datadog(api_key)?;
+// or OtlpExporter::new_relic(license_key)
+exporter.export("orders-api", &metrics.render()).await?;
+```
+
+See [Adapters](Adapters.md#metrics-export).
+
 ## Protecting the endpoints
 
 Health and metrics are ordinary routes: global middleware applies to them, and

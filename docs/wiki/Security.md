@@ -9,6 +9,9 @@ Always serve a public API over HTTPS, either with the [`tls` feature](Deployment
 or with a reverse proxy in front. The complete flow is in the
 [`authentication`](../../examples/authentication) example.
 
+Google and GitHub login is a separate `oauth` feature. It returns the provider
+profile; the application still issues its own session. See [Adapters](Adapters.md#third-party-login).
+
 ## Passwords
 
 ```rust
