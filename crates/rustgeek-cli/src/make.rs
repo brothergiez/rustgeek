@@ -70,6 +70,12 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
     fs::create_dir_all(project.root.join("src").join(directory))?;
     fs::write(&path, source)?;
     println!("created {relative}");
+    let origin = match kind {
+        Kind::Controller => "make:controller",
+        Kind::Service => "make:service",
+        Kind::Model => "make:model",
+        Kind::Middleware => "make:middleware",
+    };
 
     // Middleware is a function; everything else is a type.
     let export = if kind == Kind::Middleware {
@@ -101,18 +107,29 @@ pub(crate) fn generate(project: &Project, kind: Kind, input: &str) -> Result<()>
         Kind::Model | Kind::Middleware => {}
     }
 
+    let mut updated = Vec::new();
     for registration in registrations {
         let Registration {
             file,
             marker,
             lines,
         } = registration;
-        if insert_above(&project.root.join(file), marker, &lines)? {
+        let path = project.root.join(file);
+        let before = path
+            .exists()
+            .then(|| crate::manifest::hash_path(&project.root, file))
+            .transpose()?;
+        if insert_above(&path, marker, &lines)? {
             println!("updated {file}");
+            if let Some(before) = before {
+                updated.push((file.to_owned(), before));
+            }
         } else {
             println!("add this to {file} (it has no `{marker}` comment):\n{lines}");
         }
     }
+    crate::manifest::record_created(&project.root, &[&relative], origin)?;
+    crate::manifest::record_updates(&project.root, &updated)?;
     Ok(())
 }
 

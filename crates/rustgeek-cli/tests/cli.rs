@@ -56,6 +56,17 @@ fn read(path: PathBuf) -> String {
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
+fn file_hash(path: &Path) -> String {
+    use sha2::{Digest, Sha256};
+
+    let digest = Sha256::digest(fs::read(path).unwrap());
+    let mut hex = String::from("sha256:");
+    for byte in digest {
+        hex.push_str(&format!("{byte:02x}"));
+    }
+    hex
+}
+
 fn scaffold(temp: &TempDir) -> PathBuf {
     let workspace = workspace();
     let checkout = workspace.to_str().unwrap();
@@ -93,6 +104,7 @@ fn creates_a_project() {
         "src/requests",
         "src/middleware",
         "src/config",
+        ".geek/manifest.toml",
     ] {
         assert!(project.join(path).exists(), "{path}");
     }
@@ -100,6 +112,16 @@ fn creates_a_project() {
     assert!(manifest.contains("name = \"demo-api\""), "{manifest}");
     assert!(!manifest.contains("{{"), "{manifest}");
     assert!(read(project.join("src/main.rs")).contains("demo_api::app::build"));
+    let generated = read(project.join(".geek/manifest.toml"));
+    assert!(generated.contains("template = 1"), "{generated}");
+    assert!(
+        generated.contains(&format!("cli = \"{}\"", env!("CARGO_PKG_VERSION"))),
+        "{generated}"
+    );
+    assert!(
+        generated.contains(&file_hash(&project.join("src/main.rs"))),
+        "{generated}"
+    );
 
     let error = fail(geek(&temp.0, &["new", "demo-api"]));
     assert!(error.contains("not empty"), "{error}");
@@ -147,10 +169,75 @@ fn generators_wire_new_items_into_the_project() {
     assert!(read(source.join("models/mod.rs")).contains("pub use user::User;"));
     assert!(read(source.join("middleware/mod.rs")).contains("pub use auth_middleware::"));
     assert_eq!(fs::read_dir(project.join("migrations")).unwrap().count(), 3);
+    let generated = read(project.join(".geek/manifest.toml"));
+    assert!(
+        generated.contains("path = \"src/controllers/user_controller.rs\""),
+        "{generated}"
+    );
+    assert!(
+        generated.contains("origin = \"make:migration\""),
+        "{generated}"
+    );
 
     let error = fail(geek(&project, &["make:model", "user"]));
     assert!(error.contains("already exists"), "{error}");
     fail(geek(&project, &["make:model", "../escape"]));
+}
+
+#[test]
+fn keeps_the_original_hash_of_an_edited_generated_file() {
+    let temp = TempDir::new("manifest");
+    let project = scaffold(&temp);
+    let manifest = read(project.join(".geek/manifest.toml"));
+    let original = manifest
+        .split("path = \"src/routes.rs\"")
+        .nth(1)
+        .and_then(|rest| rest.lines().find(|line| line.starts_with("hash = ")))
+        .unwrap()
+        .to_owned();
+
+    let routes = project.join("src/routes.rs");
+    let mut edited = read(routes.clone());
+    edited.push_str("// edited\n");
+    fs::write(&routes, edited).unwrap();
+    succeed(geek(&project, &["make:controller", "Post"]));
+
+    let updated = read(project.join(".geek/manifest.toml"));
+    let kept = updated
+        .split("path = \"src/routes.rs\"")
+        .nth(1)
+        .and_then(|rest| rest.lines().find(|line| line.starts_with("hash = ")))
+        .unwrap();
+    assert_eq!(kept, original);
+    assert!(updated.contains("path = \"src/controllers/post_controller.rs\""));
+}
+
+#[test]
+fn updates_the_hash_of_an_untouched_generated_file() {
+    let temp = TempDir::new("pristine");
+    let project = scaffold(&temp);
+    let routes = project.join("src/routes.rs");
+    let original = file_hash(&routes);
+
+    succeed(geek(&project, &["make:controller", "Post"]));
+
+    let updated = file_hash(&routes);
+    assert_ne!(updated, original);
+    let manifest = read(project.join(".geek/manifest.toml"));
+    assert!(manifest.contains(&updated), "{manifest}");
+    assert!(!manifest.contains(&original), "{manifest}");
+}
+
+#[test]
+fn generators_work_without_a_manifest() {
+    let temp = TempDir::new("no-manifest");
+    let project = scaffold(&temp);
+    fs::remove_dir_all(project.join(".geek")).unwrap();
+
+    succeed(geek(&project, &["make:controller", "Post"]));
+
+    assert!(!project.join(".geek/manifest.toml").exists());
+    assert!(project.join("src/controllers/post_controller.rs").exists());
 }
 
 #[test]

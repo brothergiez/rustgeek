@@ -24,9 +24,11 @@ geek serve
 | `geek routes` | Lists the routes of the application |
 | `geek openapi:generate` | Writes `openapi.json`; `--output -` prints it |
 
-The generators add code above the `// geek:...` comments of a project made with
-`geek new`; without them they print what to add. Migration commands support
-PostgreSQL and MySQL and read `database.url` from `geek.toml`, or `DATABASE_URL`.
+`geek new` writes `.geek/manifest.toml` with the template version and a hash of
+each generated file. The generators add code above the `// geek:...` comments of
+a project made with `geek new`; without them they print what to add. Migration
+commands support PostgreSQL and MySQL and read `database.url` from `geek.toml`,
+or `DATABASE_URL`.
 
 `routes` and `openapi:generate` build the application and run it with
 `RUSTGEEK_INTROSPECT` set, so it reports its routes instead of listening.

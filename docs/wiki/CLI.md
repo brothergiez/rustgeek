@@ -16,6 +16,11 @@ digits, `-` and `_`.
 |---|---|
 | `--path <checkout>` | Depends on the `rustgeek` crate of a local checkout instead of crates.io |
 
+`geek new` also writes `.geek/manifest.toml`. It records the template version
+and a hash of every file the generator wrote. Commit that file. `geek make:*`
+adds the files it creates, and updates a hash only when the file had not been
+edited.
+
 ### `geek serve`, `geek build`, `geek test`, `geek check`
 
 Run `cargo run`, `cargo build`, `cargo test` and `cargo check`. Extra arguments

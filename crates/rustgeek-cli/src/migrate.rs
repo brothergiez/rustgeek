@@ -20,10 +20,14 @@ pub(crate) enum Action {
 /// Creates an empty migration.
 pub(crate) fn create(project: &Project, name: &str) -> Result<()> {
     let (up, down) = Migrator::create(project.root.join(DIRECTORY), name)?;
+    let mut created = Vec::new();
     for path in [up, down] {
         let path = path.strip_prefix(&project.root).unwrap_or(&path);
         println!("created {}", path.display());
+        created.push(path.to_string_lossy().replace('\\', "/"));
     }
+    let created: Vec<&str> = created.iter().map(String::as_str).collect();
+    crate::manifest::record_created(&project.root, &created, "make:migration")?;
     Ok(())
 }
 

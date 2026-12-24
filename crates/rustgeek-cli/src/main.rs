@@ -1,6 +1,7 @@
 //! `geek`, the command line tool of the RustGeek framework.
 
 mod make;
+mod manifest;
 mod migrate;
 mod names;
 mod new;

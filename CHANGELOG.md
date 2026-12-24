@@ -11,6 +11,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
+- `geek new` writes `.geek/manifest.toml`, with the template version and a hash
+  of each generated file. `geek make:*` keeps that record up to date.
 
 ## [1.1.0] - 2026-12-24
 

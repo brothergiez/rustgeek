@@ -92,6 +92,8 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
             .replace("{{dependency}}", &dependency);
         fs::write(path, contents)?;
     }
+    let files: Vec<&str> = FILES.iter().map(|(file, _)| *file).collect();
+    crate::manifest::write_new(directory, &files)?;
 
     println!("created {}\n", directory.display());
     println!("next:\n  cd {}\n  geek serve", directory.display());

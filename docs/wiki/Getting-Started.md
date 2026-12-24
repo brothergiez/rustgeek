@@ -40,6 +40,7 @@ the project depend on your local checkout.
 ```text
 my-api/
 ├── Cargo.toml           dependencies; rustgeek with the openapi feature
+├── .geek/manifest.toml  template version and hashes of generated files
 ├── geek.toml            configuration
 ├── .env.example         copy to .env for local secrets
 ├── migrations/          SQL migrations
