@@ -1,0 +1,28 @@
+[package]
+name = "rustgeek-mssql"
+description = "SQL Server driver for the RustGeek database layer"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+rustgeek-database.workspace = true
+
+percent-encoding.workspace = true
+tiberius = { version = "0.13", default-features = false, features = ["tds80", "rustls-webpki-roots"] }
+tokio = { workspace = true, features = ["net", "rt", "time"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+tracing.workspace = true
+
+[dev-dependencies]
+serde = { workspace = true, features = ["derive"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

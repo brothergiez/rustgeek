@@ -14,6 +14,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `rustgeek-mssql` (`mssql` feature): a SQL Server driver. Statements use
+  `@P1` placeholders, and `returning` renders `OUTPUT`. The database job
+  queue stays on PostgreSQL and MySQL.
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash

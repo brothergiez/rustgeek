@@ -30,6 +30,7 @@ rustgeek-kafka = { path = "crates/rustgeek-kafka", version = "=1.1.0" }
 rustgeek-macros = { path = "crates/rustgeek-macros", version = "=1.1.0" }
 rustgeek-middleware = { path = "crates/rustgeek-middleware", version = "=1.1.0" }
 rustgeek-mongodb = { path = "crates/rustgeek-mongodb", version = "=1.1.0" }
+rustgeek-mssql = { path = "crates/rustgeek-mssql", version = "=1.1.0" }
 rustgeek-mysql = { path = "crates/rustgeek-mysql", version = "=1.1.0" }
 rustgeek-multipart = { path = "crates/rustgeek-multipart", version = "=1.1.0" }
 rustgeek-openapi = { path = "crates/rustgeek-openapi", version = "=1.1.0" }
