@@ -48,6 +48,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Caching](#caching)
 - [Background jobs](#background-jobs)
 - [Kafka](#kafka)
+- [RabbitMQ](#rabbitmq)
 - [Server-sent events and WebSockets](#server-sent-events-and-websockets)
 - [Uploads and file storage](#uploads-and-file-storage)
 - [Security](#security)
@@ -816,14 +817,14 @@ only the document, for example in production.
 ## Databases
 
 RustGeek is SQL-first: you write SQL, or build it with a small query builder, and
-rows decode into your own `serde` types. Drivers are native (`tokio-postgres` and
-`mysql_async`), pooling and transactions are RustGeek's own, and the core framework
-never depends on them. Enable what you need:
+rows decode into your own `serde` types. Drivers are native (`tokio-postgres`,
+`mysql_async` and `tiberius`), pooling and transactions are RustGeek's own, and
+the core framework never depends on them. Enable what you need:
 
 ```toml
 [dependencies]
 rustgeek = { version = "1", features = ["postgres"] }
-# or "mysql", or "mongodb" for the MongoDB adapter
+# or "mysql", "mssql", or "mongodb" for the MongoDB adapter
 ```
 
 ### Connecting
@@ -833,7 +834,7 @@ appears in logs:
 
 ```toml
 [database]
-url = "${DATABASE_URL}"        # postgres://… or mysql://…, see TLS below
+url = "${DATABASE_URL}"        # postgres://…, mysql://… or mssql://…, see TLS below
 max_connections = 10
 min_connections = 1
 acquire_timeout = 30           # seconds
@@ -862,6 +863,7 @@ also verifies the server's certificate:
 |---|---|---|
 | PostgreSQL | `?sslmode=require` | `?sslrootcert=/path/to/ca.pem` |
 | MySQL | `?require_ssl=true` | `?ssl_ca=/path/to/ca.pem` |
+| SQL Server | encrypted by default | `?trust_server_certificate=true` for a self-signed certificate |
 | MongoDB | `?tls=true` | `?tlsCAFile=/path/to/ca.pem` |
 
 PostgreSQL encrypts by default when the server offers it, without verifying;
@@ -869,7 +871,8 @@ MySQL does not encrypt by default.
 
 ### Queries
 
-Statements use the database's placeholders (`$1` for PostgreSQL, `?` for MySQL).
+Statements use the database's placeholders (`$1` for PostgreSQL, `?` for MySQL,
+`@P1` for SQL Server).
 Rows decode by column name into any `Deserialize` type, by position into tuples,
 or into a scalar:
 
@@ -1181,6 +1184,33 @@ sanitized `500`; the details stay in the logs.
 
 `Kafka::create_topic` creates a topic with replication factor 1, which suits a
 single broker. On a cluster, create topics with the broker's own tools.
+
+## RabbitMQ
+
+The `rabbitmq` feature declares a queue, publishes a message and consumes it
+with an acknowledgement. Background jobs stay on the memory, database and
+Redis queues. RabbitMQ is for messages that another process reads.
+
+```rust
+use rustgeek::rabbitmq::{Outgoing, Rabbit};
+
+let rabbit = Rabbit::connect("amqp://guest:guest@127.0.0.1:5672/%2f").await?;
+rabbit.declare_queue("orders").await?;
+
+let publisher = rabbit.publisher().await?;
+publisher.publish("orders", Outgoing::json(&order)?).await?;
+
+let mut consumer = rabbit.consumer("orders").await?;
+while let Some(delivery) = consumer.next().await? {
+    let order: Order = delivery.json()?;
+    handle(order).await?;
+    delivery.ack().await?;
+}
+```
+
+Publishing uses the default exchange and the queue name as the routing key.
+A delivery stays unacknowledged until `ack`. Broker errors become a sanitized
+`500`; the details stay in the logs.
 
 ## Server-sent events and WebSockets
 
@@ -1663,6 +1693,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-database`](crates/rustgeek-database) | SQL layer: pool, queries, query builder, transactions, migrations |
 | [`rustgeek-postgres`](crates/rustgeek-postgres) | PostgreSQL driver (`postgres` feature) |
 | [`rustgeek-mysql`](crates/rustgeek-mysql) | MySQL driver (`mysql` feature) |
+| [`rustgeek-mssql`](crates/rustgeek-mssql) | SQL Server driver (`mssql` feature) |
 | [`rustgeek-mongodb`](crates/rustgeek-mongodb) | MongoDB adapter (`mongodb` feature) |
 | [`rustgeek-auth`](crates/rustgeek-auth) | Passwords, JWT, sessions, guards, RBAC and API keys (`auth` feature) |
 | [`rustgeek-macros`](crates/rustgeek-macros) | Derive and attribute macros (`macros` feature, on by default) |
@@ -1672,6 +1703,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-jobs`](crates/rustgeek-jobs) | Jobs, queues, workers and scheduler (`jobs` feature) |
 | [`rustgeek-redis`](crates/rustgeek-redis) | Redis cache and queue (`redis` feature) |
 | [`rustgeek-kafka`](crates/rustgeek-kafka) | Kafka producer and consumer (`kafka` feature) |
+| [`rustgeek-rabbitmq`](crates/rustgeek-rabbitmq) | RabbitMQ publisher and consumer (`rabbitmq` feature) |
 | [`rustgeek-realtime`](crates/rustgeek-realtime) | Server-sent events and WebSockets (`realtime` feature) |
 | [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
 | [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
@@ -1686,9 +1718,11 @@ flowchart TD
     Facade --> Config[rustgeek-config]
     Facade -. optional .-> Postgres[rustgeek-postgres]
     Facade -. optional .-> MySQL[rustgeek-mysql]
+    Facade -. optional .-> MsSQL[rustgeek-mssql]
     Facade -. optional .-> Mongo[rustgeek-mongodb]
     Postgres --> Database[rustgeek-database]
     MySQL --> Database
+    MsSQL --> Database
     Mongo --> Database
     Database --> Error
     Facade -. optional .-> Auth[rustgeek-auth]
@@ -1702,6 +1736,7 @@ flowchart TD
     CLI[rustgeek-cli] --> Facade
     Facade -. optional .-> Redis[rustgeek-redis]
     Facade -. optional .-> Kafka[rustgeek-kafka]
+    Facade -. optional .-> RabbitMQ[rustgeek-rabbitmq]
     Facade -. optional .-> Jobs[rustgeek-jobs]
     Facade -. optional .-> Cache[rustgeek-cache]
     Facade -. optional .-> Realtime[rustgeek-realtime]
@@ -1817,13 +1852,16 @@ cargo bench -p rustgeek --features auth,postgres              # benchmarks
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
-The database, Redis and Kafka integration tests run against real servers when
-their addresses are set; otherwise they are skipped:
+The database, Redis, Kafka and RabbitMQ integration tests run against real
+servers when their addresses are set; otherwise they are skipped:
 
 ```bash
 docker run -d --name geek-pg -e POSTGRES_PASSWORD=geek -p 55432:5432 postgres:17-alpine
 docker run -d --name geek-mysql -e MYSQL_ROOT_PASSWORD=geek -e MYSQL_DATABASE=geek_test \
     -p 53306:3306 mysql:8.4
+docker run -d --name geek-mssql --platform linux/amd64 \
+    -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Geek_test1' \
+    -p 51433:1433 mcr.microsoft.com/mssql/server:2022-latest
 docker run -d --name geek-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
 docker exec geek-mongo mongosh --eval 'rs.initiate()'
 docker run -d --name geek-redis -p 56379:6379 redis:8-alpine
@@ -1833,12 +1871,15 @@ docker run -d --name geek-kafka -p 127.0.0.1:19092:19092 \
     --node-id 0 --check=false \
     --kafka-addr PLAINTEXT://0.0.0.0:19092 \
     --advertise-kafka-addr PLAINTEXT://127.0.0.1:19092
+docker run -d --name geek-rabbit -p 55672:5672 rabbitmq:4-alpine
 
 export RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:geek@localhost:55432/postgres
 export RUSTGEEK_TEST_MYSQL_URL=mysql://root:geek@localhost:53306/geek_test
+export RUSTGEEK_TEST_MSSQL_URL='mssql://sa:Geek_test1@localhost:51433/master?trust_server_certificate=true'
 export RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/geek_test?directConnection=true'
 export RUSTGEEK_TEST_REDIS_URL=redis://127.0.0.1:56379
 export RUSTGEEK_TEST_KAFKA_BROKERS=127.0.0.1:19092
+export RUSTGEEK_TEST_RABBITMQ_URL='amqp://guest:guest@127.0.0.1:55672/%2f'
 cargo test --workspace --all-features
 ```
 

@@ -8,15 +8,16 @@ The driver-agnostic SQL layer of the
 - `Pool` and `PoolOptions`: bounded pooling with acquire timeouts, health
   checks before reuse, idle timeouts and connection recycling.
 - `Select`, `Insert`, `Update`, `Delete`, `col` and `Expr`: a query builder that
-  renders parameterized SQL for PostgreSQL, MySQL or SQLite.
+  renders parameterized SQL for PostgreSQL, MySQL, SQLite or SQL Server.
 - `Row` and `FromRow`: result rows that decode into any `serde::Deserialize`
   type, by column name, by position or as a single scalar.
 - `migrate`: versioned SQL migrations with checksums, locking, rollback and
   status.
 - `DbError`: database failures, mapped to HTTP errors without leaking values.
 - `driver`: the `Driver` and `Connection` traits implemented by
-  [`rustgeek-postgres`](../rustgeek-postgres) and
-  [`rustgeek-mysql`](../rustgeek-mysql).
+  [`rustgeek-postgres`](../rustgeek-postgres),
+  [`rustgeek-mysql`](../rustgeek-mysql) and
+  [`rustgeek-mssql`](../rustgeek-mssql).
 
 ```rust,ignore
 #[derive(Deserialize)]
@@ -44,5 +45,5 @@ let id: i64 = db
 Migrator::from_dir("migrations")?.run(&db).await?;
 ```
 
-Most applications should enable the `postgres` or `mysql` feature of the
-[`rustgeek`](../rustgeek) facade instead of depending on this crate directly.
+Most applications should enable the `postgres`, `mysql` or `mssql` feature of
+the [`rustgeek`](../rustgeek) facade instead of depending on this crate directly.

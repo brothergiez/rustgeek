@@ -31,8 +31,10 @@ async fn main() -> GeekResult<()> {
 | `database` | no | `rustgeek::database`: query builder, transactions, migrations |
 | `postgres` | no | the PostgreSQL driver (implies `database`) |
 | `mysql` | no | the MySQL driver (implies `database`) |
+| `mssql` | no | the SQL Server driver (implies `database`) |
 | `mongodb` | no | the MongoDB adapter (implies `database`) |
 | `kafka` | no | `rustgeek::kafka`: a Kafka producer and consumer |
+| `rabbitmq` | no | `rustgeek::rabbitmq`: a RabbitMQ publisher and consumer |
 
 See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
 documentation.

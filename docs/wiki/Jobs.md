@@ -41,6 +41,10 @@ runs.
 |---|---|---|---|
 | Memory | `Queue::memory()` | no | no |
 | PostgreSQL or MySQL 8 | `Queue::new(DatabaseQueue::new(db))` | yes | yes |
+
+SQL Server is a database driver, and the database job queue is not available
+there. Use PostgreSQL, MySQL, Redis or the memory queue for jobs.
+
 | Redis | `redis.queue()` | depends on Redis persistence | yes |
 
 ```rust

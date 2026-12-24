@@ -49,6 +49,7 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features database
       - run: cargo check -p rustgeek --no-default-features --features postgres
       - run: cargo check -p rustgeek --no-default-features --features mysql
+      - run: cargo check -p rustgeek --no-default-features --features mssql
       - run: cargo check -p rustgeek --no-default-features --features mongodb
       - run: cargo check -p rustgeek --no-default-features --features macros
       - run: cargo check -p rustgeek --no-default-features --features openapi
@@ -58,6 +59,7 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features jobs,database
       - run: cargo check -p rustgeek --no-default-features --features redis
       - run: cargo check -p rustgeek --no-default-features --features kafka
+      - run: cargo check -p rustgeek --no-default-features --features rabbitmq
       - run: cargo check -p rustgeek --no-default-features --features realtime
       - run: cargo check -p rustgeek --no-default-features --features multipart
       - run: cargo check -p rustgeek --no-default-features --features storage
@@ -103,7 +105,7 @@ jobs:
       - run: cargo +1.88 check --workspace --all-targets --all-features
 
   databases:
-    name: Database, Redis and Kafka integration
+    name: Database, Redis, Kafka and RabbitMQ integration
     needs: [fmt, clippy]
     runs-on: ubuntu-latest
     services:
@@ -131,12 +133,29 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 20
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Geek_test1
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Geek_test1 -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4-alpine
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s --health-timeout 5s --health-retries 20
     env:
       RUSTGEEK_TEST_POSTGRES_URL: postgres://postgres:geek@localhost:5432/geek_test
       RUSTGEEK_TEST_MYSQL_URL: mysql://root:geek@127.0.0.1:3306/geek_test
+      RUSTGEEK_TEST_MSSQL_URL: mssql://sa:Geek_test1@127.0.0.1:1433/master?trust_server_certificate=true
       RUSTGEEK_TEST_MONGODB_URL: mongodb://localhost:27017/geek_test?directConnection=true
       RUSTGEEK_TEST_REDIS_URL: redis://127.0.0.1:6379
       RUSTGEEK_TEST_KAFKA_BROKERS: 127.0.0.1:9092
+      RUSTGEEK_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5672/%2f
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

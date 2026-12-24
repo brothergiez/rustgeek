@@ -15,17 +15,18 @@ documentation.
 6. [Middleware](Middleware.md): writing middleware, order, the built-in ones.
 7. [Dependency injection and controllers](Controllers.md): services, layers, macros.
 8. [Configuration](Configuration.md): `geek.toml`, profiles, environment variables, secrets.
-9. [Databases](Databases.md): PostgreSQL, MySQL, MongoDB, queries, transactions, migrations.
+9. [Databases](Databases.md): PostgreSQL, MySQL, SQL Server, MongoDB, queries, transactions, migrations.
 10. [Authentication and security](Security.md): passwords, tokens, roles, API keys, CORS, rate limits.
 11. [OpenAPI](OpenAPI.md): documenting the API and Swagger UI.
 12. [Caching](Caching.md): memory and Redis, response caching.
 13. [Background jobs and scheduling](Jobs.md): queues, workers, retries, cron.
 14. [Kafka](Kafka.md): produce and consume events on one topic partition.
-15. [Realtime](Realtime.md): server-sent events and WebSockets.
-16. [Uploads and file storage](Uploads.md): multipart forms and the storage abstraction.
-17. [Testing](Testing.md): the in-process test client.
-18. [Logging and observability](Observability.md): logs, metrics, health checks.
-19. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.
+15. [RabbitMQ](RabbitMQ.md): publish to a queue and consume with acknowledgement.
+16. [Realtime](Realtime.md): server-sent events and WebSockets.
+17. [Uploads and file storage](Uploads.md): multipart forms and the storage abstraction.
+18. [Testing](Testing.md): the in-process test client.
+19. [Logging and observability](Observability.md): logs, metrics, health checks.
+20. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.
 
 ## Reference
 

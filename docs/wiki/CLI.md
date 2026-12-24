@@ -74,7 +74,7 @@ lines to add yourself.
 | `geek migrate:rollback` or `geek migrate rollback` | Reverts the latest migration |
 | `geek migrate:rollback --steps <n>` | Reverts the latest `n` migrations |
 
-These commands work with PostgreSQL and MySQL. The connection comes from
+These commands work with PostgreSQL, MySQL and SQL Server. The connection comes from
 `database.url` in `geek.toml`, or from `DATABASE_URL` when that is empty:
 
 ```bash
