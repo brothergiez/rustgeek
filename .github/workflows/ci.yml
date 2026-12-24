@@ -50,6 +50,7 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features postgres
       - run: cargo check -p rustgeek --no-default-features --features mysql
       - run: cargo check -p rustgeek --no-default-features --features mssql
+      - run: cargo check -p rustgeek --no-default-features --features sqlite
       - run: cargo check -p rustgeek --no-default-features --features mongodb
       - run: cargo check -p rustgeek --no-default-features --features macros
       - run: cargo check -p rustgeek --no-default-features --features openapi
@@ -66,6 +67,17 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features s3
       - run: cargo check -p rustgeek --no-default-features --features azure
       - run: cargo check -p rustgeek --no-default-features --features gcs
+      - run: cargo check -p rustgeek --no-default-features --features mail
+      - run: cargo check -p rustgeek --no-default-features --features meilisearch
+      - run: cargo check -p rustgeek --no-default-features --features elasticsearch
+      - run: cargo check -p rustgeek --no-default-features --features oauth
+      - run: cargo check -p rustgeek --no-default-features --features sqs
+      - run: cargo check -p rustgeek --no-default-features --features pubsub
+      - run: cargo check -p rustgeek --no-default-features --features servicebus
+      - run: cargo check -p rustgeek --no-default-features --features push
+      - run: cargo check -p rustgeek --no-default-features --features stripe
+      - run: cargo check -p rustgeek --no-default-features --features xendit
+      - run: cargo check -p rustgeek --no-default-features --features telemetry
 
   test:
     name: Tests (${{ matrix.os }})
