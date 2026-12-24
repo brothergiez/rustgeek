@@ -7,6 +7,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Pretty request logs show the method, path and request id on a terminal
+  that uses ANSI colors.
+- Request latency is recorded in milliseconds, so a local request shows
+  its duration.
+
 ## [1.2.0] - 2026-12-25
 
 ### Changed

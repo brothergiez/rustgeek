@@ -178,7 +178,9 @@ where
         }
         let extensions = span.extensions();
         if let Some(formatted) = extensions.get::<FormattedFields<N>>() {
-            fields.absorb(&formatted.fields);
+            // Span fields are stored with the subscriber's ANSI styling.
+            // The parser reads plain `name=value` pairs.
+            fields.absorb(&strip_ansi(&formatted.fields));
         }
     }
     fields
@@ -259,6 +261,26 @@ fn format_latency(value: f64) -> String {
         text.pop();
     }
     text
+}
+
+fn strip_ansi(input: &str) -> String {
+    let mut plain = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\u{1b}' {
+            if chars.peek() == Some(&'[') {
+                chars.next();
+                for next in chars.by_ref() {
+                    if next.is_ascii_alphabetic() {
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
+        plain.push(ch);
+    }
+    plain
 }
 
 fn unquote(value: &str) -> String {
@@ -350,6 +372,94 @@ mod tests {
         assert!(output.contains("req-1"), "{output}");
         assert!(!output.contains("latency_ms"), "{output}");
         assert!(!output.contains(" at "), "{output}");
+    }
+
+    #[test]
+    fn pretty_request_logs_read_display_span_fields() {
+        let capture = Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_env_filter(filter("info").unwrap())
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .event_format(Readable)
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let span = tracing::info_span!(
+            "request",
+            method = %"GET",
+            path = %"/health",
+            request_id = %"req-1",
+            trace_id = tracing::field::Empty,
+        );
+        span.in_scope(|| {
+            tracing::info!(
+                status = 200,
+                route = "/health",
+                latency_ms = 0.17,
+                remote_addr = %"127.0.0.1:52364",
+                error_code = "-",
+                "request completed"
+            );
+        });
+
+        let output = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+        assert!(output.contains("GET /health"), "{output}");
+        assert!(output.contains("req-1"), "{output}");
+        assert!(!output.contains("- -"), "{output}");
+    }
+
+    #[tokio::test]
+    async fn pretty_logger_middleware_prints_method_and_path() {
+        use std::sync::Arc;
+
+        use rustgeek_core::{Body, IntoResponse, Request};
+        use rustgeek_middleware::{Endpoint, Logger, Pipeline, RequestIdMiddleware};
+
+        let capture = Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_env_filter(filter("info").unwrap())
+            .with_writer(capture.clone())
+            .with_ansi(true)
+            .event_format(Readable)
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let endpoint: Arc<dyn rustgeek_middleware::Endpoint> =
+            Arc::new(|_ctx: rustgeek_context::RequestContext| {
+                Box::pin(async { "ok".into_response() })
+                    as rustgeek_core::BoxFuture<'static, rustgeek_core::Response>
+            });
+        let pipeline = Pipeline::new(
+            vec![
+                Arc::new(RequestIdMiddleware::new()) as _,
+                Arc::new(Logger::new()) as _,
+            ],
+            endpoint,
+        );
+        let request = Request::builder()
+            .uri("/health")
+            .body(Body::empty())
+            .unwrap();
+        pipeline
+            .call(rustgeek_context::RequestContext::from_request(request))
+            .await;
+
+        let output = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+        assert!(output.contains("GET /health"), "{output}");
+        assert!(output.contains("200"), "{output}");
+        assert!(!output.contains("- -"), "{output}");
+    }
+
+    #[test]
+    fn reads_span_fields_written_with_ansi_colors() {
+        let mut fields = Fields::default();
+        fields.absorb(&strip_ansi(
+            "\u{1b}[3mmethod\u{1b}[0m\u{1b}[2m=\u{1b}[0mGET \u{1b}[3mpath\u{1b}[0m\u{1b}[2m=\u{1b}[0m/health \u{1b}[3mrequest_id\u{1b}[0m\u{1b}[2m=\u{1b}[0mreq-1",
+        ));
+        assert_eq!(fields.get("method"), Some("GET"));
+        assert_eq!(fields.get("path"), Some("/health"));
+        assert_eq!(fields.get("request_id"), Some("req-1"));
     }
 
     #[test]

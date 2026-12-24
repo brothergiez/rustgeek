@@ -85,7 +85,7 @@ impl Middleware for Logger {
         Box::pin(async move {
             let response = next.run(ctx).instrument(span.clone()).await;
 
-            let latency_ms = (started.elapsed().as_secs_f64() * 100.0).round() / 100.0;
+            let latency_ms = (started.elapsed().as_secs_f64() * 100_000.0).round() / 100.0;
             let status = response.status().as_u16();
             let route = response
                 .extensions()
@@ -160,6 +160,10 @@ mod tests {
     }
 
     async fn run(logger: Logger, path: &str) -> String {
+        run_with(logger, path, false).await
+    }
+
+    async fn run_with(logger: Logger, path: &str, slow: bool) -> String {
         let capture = Capture::default();
         let subscriber = tracing_subscriber::fmt()
             .with_writer(capture.clone())
@@ -168,14 +172,18 @@ mod tests {
             .finish();
         let _guard = tracing::subscriber::set_default(subscriber);
 
-        let endpoint: Arc<dyn Endpoint> = Arc::new(|ctx: RequestContext| {
-            let response = if ctx.path() == "/missing" {
-                GeekError::not_found("nothing here").into_response()
-            } else {
-                tracing::info!("inside handler");
-                "ok".into_response()
-            };
-            Box::pin(async move { response }) as BoxFuture<'static, Response>
+        let endpoint: Arc<dyn Endpoint> = Arc::new(move |ctx: RequestContext| {
+            Box::pin(async move {
+                if slow {
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                }
+                if ctx.path() == "/missing" {
+                    GeekError::not_found("nothing here").into_response()
+                } else {
+                    tracing::info!("inside handler");
+                    "ok".into_response()
+                }
+            }) as BoxFuture<'static, Response>
         });
         let pipeline = Pipeline::new(
             vec![
@@ -203,6 +211,19 @@ mod tests {
         assert!(output.contains("request_id=req-1"), "{output}");
         assert!(output.contains("path=/users"), "{output}");
         assert!(output.contains("inside handler"), "{output}");
+    }
+
+    #[tokio::test]
+    async fn records_latency_in_milliseconds() {
+        let output = run_with(Logger::new(), "/users", true).await;
+        let latency = output
+            .split("latency_ms=")
+            .nth(1)
+            .and_then(|rest| rest.split_whitespace().next())
+            .expect("latency_ms field");
+        let latency: f64 = latency.parse().expect("latency_ms number");
+        assert!(latency >= 20.0, "{output}");
+        assert!(latency < 1000.0, "{output}");
     }
 
     #[tokio::test]
