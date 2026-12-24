@@ -40,6 +40,7 @@ async fn main() -> GeekResult<()> {
 | `s3` | no | S3, MinIO, DigitalOcean Spaces and Aliyun OSS (implies `storage`) |
 | `azure` | no | Azure Blob Storage (implies `storage`) |
 | `gcs` | no | Google Cloud Storage (implies `storage`) |
+| `graphql` | no | `rustgeek::graphql`: GraphQL queries, mutations and subscriptions |
 | `mail` | no | `rustgeek::mail`: SMTP email |
 | `meilisearch` | no | `rustgeek::search`: Meilisearch |
 | `elasticsearch` | no | `rustgeek::search`: Elasticsearch and OpenSearch |

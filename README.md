@@ -112,6 +112,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
   login, SQS, Pub/Sub and Service Bus, Firebase push, Stripe, Xendit, and OTLP
   export for Datadog, New Relic and similar collectors.
 - **Realtime**: server-sent events and WebSockets that end cleanly on shutdown.
+- **GraphQL**: queries, mutations and subscriptions that Apollo Client can call.
 - **Uploads and files**: streaming multipart and file storage on disk, S3,
   Azure Blob or Google Cloud Storage.
 - **Testable by design**: drive the full application in-process, without a TCP socket.
@@ -1260,6 +1261,7 @@ service and returns a sanitized error when the call fails.
 
 | Feature | Module | What it does |
 |---|---|---|
+| `graphql` | `rustgeek::graphql` | Serve GraphQL queries, mutations and subscriptions |
 | `mail` | `rustgeek::mail` | Send email over SMTP, or keep it in `MemoryMailer` |
 | `meilisearch` | `rustgeek::search` | Index and search documents in Meilisearch |
 | `elasticsearch` | `rustgeek::search` | Index and search documents in Elasticsearch or OpenSearch |
@@ -1808,6 +1810,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
 | [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
 | [`rustgeek-objects`](crates/rustgeek-objects) | S3, Azure Blob and Google Cloud Storage (`s3`, `azure`, `gcs`) |
+| [`rustgeek-graphql`](crates/rustgeek-graphql) | GraphQL queries, mutations and subscriptions (`graphql` feature) |
 | [`rustgeek-mail`](crates/rustgeek-mail) | SMTP email (`mail` feature) |
 | [`rustgeek-search`](crates/rustgeek-search) | Meilisearch and Elasticsearch (`meilisearch`, `elasticsearch`) |
 | [`rustgeek-oauth`](crates/rustgeek-oauth) | Google and GitHub login (`oauth` feature) |
@@ -1854,6 +1857,7 @@ flowchart TD
     Facade -. optional .-> Multipart[rustgeek-multipart]
     Facade -. optional .-> Storage[rustgeek-storage]
     Facade -. optional .-> Objects[rustgeek-objects]
+    Facade -. optional .-> GraphQL[rustgeek-graphql]
     Facade -. optional .-> Mail[rustgeek-mail]
     Facade -. optional .-> Search[rustgeek-search]
     Facade -. optional .-> OAuth[rustgeek-oauth]

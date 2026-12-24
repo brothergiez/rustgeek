@@ -67,6 +67,10 @@ app.get("/ws", echo);
 `socket.send` accepts a `Message::Text`, a `Message::Binary`, or anything that
 converts into one, such as a `String`.
 
+When the client offers subprotocols, read them with `protocols` and echo the
+one you accept with `protocol`. Browsers close the connection if the handshake
+names a protocol the client did not offer.
+
 ## Protections
 
 - **Origins.** Any web page can open a WebSocket with the visitor's cookies, so

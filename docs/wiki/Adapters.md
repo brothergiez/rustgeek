@@ -1,5 +1,7 @@
 # Mail, search, login and other services
 
+GraphQL has its own guide: [GraphQL](GraphQL.md).
+
 These adapters are optional facade features. Enable only the ones the
 application uses. Background jobs stay on the memory, database and Redis
 queues.

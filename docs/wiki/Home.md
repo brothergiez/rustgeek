@@ -25,10 +25,11 @@ documentation.
 16. [RabbitMQ](RabbitMQ.md): publish to a queue and consume with acknowledgement.
 17. [Adapters](Adapters.md): email, search, third-party login, cloud queues, push, payments and OTLP export.
 18. [Realtime](Realtime.md): server-sent events and WebSockets.
-19. [Uploads and file storage](Uploads.md): multipart forms, local disks, S3, Azure Blob and Google Cloud Storage.
-20. [Testing](Testing.md): the in-process test client.
-21. [Logging and observability](Observability.md): logs, metrics, health checks.
-22. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.
+19. [GraphQL](GraphQL.md): queries, mutations and subscriptions for Apollo Client.
+20. [Uploads and file storage](Uploads.md): multipart forms, local disks, S3, Azure Blob and Google Cloud Storage.
+21. [Testing](Testing.md): the in-process test client.
+22. [Logging and observability](Observability.md): logs, metrics, health checks.
+23. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.
 
 ## Reference
 

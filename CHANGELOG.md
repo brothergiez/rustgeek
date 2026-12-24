@@ -14,6 +14,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `rustgeek-graphql` (`graphql` feature): an Apollo-compatible GraphQL server.
+  Queries and mutations use `GET` and `POST`, and subscriptions use the same
+  path over `graphql-transport-ws` or `graphql-ws`. Resolvers can read the
+  request scope and the headers.
 - Queue connections follow the Laravel layout: `sync` runs a job during
   dispatch, `[queue]` in `geek.toml` selects `sync`, `memory`, `database`,
   `redis` or `sqs`, and `geek make:job`, `geek queue:work`, `geek queue:failed`,
