@@ -82,7 +82,7 @@ pub(crate) fn run(project: &Project, action: Action) -> Result<()> {
     })
 }
 
-fn settings() -> Result<DatabaseSettings> {
+pub(crate) fn settings() -> Result<DatabaseSettings> {
     let mut settings: DatabaseSettings = Config::load()?.get_or_default("database")?;
     if settings.url.expose().is_empty() {
         let url = std::env::var("DATABASE_URL").unwrap_or_default();

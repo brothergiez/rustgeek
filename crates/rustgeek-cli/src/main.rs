@@ -7,6 +7,7 @@ mod names;
 mod new;
 mod project;
 mod report;
+mod seed;
 mod upgrade;
 
 use std::path::PathBuf;
@@ -92,6 +93,17 @@ enum Command {
         /// Such as `create_users`
         name: String,
     },
+    /// Create a seed script
+    #[command(name = "make:seed")]
+    MakeSeed {
+        /// Such as `users`
+        name: String,
+    },
+    /// Run seed scripts
+    Seed {
+        /// One seed name, such as `users`. Omit it to run every seed.
+        name: Option<String>,
+    },
     /// Apply pending migrations, or manage them with a subcommand
     Migrate {
         #[command(subcommand)]
@@ -172,6 +184,8 @@ fn run(command: Command) -> Result<ExitCode> {
         | Command::Migrate {
             action: Some(MigrateAction::Create { name }),
         } => migrate::create(&project()?, &name)?,
+        Command::MakeSeed { name } => seed::create(&project()?, &name)?,
+        Command::Seed { name } => seed::run(&project()?, name.as_deref())?,
         Command::Migrate {
             action: None | Some(MigrateAction::Up),
         } => migrate::run(&project()?, migrate::Action::Up)?,

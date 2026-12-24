@@ -74,12 +74,13 @@ fn scaffold(temp: &TempDir) -> PathBuf {
     temp.0.join("demo-api")
 }
 
-const GENERATORS: [[&str; 2]; 5] = [
+const GENERATORS: [[&str; 2]; 6] = [
     ["make:controller", "UserController"],
     ["make:service", "user"],
     ["make:model", "User"],
     ["make:middleware", "AuthMiddleware"],
     ["make:migration", "create_users"],
+    ["make:seed", "users"],
 ];
 
 #[test]
@@ -169,6 +170,7 @@ fn generators_wire_new_items_into_the_project() {
     assert!(read(source.join("models/mod.rs")).contains("pub use user::User;"));
     assert!(read(source.join("middleware/mod.rs")).contains("pub use auth_middleware::"));
     assert_eq!(fs::read_dir(project.join("migrations")).unwrap().count(), 3);
+    assert!(project.join("seeds/users.sql").exists());
     let generated = read(project.join(".geek/manifest.toml"));
     assert!(
         generated.contains("path = \"src/controllers/user_controller.rs\""),
@@ -306,6 +308,19 @@ fn migrations_need_a_database_url() {
 
     let error = fail(geek(&project, &["migrate:status"]));
 
+    assert!(error.contains("DATABASE_URL"), "{error}");
+}
+
+#[test]
+fn creates_a_seed_and_requires_a_database_url() {
+    let temp = TempDir::new("seed");
+    let project = scaffold(&temp);
+
+    let output = succeed(geek(&project, &["make:seed", "users"]));
+    assert!(output.contains("created seeds/users.sql"), "{output}");
+    assert!(project.join("seeds/users.sql").exists());
+
+    let error = fail(geek(&project, &["seed"]));
     assert!(error.contains("DATABASE_URL"), "{error}");
 }
 
