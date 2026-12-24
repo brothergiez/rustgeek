@@ -32,6 +32,7 @@ mod expr;
 pub mod migrate;
 mod pool;
 mod row;
+pub mod seed;
 mod statement;
 #[cfg(test)]
 mod testing;
@@ -48,5 +49,6 @@ pub use expr::{Column, Expr, col};
 pub use migrate::{Migration, Migrator};
 pub use pool::{Pool, PoolOptions, PooledConnection};
 pub use row::{FromRow, Row};
+pub use seed::{Seed, Seeder};
 pub use statement::{Statement, ToStatement};
 pub use value::{Json, Value};
