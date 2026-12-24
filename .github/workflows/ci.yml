@@ -78,6 +78,11 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features stripe
       - run: cargo check -p rustgeek --no-default-features --features xendit
       - run: cargo check -p rustgeek --no-default-features --features telemetry
+      - run: cargo check -p rustgeek --no-default-features --features session
+      - run: cargo check -p rustgeek --no-default-features --features session,sqlite
+      - run: cargo check -p rustgeek --no-default-features --features session,redis
+      - run: cargo check -p rustgeek --no-default-features --features memcached
+      - run: cargo check -p rustgeek --no-default-features --features dynamodb
 
   test:
     name: Tests (${{ matrix.os }})

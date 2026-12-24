@@ -70,6 +70,7 @@
 //! | `push` | `rustgeek-push` | Firebase Cloud Messaging (`push` feature) |
 //! | `pay` | `rustgeek-pay` | Stripe and Xendit (`stripe`, `xendit`) |
 //! | `telemetry` | `rustgeek-telemetry` | OTLP metric export (`telemetry` feature) |
+//! | `session` | `rustgeek-session` | cookie sessions (`session` feature) |
 //!
 //! [`GeekApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
@@ -102,6 +103,8 @@ pub mod pay;
 pub use rustgeek_push as push;
 #[cfg(any(feature = "meilisearch", feature = "elasticsearch"))]
 pub mod search;
+#[cfg(feature = "session")]
+pub mod session;
 pub mod settings;
 #[cfg(feature = "telemetry")]
 pub use rustgeek_telemetry as telemetry;

@@ -30,7 +30,7 @@ openapi = ["dep:rustgeek-openapi"]
 auth = ["dep:rustgeek-auth"]
 ## The SQL layer (query builder, transactions, migrations), in `rustgeek::database`.
 ## With `jobs` it also enables a database-backed queue.
-database = ["dep:rustgeek-database", "rustgeek-jobs?/database"]
+database = ["dep:rustgeek-database", "rustgeek-jobs?/database", "rustgeek-session?/database"]
 ## The PostgreSQL driver.
 postgres = ["database", "dep:rustgeek-postgres"]
 ## The MySQL driver.
@@ -46,7 +46,7 @@ cache = ["dep:rustgeek-cache"]
 ## Background jobs, workers and scheduled tasks, in `rustgeek::jobs`.
 jobs = ["dep:rustgeek-jobs"]
 ## Redis cache and job queue, in `rustgeek::redis`.
-redis = ["cache", "jobs", "dep:rustgeek-redis"]
+redis = ["cache", "jobs", "dep:rustgeek-redis", "rustgeek-session?/redis"]
 ## Kafka producer and consumer, in `rustgeek::kafka`.
 kafka = ["dep:rustgeek-kafka"]
 ## RabbitMQ publisher and consumer, in `rustgeek::rabbitmq`.
@@ -85,6 +85,12 @@ stripe = ["dep:rustgeek-pay", "rustgeek-pay/stripe"]
 xendit = ["dep:rustgeek-pay", "rustgeek-pay/xendit"]
 ## OTLP metric export, in `rustgeek::telemetry`.
 telemetry = ["dep:rustgeek-telemetry"]
+## Cookie sessions, in `rustgeek::session`.
+session = ["dep:rustgeek-session"]
+## Memcached sessions, in `rustgeek::session`.
+memcached = ["session", "rustgeek-session/memcached"]
+## DynamoDB sessions, in `rustgeek::session`.
+dynamodb = ["session", "rustgeek-session/dynamodb"]
 ## Serving HTTPS.
 tls = ["rustgeek-http/tls"]
 
@@ -123,6 +129,7 @@ rustgeek-redis = { workspace = true, optional = true }
 rustgeek-router.workspace = true
 rustgeek-sqlite = { workspace = true, optional = true }
 rustgeek-serializer.workspace = true
+rustgeek-session = { workspace = true, optional = true }
 rustgeek-storage = { workspace = true, optional = true }
 rustgeek-testing = { workspace = true, optional = true }
 rustgeek-validation.workspace = true
@@ -136,6 +143,10 @@ tracing-subscriber = { workspace = true, optional = true, features = ["env-filte
 [dev-dependencies]
 criterion.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
+
+[[test]]
+name = "session"
+required-features = ["session", "testing"]
 
 [[bench]]
 name = "framework"

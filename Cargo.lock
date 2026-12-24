@@ -3312,6 +3312,7 @@ dependencies = [
  "rustgeek-router",
  "rustgeek-search",
  "rustgeek-serializer",
+ "rustgeek-session",
  "rustgeek-sqlite",
  "rustgeek-storage",
  "rustgeek-telemetry",
