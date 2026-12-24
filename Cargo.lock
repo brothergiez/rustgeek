@@ -2896,6 +2896,7 @@ dependencies = [
  "rustgeek-mysql",
  "rustgeek-openapi",
  "rustgeek-postgres",
+ "rustgeek-rabbitmq",
  "rustgeek-realtime",
  "rustgeek-redis",
  "rustgeek-router",
