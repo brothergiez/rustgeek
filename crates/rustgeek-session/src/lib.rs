@@ -13,7 +13,12 @@ mod middleware;
 mod session;
 mod store;
 
+#[cfg(feature = "database")]
+mod database;
+
 pub use cookie::CookieSessions;
+#[cfg(feature = "database")]
+pub use database::DatabaseSessions;
 pub use error::SessionError;
 pub use middleware::Sessions;
 pub use session::Session;

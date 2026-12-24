@@ -3765,6 +3765,7 @@ dependencies = [
  "rustgeek-error",
  "rustgeek-middleware",
  "rustgeek-sqlite",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
