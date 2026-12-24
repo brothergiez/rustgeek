@@ -15,12 +15,16 @@ mod store;
 
 #[cfg(feature = "database")]
 mod database;
+#[cfg(feature = "redis")]
+mod redis;
 
 pub use cookie::CookieSessions;
 #[cfg(feature = "database")]
 pub use database::DatabaseSessions;
 pub use error::SessionError;
 pub use middleware::Sessions;
+#[cfg(feature = "redis")]
+pub use redis::RedisSessions;
 pub use session::Session;
 pub use store::{FileSessions, MemorySessions, SessionRecord, SessionStore};
 
