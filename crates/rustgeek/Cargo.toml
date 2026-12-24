@@ -53,6 +53,8 @@ kafka = ["dep:rustgeek-kafka"]
 rabbitmq = ["dep:rustgeek-rabbitmq"]
 ## Server-sent events and WebSockets, in `rustgeek::realtime`.
 realtime = ["dep:rustgeek-realtime"]
+## GraphQL queries, mutations and subscriptions, in `rustgeek::graphql`.
+graphql = ["dep:rustgeek-graphql"]
 ## Multipart form uploads, in `rustgeek::multipart`.
 multipart = ["dep:rustgeek-multipart"]
 ## File storage, in `rustgeek::storage`.
@@ -105,6 +107,7 @@ rustgeek-core.workspace = true
 rustgeek-database = { workspace = true, optional = true }
 rustgeek-di.workspace = true
 rustgeek-error.workspace = true
+rustgeek-graphql = { workspace = true, optional = true }
 rustgeek-http.workspace = true
 rustgeek-jobs = { workspace = true, optional = true }
 rustgeek-kafka = { workspace = true, optional = true }
@@ -142,11 +145,18 @@ tracing-subscriber = { workspace = true, optional = true, features = ["env-filte
 
 [dev-dependencies]
 criterion.workspace = true
+async-graphql = { version = "=7.0.17", default-features = false }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
+futures-util.workspace = true
+tokio-tungstenite = { workspace = true, features = ["connect"] }
 
 [[test]]
 name = "session"
 required-features = ["session", "testing"]
+
+[[test]]
+name = "graphql"
+required-features = ["graphql", "testing"]
 
 [[bench]]
 name = "framework"

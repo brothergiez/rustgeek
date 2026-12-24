@@ -61,6 +61,7 @@
 //! | `kafka` | `rustgeek-kafka` | Kafka producer and consumer (`kafka` feature) |
 //! | `rabbitmq` | `rustgeek-rabbitmq` | RabbitMQ publisher and consumer (`rabbitmq` feature) |
 //! | `realtime` | `rustgeek-realtime` | server-sent events and WebSockets (`realtime` feature) |
+//! | `graphql` | `rustgeek-graphql` | GraphQL queries, mutations and subscriptions (`graphql` feature) |
 //! | `multipart` | `rustgeek-multipart` | form uploads (`multipart` feature) |
 //! | `storage` | `rustgeek-storage`, `rustgeek-objects` | file storage (`storage` feature; `s3`, `azure` and `gcs` add object stores) |
 //! | `mail` | `rustgeek-mail` | SMTP email (`mail` feature) |
@@ -131,6 +132,8 @@ pub use rustgeek_validation as validation;
 pub use rustgeek_cache as cache;
 #[cfg(feature = "jobs")]
 pub mod jobs;
+#[cfg(feature = "graphql")]
+pub use rustgeek_graphql as graphql;
 #[cfg(feature = "kafka")]
 pub use rustgeek_kafka as kafka;
 #[cfg(feature = "multipart")]

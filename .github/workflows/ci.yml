@@ -63,6 +63,7 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features kafka
       - run: cargo check -p rustgeek --no-default-features --features rabbitmq
       - run: cargo check -p rustgeek --no-default-features --features realtime
+      - run: cargo check -p rustgeek --no-default-features --features graphql
       - run: cargo check -p rustgeek --no-default-features --features multipart
       - run: cargo check -p rustgeek --no-default-features --features storage
       - run: cargo check -p rustgeek --no-default-features --features s3

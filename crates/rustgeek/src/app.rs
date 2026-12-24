@@ -243,6 +243,51 @@ impl GeekApp {
         })
     }
 
+    /// Serves a GraphQL schema at `path`.
+    ///
+    /// `GET` and `POST` run queries and mutations. The same path accepts
+    /// WebSocket subscriptions. A schema converts into the endpoint, and
+    /// [`GraphQl`](rustgeek_graphql::GraphQl) turns the playground off or allows
+    /// other page origins.
+    ///
+    /// Schema macros expand to the `async_graphql` crate. The application
+    /// depends on `async-graphql` 7.0.17 with default features off, and builds
+    /// the schema with that crate. `rustgeek::graphql` serves it.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the path is malformed or the route is already registered.
+    #[cfg(feature = "graphql")]
+    pub fn graphql<Q, M, S>(
+        &mut self,
+        path: &str,
+        graphql: impl Into<rustgeek_graphql::GraphQl<Q, M, S>>,
+    ) -> &mut Self
+    where
+        Q: rustgeek_graphql::ObjectType + 'static,
+        M: rustgeek_graphql::ObjectType + 'static,
+        S: rustgeek_graphql::SubscriptionType + 'static,
+    {
+        let endpoint = std::sync::Arc::new(graphql.into());
+        let get = {
+            let endpoint = std::sync::Arc::clone(&endpoint);
+            move |ctx: rustgeek_context::RequestContext| {
+                let endpoint = std::sync::Arc::clone(&endpoint);
+                async move { endpoint.handle(ctx).await }
+            }
+        };
+        let post = {
+            let endpoint = std::sync::Arc::clone(&endpoint);
+            move |ctx: rustgeek_context::RequestContext| {
+                let endpoint = std::sync::Arc::clone(&endpoint);
+                async move { endpoint.handle(ctx).await }
+            }
+        };
+        self.get(path, get);
+        self.post(path, post);
+        self
+    }
+
     /// Registers the same handler for `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and
     /// `OPTIONS`.
     ///
