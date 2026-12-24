@@ -1,12 +1,12 @@
 //! Databases: the SQL layer of `rustgeek-database` and its drivers.
 //!
-//! Enable a driver with the `postgres`, `mysql` or `mssql` feature, or the
-//! MongoDB adapter with `mongodb`. [`connect`] picks the SQL driver from the URL
-//! scheme of the `[database]` configuration section:
+//! Enable a driver with the `postgres`, `mysql`, `mssql` or `sqlite` feature,
+//! or the MongoDB adapter with `mongodb`. [`connect`] picks the SQL driver from
+//! the URL of the `[database]` configuration section:
 //!
 //! ```toml
 //! [database]
-//! url = "${DATABASE_URL}"          # postgres://…, mysql://… or mssql://…
+//! url = "${DATABASE_URL}"          # postgres://…, mysql://…, mssql://… or sqlite:…
 //! max_connections = 10
 //! min_connections = 1
 //! acquire_timeout = 30            # seconds
@@ -40,6 +40,8 @@ pub use rustgeek_mssql as mssql;
 pub use rustgeek_mysql as mysql;
 #[cfg(feature = "postgres")]
 pub use rustgeek_postgres as postgres;
+#[cfg(feature = "sqlite")]
+pub use rustgeek_sqlite as sqlite;
 
 /// The `[database]` configuration section.
 ///
@@ -103,12 +105,14 @@ impl DatabaseSettings {
         (self.slow_query_threshold > 0).then(|| Duration::from_millis(self.slow_query_threshold))
     }
 
-    /// The URL scheme, such as `postgres`.
+    /// The URL scheme, such as `postgres` or `sqlite`.
     pub fn scheme(&self) -> Option<&str> {
-        self.url
-            .expose()
-            .split_once("://")
-            .map(|(scheme, _)| scheme)
+        let url = self.url.expose();
+        if url.starts_with("sqlite:") {
+            Some("sqlite")
+        } else {
+            url.split_once("://").map(|(scheme, _)| scheme)
+        }
     }
 }
 
@@ -160,8 +164,8 @@ pub fn observe(metrics: Metrics, database: &Database) -> Metrics {
 }
 
 /// Connects to the SQL database described by `settings`, choosing the driver
-/// from the URL scheme (`postgres`, `postgresql`, `mysql`, `mssql` or
-/// `sqlserver`), and checks that it is reachable.
+/// from the URL (`postgres`, `postgresql`, `mysql`, `mssql`, `sqlserver` or
+/// `sqlite`), and checks that it is reachable.
 ///
 /// Fails with [`DbError::Config`] when the URL is missing or its driver is not
 /// enabled.
@@ -179,9 +183,11 @@ pub async fn connect(settings: &DatabaseSettings) -> Result<Database, DbError> {
         "mysql" => rustgeek_mysql::connect(url, options).await,
         #[cfg(feature = "mssql")]
         "mssql" | "sqlserver" => rustgeek_mssql::connect(url, options).await,
+        #[cfg(feature = "sqlite")]
+        "sqlite" => rustgeek_sqlite::connect(url, options).await,
         scheme => Err(DbError::config(format!(
-            "no SQL driver for `{scheme}` URLs; enable the `postgres`, `mysql` or \
-             `mssql` feature of rustgeek"
+            "no SQL driver for `{scheme}` URLs; enable the `postgres`, `mysql`, \
+             `mssql` or `sqlite` feature of rustgeek"
         ))),
     };
     database.map(|database| database.slow_query_threshold(settings.slow_query_threshold()))
@@ -237,5 +243,26 @@ mod tests {
             .await
             .unwrap_err();
         assert!(error.to_string().contains("no SQL driver for `redis`"));
+    }
+
+    #[test]
+    fn reads_a_sqlite_scheme_without_slashes() {
+        let settings = DatabaseSettings::new("sqlite:app.db");
+        assert_eq!(settings.scheme(), Some("sqlite"));
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[tokio::test]
+    async fn connects_to_sqlite() {
+        let settings = DatabaseSettings {
+            max_connections: 1,
+            min_connections: 1,
+            ..DatabaseSettings::new("sqlite::memory:")
+        };
+        let db = connect(&settings).await.unwrap();
+        db.sql("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL)")
+            .execute()
+            .await
+            .unwrap();
     }
 }

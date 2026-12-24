@@ -3306,6 +3306,7 @@ dependencies = [
  "rustgeek-redis",
  "rustgeek-router",
  "rustgeek-serializer",
+ "rustgeek-sqlite",
  "rustgeek-storage",
  "rustgeek-testing",
  "rustgeek-validation",

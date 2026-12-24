@@ -52,7 +52,7 @@
 //! | [`serializer`] | `rustgeek-serializer` | JSON |
 //! | [`server`] | `rustgeek-http` | HTTP transport |
 //! | `auth` | `rustgeek-auth` | authentication and authorization (`auth` feature) |
-//! | `database` | `rustgeek-database`, `-postgres`, `-mysql`, `-mssql`, `-mongodb` | databases (opt-in features) |
+//! | `database` | `rustgeek-database`, `-postgres`, `-mysql`, `-mssql`, `-sqlite`, `-mongodb` | databases (opt-in features) |
 //! | `openapi` | `rustgeek-openapi` | OpenAPI documents and Swagger UI (`openapi` feature) |
 //! | `testing` | `rustgeek-testing` | in-process testing (`testing` feature) |
 //! | `cache` | `rustgeek-cache` | caching (`cache` feature) |
@@ -109,10 +109,10 @@ pub use rustgeek_cache as cache;
 pub use rustgeek_jobs as jobs;
 #[cfg(feature = "kafka")]
 pub use rustgeek_kafka as kafka;
-#[cfg(feature = "rabbitmq")]
-pub use rustgeek_rabbitmq as rabbitmq;
 #[cfg(feature = "multipart")]
 pub use rustgeek_multipart as multipart;
+#[cfg(feature = "rabbitmq")]
+pub use rustgeek_rabbitmq as rabbitmq;
 #[cfg(feature = "realtime")]
 pub use rustgeek_realtime as realtime;
 #[cfg(feature = "redis")]

@@ -37,6 +37,8 @@ postgres = ["database", "dep:rustgeek-postgres"]
 mysql = ["database", "dep:rustgeek-mysql"]
 ## The SQL Server driver.
 mssql = ["database", "dep:rustgeek-mssql"]
+## The SQLite driver.
+sqlite = ["database", "dep:rustgeek-sqlite"]
 ## The MongoDB adapter, in `rustgeek::database::mongodb`.
 mongodb = ["database", "dep:rustgeek-mongodb"]
 ## Caching and response caching middleware, in `rustgeek::cache`.
@@ -90,6 +92,7 @@ rustgeek-postgres = { workspace = true, optional = true }
 rustgeek-realtime = { workspace = true, optional = true }
 rustgeek-redis = { workspace = true, optional = true }
 rustgeek-router.workspace = true
+rustgeek-sqlite = { workspace = true, optional = true }
 rustgeek-serializer.workspace = true
 rustgeek-storage = { workspace = true, optional = true }
 rustgeek-testing = { workspace = true, optional = true }
