@@ -23,7 +23,7 @@ documentation.
 14. [Kafka](Kafka.md): produce and consume events on one topic partition.
 15. [RabbitMQ](RabbitMQ.md): publish to a queue and consume with acknowledgement.
 16. [Realtime](Realtime.md): server-sent events and WebSockets.
-17. [Uploads and file storage](Uploads.md): multipart forms and the storage abstraction.
+17. [Uploads and file storage](Uploads.md): multipart forms, local disks, S3, Azure Blob and Google Cloud Storage.
 18. [Testing](Testing.md): the in-process test client.
 19. [Logging and observability](Observability.md): logs, metrics, health checks.
 20. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.

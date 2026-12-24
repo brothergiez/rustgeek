@@ -35,6 +35,10 @@ async fn main() -> GeekResult<()> {
 | `mongodb` | no | the MongoDB adapter (implies `database`) |
 | `kafka` | no | `rustgeek::kafka`: a Kafka producer and consumer |
 | `rabbitmq` | no | `rustgeek::rabbitmq`: a RabbitMQ publisher and consumer |
+| `storage` | no | `rustgeek::storage`: local and in-memory file storage |
+| `s3` | no | S3, MinIO, DigitalOcean Spaces and Aliyun OSS (implies `storage`) |
+| `azure` | no | Azure Blob Storage (implies `storage`) |
+| `gcs` | no | Google Cloud Storage (implies `storage`) |
 
 See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
 documentation.

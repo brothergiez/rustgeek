@@ -20,6 +20,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `rustgeek-rabbitmq` (`rabbitmq` feature): declare a queue, publish, and
   consume with acknowledgement. Background jobs stay on the memory,
   database and Redis queues.
+- `rustgeek-objects` (`s3`, `azure` and `gcs` features): S3-compatible
+  storage, Azure Blob Storage and Google Cloud Storage. The S3 client also
+  talks to MinIO, DigitalOcean Spaces and Aliyun OSS. Uploads are buffered;
+  downloads stream.
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash

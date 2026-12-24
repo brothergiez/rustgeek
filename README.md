@@ -106,7 +106,8 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
   storage on memory, database or Redis queues, and interval or cron scheduling.
 - **Kafka**: an optional producer and consumer for events on one topic partition.
 - **Realtime**: server-sent events and WebSockets that end cleanly on shutdown.
-- **Uploads and files**: streaming multipart and a file storage abstraction.
+- **Uploads and files**: streaming multipart and file storage on disk, S3,
+  Azure Blob or Google Cloud Storage.
 - **Testable by design**: drive the full application in-process, without a TCP socket.
 - **Modular workspace**: each concern lives in its own crate behind a single facade.
 
@@ -1289,7 +1290,23 @@ app.post("/avatar", upload).middleware(BodyLimit::new(10 * 1024 * 1024));
 `storage.get(key)` returns the size and a streaming body, and can be returned from a
 handler as a download. Keys that would leave the storage (`..`, absolute paths,
 hidden files) are rejected, and a failed or cancelled upload leaves no partial
-file. `MemoryStorage` suits tests; implement `Storage` for object stores.
+file. `MemoryStorage` suits tests. The `s3` feature stores files in Amazon S3
+and in S3-compatible services such as MinIO, DigitalOcean Spaces and Aliyun OSS.
+`azure` and `gcs` store files in Azure Blob Storage and Google Cloud Storage.
+Each of those types implements `Storage`, so a handler does not change:
+
+```rust
+use rustgeek::storage::{S3Storage, Storage};
+
+let storage = S3Storage::compatible(
+    "http://127.0.0.1:9000",
+    "uploads",
+    "us-east-1",
+    "minio",
+    "minio-secret",
+)?;
+storage.put("avatars/42.png", body).await?;
+```
 
 ## Security
 
@@ -1707,6 +1724,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-realtime`](crates/rustgeek-realtime) | Server-sent events and WebSockets (`realtime` feature) |
 | [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
 | [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
+| [`rustgeek-objects`](crates/rustgeek-objects) | S3, Azure Blob and Google Cloud Storage (`s3`, `azure`, `gcs`) |
 | [`rustgeek-cli`](crates/rustgeek-cli) | The `geek` command line tool |
 
 ```mermaid
@@ -1742,6 +1760,8 @@ flowchart TD
     Facade -. optional .-> Realtime[rustgeek-realtime]
     Facade -. optional .-> Multipart[rustgeek-multipart]
     Facade -. optional .-> Storage[rustgeek-storage]
+    Facade -. optional .-> Objects[rustgeek-objects]
+    Objects --> Storage
     Redis --> Jobs
     Redis --> Cache
     Jobs --> Cache
@@ -1852,8 +1872,8 @@ cargo bench -p rustgeek --features auth,postgres              # benchmarks
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
-The database, Redis, Kafka and RabbitMQ integration tests run against real
-servers when their addresses are set; otherwise they are skipped:
+The database, Redis, Kafka, RabbitMQ and object storage integration tests run
+against real servers when their addresses are set; otherwise they are skipped:
 
 ```bash
 docker run -d --name geek-pg -e POSTGRES_PASSWORD=geek -p 55432:5432 postgres:17-alpine
@@ -1880,7 +1900,9 @@ export RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/geek_test?directConn
 export RUSTGEEK_TEST_REDIS_URL=redis://127.0.0.1:56379
 export RUSTGEEK_TEST_KAFKA_BROKERS=127.0.0.1:19092
 export RUSTGEEK_TEST_RABBITMQ_URL='amqp://guest:guest@127.0.0.1:55672/%2f'
+eval "$(scripts/object-test-servers.sh)"
 cargo test --workspace --all-features
+scripts/object-test-servers.sh stop
 ```
 
 The TLS tests use servers that accept only TLS:

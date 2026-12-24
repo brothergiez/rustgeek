@@ -58,6 +58,12 @@ The `kafka` feature is a producer and consumer for events. See [Kafka](Kafka.md)
 The `rabbitmq` feature publishes to a queue and consumes with acknowledgement.
 See [RabbitMQ](RabbitMQ.md).
 
+### Can I store uploads in S3, Azure or Google Cloud?
+
+Yes. Enable `s3`, `azure` or `gcs`. Those types implement the same `Storage`
+trait as `LocalStorage`. The S3 client also talks to MinIO, DigitalOcean Spaces
+and Aliyun OSS. See [Uploads](Uploads.md).
+
 ### Which features should I enable?
 
 Only what you use. The defaults are `logging`, `macros` and `yaml`. Common

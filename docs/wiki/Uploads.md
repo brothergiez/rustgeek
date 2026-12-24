@@ -72,7 +72,34 @@ async fn download(State(storage): State<LocalStorage>, Path(key): Path<String>) 
 |---|---|
 | `LocalStorage::new(directory)` | Files on disk; a failed or cancelled upload leaves no partial file |
 | `MemoryStorage::new()` | Tests |
-| Your own `Storage` implementation | Object stores such as S3 |
+| `S3Storage` (`s3` feature) | Amazon S3, MinIO, DigitalOcean Spaces, Aliyun OSS and other S3-compatible stores |
+| `AzureStorage` (`azure` feature) | Azure Blob Storage |
+| `GcsStorage` (`gcs` feature) | Google Cloud Storage |
+| Your own `Storage` implementation | Any other store |
+
+```toml
+rustgeek = { version = "1", features = ["multipart", "s3"] }
+```
+
+```rust
+use rustgeek::storage::{S3Storage, Storage};
+
+// Path-style requests. Use this for MinIO, Spaces and OSS as well as a
+// custom S3 endpoint.
+let storage = S3Storage::compatible(
+    "https://sgp1.digitaloceanspaces.com",
+    "uploads",
+    "sgp1",
+    access_key,
+    secret_key,
+)?;
+app.state(storage);
+```
+
+`S3Storage::aws(bucket, region)` uses the AWS credential chain.
+`AzureStorage::azure(account, key, container)` and `GcsStorage::gcs(bucket)`
+connect to the cloud services. An upload to these stores is buffered before it
+is sent; a download streams.
 
 The media example keeps its files outside the shared temporary directory, where
 other users of the machine could prepare links. Do the same in production, and
