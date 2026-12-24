@@ -55,9 +55,18 @@ impl Sqs {
 
     /// Sends `body`.
     pub async fn send(&self, body: &str) -> Result<(), CloudError> {
+        self.send_later(body, 0).await
+    }
+
+    /// Sends `body` to become visible after `delay_seconds`, at most 900.
+    pub async fn send_later(&self, body: &str, delay_seconds: u32) -> Result<(), CloudError> {
         self.call(
             "AmazonSQS.SendMessage",
-            serde_json::json!({ "QueueUrl": self.queue_url, "MessageBody": body }),
+            serde_json::json!({
+                "QueueUrl": self.queue_url,
+                "MessageBody": body,
+                "DelaySeconds": delay_seconds.min(900)
+            }),
         )
         .await?;
         Ok(())
@@ -65,16 +74,39 @@ impl Sqs {
 
     /// Receives one message, or `None` when the queue is empty.
     pub async fn receive(&self) -> Result<Option<CloudMessage>, CloudError> {
-        let body = self
-            .call(
-                "AmazonSQS.ReceiveMessage",
-                serde_json::json!({
-                    "QueueUrl": self.queue_url,
-                    "MaxNumberOfMessages": 1,
-                    "WaitTimeSeconds": 1
-                }),
-            )
-            .await?;
+        Ok(self
+            .receive_with(1, None)
+            .await?
+            .map(|message| CloudMessage {
+                body: message.body,
+                receipt: message.receipt,
+            }))
+    }
+
+    /// Receives one message without waiting, hidden for `visibility_seconds`.
+    pub(crate) async fn receive_job(
+        &self,
+        visibility_seconds: u32,
+    ) -> Result<Option<Received>, CloudError> {
+        self.receive_with(0, Some(visibility_seconds.clamp(1, 43_200)))
+            .await
+    }
+
+    async fn receive_with(
+        &self,
+        wait_seconds: u32,
+        visibility_seconds: Option<u32>,
+    ) -> Result<Option<Received>, CloudError> {
+        let mut payload = serde_json::json!({
+            "QueueUrl": self.queue_url,
+            "MaxNumberOfMessages": 1,
+            "WaitTimeSeconds": wait_seconds,
+            "AttributeNames": ["ApproximateReceiveCount"]
+        });
+        if let Some(visibility) = visibility_seconds {
+            payload["VisibilityTimeout"] = visibility.into();
+        }
+        let body = self.call("AmazonSQS.ReceiveMessage", payload).await?;
         let Some(message) = body
             .pointer("/Messages/0")
             .or_else(|| body.pointer("/ReceiveMessageResponse/ReceiveMessageResult/Message"))
@@ -94,10 +126,61 @@ impl Sqs {
         if receipt.is_empty() {
             return Ok(None);
         }
-        Ok(Some(CloudMessage {
+        let receives = message
+            .pointer("/Attributes/ApproximateReceiveCount")
+            .and_then(|value| value.as_str())
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(1);
+        Ok(Some(Received {
             body: text,
             receipt,
+            receives,
         }))
+    }
+
+    /// Hides a received message for `seconds`, or makes it visible again with `0`.
+    pub(crate) async fn change_visibility(
+        &self,
+        receipt: &str,
+        seconds: u32,
+    ) -> Result<(), CloudError> {
+        required("receipt", receipt)?;
+        self.call(
+            "AmazonSQS.ChangeMessageVisibility",
+            serde_json::json!({
+                "QueueUrl": self.queue_url,
+                "ReceiptHandle": receipt,
+                "VisibilityTimeout": seconds.min(43_200)
+            }),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Approximate visible and in-flight message counts.
+    pub(crate) async fn approximate_counts(&self) -> Result<(u64, u64), CloudError> {
+        let body = self
+            .call(
+                "AmazonSQS.GetQueueAttributes",
+                serde_json::json!({
+                    "QueueUrl": self.queue_url,
+                    "AttributeNames": [
+                        "ApproximateNumberOfMessages",
+                        "ApproximateNumberOfMessagesNotVisible"
+                    ]
+                }),
+            )
+            .await?;
+        let read = |name: &str| {
+            body.pointer(&format!("/Attributes/{name}"))
+                .and_then(|value| value.as_str())
+                .and_then(|value| value.parse().ok())
+                .unwrap_or(0)
+        };
+        Ok((
+            read("ApproximateNumberOfMessages"),
+            read("ApproximateNumberOfMessagesNotVisible"),
+        ))
     }
 
     /// Deletes a received message.
@@ -117,7 +200,7 @@ impl Sqs {
         payload: serde_json::Value,
     ) -> Result<serde_json::Value, CloudError> {
         let body = payload.to_string();
-        let host = host_of(&self.queue_url)?;
+        let (endpoint, host) = endpoint_of(&self.queue_url)?;
         let now = chrono::Utc::now();
         let amz_date = now.format("%Y%m%dT%H%M%SZ").to_string();
         let date = now.format("%Y%m%d").to_string();
@@ -136,7 +219,6 @@ impl Sqs {
             "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders=content-type;host;x-amz-date;x-amz-target, Signature={signature}",
             self.access_key
         );
-        let endpoint = format!("https://{host}/");
         let response = self
             .http
             .post(endpoint)
@@ -160,14 +242,23 @@ impl Sqs {
     }
 }
 
-fn host_of(queue_url: &str) -> Result<String, CloudError> {
-    let rest = queue_url
+/// A message received for the job queue.
+pub(crate) struct Received {
+    pub(crate) body: String,
+    pub(crate) receipt: String,
+    pub(crate) receives: u32,
+}
+
+fn endpoint_of(queue_url: &str) -> Result<(String, String), CloudError> {
+    let (scheme, rest) = queue_url
         .split_once("://")
-        .map(|(_, rest)| rest)
         .ok_or_else(|| CloudError::invalid("SQS queue URL must include a scheme"))?;
+    if scheme != "https" && scheme != "http" {
+        return Err(CloudError::invalid("SQS queue URL must use http or https"));
+    }
     let host = rest.split('/').next().unwrap_or_default();
     required("queue host", host)?;
-    Ok(host.to_owned())
+    Ok((format!("{scheme}://{host}/"), host.to_owned()))
 }
 
 fn signing_key(secret: &str, date: &str, region: &str) -> Result<Vec<u8>, CloudError> {
@@ -194,7 +285,9 @@ mod tests {
     #[test]
     fn reads_the_queue_host() {
         assert_eq!(
-            host_of("https://sqs.us-east-1.amazonaws.com/123/jobs").unwrap(),
+            endpoint_of("https://sqs.us-east-1.amazonaws.com/123/jobs")
+                .unwrap()
+                .1,
             "sqs.us-east-1.amazonaws.com"
         );
         assert!(Sqs::new("us-east-1", "", "a", "b").is_err());

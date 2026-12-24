@@ -1,7 +1,8 @@
 # rustgeek-cloud
 
 Cloud queues for the [RustGeek](https://github.com/brothergiez/rustgeek)
-framework. These are message queues, not the background job queue.
+framework. SQS can also be the background job queue. Pub/Sub and Service Bus
+are message queues.
 
 | Feature | Type | Service |
 |---|---|---|

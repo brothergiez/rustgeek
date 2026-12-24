@@ -1,7 +1,8 @@
 //! Cloud queues for RustGeek.
 //!
 //! Enable `sqs`, `pubsub` or `servicebus`. Each client can send a message and
-//! receive one. These queues are not the background job queue.
+//! receive one. With the `jobs` feature, [`SqsQueue`] is the SQS driver of the
+//! background job queue.
 
 use std::fmt;
 
@@ -14,6 +15,8 @@ mod pubsub;
 mod servicebus;
 #[cfg(feature = "sqs")]
 mod sqs;
+#[cfg(feature = "jobs")]
+mod sqs_queue;
 
 #[cfg(feature = "pubsub")]
 pub use pubsub::PubSub;
@@ -21,6 +24,8 @@ pub use pubsub::PubSub;
 pub use servicebus::ServiceBus;
 #[cfg(feature = "sqs")]
 pub use sqs::Sqs;
+#[cfg(feature = "jobs")]
+pub use sqs_queue::SqsQueue;
 
 /// A message received from a cloud queue.
 #[derive(Debug, Clone, PartialEq, Eq)]

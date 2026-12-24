@@ -19,10 +19,13 @@ sqs = []
 pubsub = []
 ## Azure Service Bus.
 servicebus = []
+## SQS as a background job queue. Implies `sqs`.
+jobs = ["sqs", "dep:rustgeek-jobs"]
 
 [dependencies]
 rustgeek-core.workspace = true
 rustgeek-error.workspace = true
+rustgeek-jobs = { workspace = true, optional = true }
 
 base64.workspace = true
 chrono.workspace = true
@@ -33,7 +36,12 @@ serde_json.workspace = true
 sha2 = "0.10"
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+rustgeek-jobs = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }
+
+[[test]]
+name = "sqs_queue"
+required-features = ["jobs"]
 
 [lints]
 workspace = true
