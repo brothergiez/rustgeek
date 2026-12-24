@@ -240,6 +240,24 @@ for status in migrator.status(&db).await? {
 - During a rolling deployment the previous version runs against the new schema,
   so keep each migration compatible with the release before it.
 
+## Seeds
+
+```bash
+geek make:seed users          # creates seeds/users.sql
+geek seed                     # runs every seed in file-name order
+geek seed users               # runs one seed
+```
+
+```rust
+use rustgeek::database::Seeder;
+
+Seeder::from_dir("seeds")?.run(&db).await?;
+```
+
+Name files so the order is obvious, such as `01_users.sql` and `02_posts.sql`.
+A seed can run again. Write inserts that are safe to repeat, or delete the rows
+first. Each file runs in a transaction.
+
 ## Database-backed job queue
 
 With the `jobs` feature, `DatabaseQueue` stores jobs in PostgreSQL or MySQL. See

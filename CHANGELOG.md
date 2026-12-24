@@ -45,6 +45,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and memory stores. Database and Redis stores turn on with those features.
   `memcached` and `dynamodb` add those stores. Cookies are `HttpOnly` and
   signed.
+- Database seeds: `Seeder` runs SQL files from `seeds/` in file-name order.
+  `geek make:seed` creates a script, and `geek seed` runs every seed or one
+  named seed.
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash

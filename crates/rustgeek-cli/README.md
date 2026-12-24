@@ -19,6 +19,8 @@ geek serve
 | `geek make:model <name>` | Creates a model |
 | `geek make:middleware <name>` | Creates a middleware |
 | `geek make:migration <name>` | Creates the up and down scripts of a migration |
+| `geek make:seed <name>` | Creates `seeds/<name>.sql` |
+| `geek seed` | Runs every seed; `geek seed <name>` runs one seed |
 | `geek migrate` | Applies pending migrations (also `migrate up`) |
 | `geek migrate:status` | Shows which migrations are applied (also `migrate status`) |
 | `geek migrate:rollback` | Reverts the last migration; `--steps <n>` reverts more |

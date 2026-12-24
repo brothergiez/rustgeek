@@ -55,6 +55,7 @@ geek serve -- --some-argument-for-your-app
 | `geek make:model <Name>` | `src/models/<name>.rs` | `src/models/mod.rs` |
 | `geek make:middleware <Name>` | `src/middleware/<name>.rs` | `src/middleware/mod.rs` |
 | `geek make:migration <name>` | `migrations/<timestamp>_<name>.up.sql` and `.down.sql` | |
+| `geek make:seed <name>` | `seeds/<name>.sql` | |
 
 `UserController`, `user_controller` and `user-controller` all produce
 `UserController`. Names must be valid Rust identifiers once converted, and a path
@@ -83,6 +84,17 @@ DATABASE_URL=postgres://app:secret@localhost/app geek migrate
 
 `geek migrate` also reads `.env`, like the application. See
 [Databases](Databases.md#migrations) for the migration files.
+
+## Seeds
+
+| Command | What it does |
+|---|---|
+| `geek make:seed <name>` | Creates `seeds/<name>.sql` |
+| `geek seed` | Runs every seed in file-name order |
+| `geek seed <name>` | Runs one seed |
+
+Seed commands use the same database URL as migrations. See
+[Databases](Databases.md#seeds).
 
 ## Inspection
 

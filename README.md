@@ -209,6 +209,8 @@ my-api/
 | `geek make:controller`, `make:service`, `make:model`, `make:middleware` | Creates the file and registers it above the `// geek:...` comments |
 | `geek make:migration <name>` | Creates the up and down scripts of a migration |
 | `geek migrate`, `migrate:status`, `migrate:rollback` | Applies, lists and reverts migrations (PostgreSQL, MySQL) |
+| `geek make:seed <name>` | Creates `seeds/<name>.sql` |
+| `geek seed` | Runs every seed; `geek seed users` runs one seed |
 | `geek routes` | Lists every route with its name and whether it needs authentication |
 | `geek openapi:generate` | Writes `openapi.json` |
 
@@ -1019,6 +1021,31 @@ database lock prevents two instances from migrating at once. On PostgreSQL each
 migration runs in a transaction (opt out with a `-- geek:no-transaction` line,
 for example for `CREATE INDEX CONCURRENTLY`); MySQL commits DDL implicitly.
 Migrations can also be embedded with `Migration::new(version, name, include_str!(…))`.
+
+### Seeds
+
+Seeds are SQL files in `seeds/`, run in file-name order. A seed can run again,
+so make the inserts safe to repeat.
+
+```text
+seeds/
+├── 01_users.sql
+└── 02_posts.sql
+```
+
+```bash
+geek make:seed users
+geek seed
+geek seed users
+```
+
+```rust
+use rustgeek::database::Seeder;
+
+Seeder::from_dir("seeds")?.run(&db).await?;
+```
+
+Each seed runs in a transaction.
 
 ### MongoDB
 

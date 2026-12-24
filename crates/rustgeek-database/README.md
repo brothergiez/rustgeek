@@ -43,6 +43,7 @@ let id: i64 = db
     .await?;
 
 Migrator::from_dir("migrations")?.run(&db).await?;
+Seeder::from_dir("seeds")?.run(&db).await?;
 ```
 
 Most applications should enable the `postgres`, `mysql`, `mssql` or `sqlite` feature of
