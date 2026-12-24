@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Registering a controller also registers missing concrete `Injectable`
+  services that the controller depends on.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

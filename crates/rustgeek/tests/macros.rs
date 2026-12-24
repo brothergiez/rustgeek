@@ -235,3 +235,34 @@ async fn controllers_declare_routes_with_attributes() {
     assert_eq!(app.patch("/books/8").send().await.text(), "book 8");
     assert_eq!(app.get("/books/version").send().await.text(), "1");
 }
+
+#[derive(Injectable)]
+struct StatusService;
+
+impl StatusService {
+    fn label(&self) -> &'static str {
+        "ready"
+    }
+}
+
+#[controller("/status")]
+struct StatusController {
+    status: Arc<StatusService>,
+}
+
+#[routes]
+impl StatusController {
+    #[get]
+    async fn show(&self) -> &'static str {
+        self.status.label()
+    }
+}
+
+#[tokio::test]
+async fn controllers_register_their_injectable_services() {
+    let mut app = GeekApp::new();
+    app.controller::<StatusController>();
+    let app = app.into_test_client();
+
+    assert_eq!(app.get("/status").send().await.text(), "ready");
+}

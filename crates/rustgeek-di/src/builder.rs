@@ -100,6 +100,7 @@ impl ServiceInfo<'_> {
 pub struct ContainerBuilder {
     services: HashMap<TypeId, Registration>,
     order: Vec<TypeId>,
+    registering: Vec<TypeId>,
 }
 
 impl ContainerBuilder {
@@ -167,6 +168,28 @@ impl ContainerBuilder {
     /// Whether a service of type `T` is registered.
     pub fn contains<T: ?Sized + 'static>(&self) -> bool {
         self.services.contains_key(&TypeId::of::<T>())
+    }
+
+    /// Starts registering `T` when it is missing and not already being registered.
+    ///
+    /// Used by the derive macros. Returns `false` when `T` should be left alone.
+    #[doc(hidden)]
+    pub fn begin_injectable<T: Injectable>(&mut self) -> bool {
+        let id = TypeId::of::<T>();
+        if self.services.contains_key(&id) || self.registering.contains(&id) {
+            return false;
+        }
+        self.registering.push(id);
+        true
+    }
+
+    /// Finishes [`begin_injectable`](Self::begin_injectable) by registering `T`
+    /// as a singleton.
+    #[doc(hidden)]
+    pub fn finish_injectable<T: Injectable>(&mut self) {
+        let id = TypeId::of::<T>();
+        self.registering.retain(|registered| *registered != id);
+        self.add::<T>(Lifetime::Singleton);
     }
 
     fn register<T, D, F>(&mut self, lifetime: Lifetime, factory: F) -> &mut Self

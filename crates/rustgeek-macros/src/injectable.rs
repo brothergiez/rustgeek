@@ -29,6 +29,7 @@ pub(crate) fn implement(
     let mut bindings = Vec::new();
     let mut members = Vec::new();
     let mut values = Vec::new();
+    let mut concrete = Vec::new();
 
     let fields: Vec<_> = match &data.fields {
         Fields::Unit => Vec::new(),
@@ -46,6 +47,9 @@ pub(crate) fn implement(
             values.push(quote!(#binding));
             bindings.push(binding);
             types.push(&field.ty);
+            if let Some(service) = concrete_service(&field.ty) {
+                concrete.push(register_concrete(&service));
+            }
         }
     }
 
@@ -73,8 +77,63 @@ pub(crate) fn implement(
             fn inject(#pattern: Self::Dependencies) -> Self {
                 Self { #(#members: #values,)* }
             }
+
+            fn register_dependencies(services: &mut ::rustgeek::di::ContainerBuilder) {
+                #(#concrete)*
+                let _ = services;
+            }
         }
     })
+}
+
+/// The concrete service inside `Arc<T>`. Trait objects and `Option<Arc<T>>` are
+/// not registered automatically.
+fn concrete_service(ty: &syn::Type) -> Option<syn::Type> {
+    let syn::Type::Path(path) = ty else {
+        return None;
+    };
+    let segment = path.path.segments.last()?;
+    if segment.ident != "Arc" {
+        return None;
+    }
+    let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments else {
+        return None;
+    };
+    let mut types = arguments.args.iter().filter_map(|argument| match argument {
+        syn::GenericArgument::Type(ty) => Some(ty),
+        _ => None,
+    });
+    let inner = types.next()?;
+    if types.next().is_some() || matches!(inner, syn::Type::TraitObject(_)) {
+        return None;
+    }
+    Some(inner.clone())
+}
+
+/// Registers `service` when that concrete type implements `Injectable`.
+fn register_concrete(service: &syn::Type) -> TokenStream {
+    quote! {
+        {
+            trait __GeekFallback {
+                fn __geek_register(&self, _services: &mut ::rustgeek::di::ContainerBuilder) {}
+            }
+            trait __GeekInjectable {
+                fn __geek_register(&self, services: &mut ::rustgeek::di::ContainerBuilder);
+            }
+            struct __GeekProbe<T: ?Sized>(::core::marker::PhantomData<T>);
+            impl<T: ?Sized> __GeekFallback for __GeekProbe<T> {}
+            impl<T: ::rustgeek::di::Injectable> __GeekInjectable for &__GeekProbe<T> {
+                fn __geek_register(&self, services: &mut ::rustgeek::di::ContainerBuilder) {
+                    if services.begin_injectable::<T>() {
+                        <T as ::rustgeek::di::Injectable>::register_dependencies(services);
+                        services.finish_injectable::<T>();
+                    }
+                }
+            }
+            let __geek_probe = __GeekProbe::<#service>(::core::marker::PhantomData);
+            (&&__geek_probe).__geek_register(services);
+        }
+    }
 }
 
 fn uses_default(attrs: &[Attribute]) -> syn::Result<bool> {

@@ -88,7 +88,10 @@ injected.
 ## Controllers
 
 A controller is a group of routes whose handlers are methods. The container
-creates it for each request, so its fields are its services.
+creates it for each request, so its fields are its services. A concrete
+service derived with `Injectable` is registered when the controller is
+registered, if nothing has registered it yet. Trait objects, and services a
+handler asks for directly, are still registered by hand.
 
 ```rust
 #[controller("/api/v1/users")]

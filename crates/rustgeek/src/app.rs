@@ -284,14 +284,16 @@ impl GeekApp {
     /// Registers a [`Controller`] and its routes under the controller prefix.
     ///
     /// The controller is registered as a request-scoped service, so a new instance
-    /// is injected into every request it handles. Controller middleware runs
-    /// inside global middleware and outside route middleware.
+    /// is injected into every request it handles. Concrete [`Injectable`](rustgeek_di::Injectable)
+    /// services it depends on are registered as singletons when they are missing.
+    /// Controller middleware runs inside global middleware and outside route middleware.
     ///
     /// # Panics
     ///
     /// Panics when a controller route is malformed, conflicts with an existing
     /// route, or reuses a route name.
     pub fn controller<C: Controller>(&mut self) -> &mut Self {
+        C::register_dependencies(&mut self.services);
         self.services.add::<C>(Lifetime::Scoped);
 
         let mut routes = ControllerRoutes::<C>::new();

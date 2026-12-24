@@ -76,6 +76,13 @@ pub trait Injectable: Send + Sync + Sized + 'static {
 
     /// Constructs the service.
     fn inject(dependencies: Self::Dependencies) -> Self;
+
+    /// Registers concrete [`Injectable`] dependencies that are not registered yet.
+    ///
+    /// The default implementation registers nothing. `#[derive(Injectable)]` and
+    /// `#[controller]` replace it, so a controller can bring its own services
+    /// with it. Trait objects and values registered by hand are left alone.
+    fn register_dependencies(_services: &mut ContainerBuilder) {}
 }
 
 #[cfg(test)]
@@ -247,6 +254,30 @@ mod tests {
             "first"
         );
         assert_eq!(container.services().count(), 1);
+    }
+
+    #[test]
+    fn registers_a_missing_injectable_service_once() {
+        struct Ready;
+
+        impl Injectable for Ready {
+            type Dependencies = ();
+
+            fn inject((): ()) -> Self {
+                Ready
+            }
+        }
+
+        struct Plain;
+
+        let mut builder = Container::builder();
+        assert!(builder.begin_injectable::<Ready>());
+        builder.finish_injectable::<Ready>();
+        assert!(!builder.begin_injectable::<Ready>());
+        assert!(builder.contains::<Ready>());
+        assert!(!builder.contains::<Plain>());
+        let container = builder.build().unwrap();
+        assert!(container.resolve::<Ready>().is_ok());
     }
 
     #[test]
