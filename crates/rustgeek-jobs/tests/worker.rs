@@ -67,6 +67,49 @@ async fn memory_queue_conforms() {
 }
 
 #[tokio::test]
+async fn sync_dispatch_runs_the_job_in_the_caller() {
+    #[derive(Serialize, Deserialize)]
+    struct Mark;
+
+    static RAN: AtomicU32 = AtomicU32::new(0);
+
+    impl Job for Mark {
+        const NAME: &'static str = "mark";
+
+        async fn handle(self, _ctx: JobContext) -> Result<(), BoxError> {
+            RAN.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    let queue = Queue::sync();
+    assert!(queue.is_sync());
+    queue
+        .dispatch_in(&Mark, Duration::from_secs(3600))
+        .await
+        .unwrap();
+    assert_eq!(RAN.load(Ordering::SeqCst), 1);
+    assert_eq!(queue.size().await.unwrap().pending, 0);
+}
+
+#[tokio::test]
+async fn sync_dispatch_returns_the_job_error() {
+    #[derive(Serialize, Deserialize)]
+    struct Boom;
+
+    impl Job for Boom {
+        const NAME: &'static str = "boom";
+
+        async fn handle(self, _ctx: JobContext) -> Result<(), BoxError> {
+            Err("nope".into())
+        }
+    }
+
+    let error = Queue::sync().dispatch(&Boom).await.unwrap_err();
+    assert!(error.to_string().contains("nope"), "{error}");
+}
+
+#[tokio::test]
 async fn retries_until_success_or_the_last_attempt() {
     let (queue, worker, _) = setup();
     queue.dispatch(&Task::Succeed).await.unwrap();

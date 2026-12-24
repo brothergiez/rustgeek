@@ -57,7 +57,7 @@ pub use rustgeek_core::{BoxError, BoxFuture};
 
 pub use cron::{Cron, CronError};
 #[cfg(feature = "database")]
-pub use database::DatabaseQueue;
+pub use database::{DatabaseQueue, FailedJobs};
 pub use job::{Job, JobContext, Permanent};
 pub use memory::MemoryQueue;
 pub use queue::{Queue, QueueError};

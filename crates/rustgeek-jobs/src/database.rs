@@ -443,3 +443,168 @@ impl QueueStore for DatabaseQueue {
         })
     }
 }
+
+/// Failed jobs kept outside the queue that ran them, such as SQS.
+///
+/// The table is `geek_failed_jobs`. Create it with [`install`](Self::install).
+#[derive(Debug, Clone)]
+pub struct FailedJobs {
+    db: Database,
+    table: String,
+}
+
+impl FailedJobs {
+    /// Failed jobs in `geek_failed_jobs`.
+    pub fn new(db: Database) -> Self {
+        Self {
+            db,
+            table: "geek_failed_jobs".to_owned(),
+        }
+    }
+
+    /// The statements creating the table, if it does not exist.
+    pub fn schema(&self) -> Vec<String> {
+        let table = &self.table;
+        let columns = "id VARCHAR(191) PRIMARY KEY, \
+             queue VARCHAR(100) NOT NULL, \
+             name VARCHAR(191) NOT NULL, \
+             payload {text} NOT NULL, \
+             attempts BIGINT NOT NULL, \
+             error {text} NOT NULL, \
+             failed_at BIGINT NOT NULL";
+        if self.db.dialect() == Dialect::MySql {
+            let columns = columns.replace("{text}", "LONGTEXT");
+            vec![format!(
+                "CREATE TABLE IF NOT EXISTS {table} ({columns}, \
+                 INDEX {table}_queue (queue, failed_at)) DEFAULT CHARSET = utf8mb4"
+            )]
+        } else {
+            let columns = columns.replace("{text}", "TEXT");
+            vec![
+                format!("CREATE TABLE IF NOT EXISTS {table} ({columns})"),
+                format!("CREATE INDEX IF NOT EXISTS {table}_queue ON {table} (queue, failed_at)"),
+            ]
+        }
+    }
+
+    /// Creates the table if it does not exist.
+    pub async fn install(&self) -> Result<(), QueueError> {
+        for statement in self.schema() {
+            self.db.batch(&statement).await.map_err(failure)?;
+        }
+        Ok(())
+    }
+
+    /// Keeps `job` as failed, replacing an earlier record with the same id.
+    pub async fn keep(&self, queue: &str, job: &FailedJob) -> Result<(), QueueError> {
+        self.forget(queue, &job.id).await?;
+        self.db
+            .sql(self.sql(
+                "INSERT INTO {table} (id, queue, name, payload, attempts, error, failed_at) \
+                 VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ))
+            .bind(job.id.as_str())
+            .bind(queue)
+            .bind(job.name.as_str())
+            .bind(job.payload.as_str())
+            .bind(signed(u64::from(job.attempts)))
+            .bind(job.error.as_str())
+            .bind(signed(job.failed_at))
+            .execute()
+            .await
+            .map_err(failure)?;
+        Ok(())
+    }
+
+    /// Up to `limit` failed jobs, the most recent first.
+    pub async fn list(&self, queue: &str, limit: usize) -> Result<Vec<FailedJob>, QueueError> {
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        let rows: Vec<FailedRow> = self
+            .db
+            .query(self.sql(
+                "SELECT id, name, payload, attempts, error, failed_at FROM {table} \
+                 WHERE queue = ? ORDER BY failed_at DESC, id DESC LIMIT ?",
+            ))
+            .bind(queue)
+            .bind(limit)
+            .fetch_all()
+            .await
+            .map_err(failure)?;
+        Ok(rows
+            .into_iter()
+            .map(|row| FailedJob {
+                id: row.id,
+                name: row.name,
+                payload: row.payload,
+                attempts: unsigned(row.attempts),
+                error: row.error,
+                failed_at: unsigned(row.failed_at),
+            })
+            .collect())
+    }
+
+    /// Removes a failed job and returns it.
+    pub async fn take(&self, queue: &str, id: &str) -> Result<Option<FailedJob>, QueueError> {
+        let row: Option<FailedRow> = self
+            .db
+            .query(self.sql(
+                "SELECT id, name, payload, attempts, error, failed_at FROM {table} \
+                 WHERE queue = ? AND id = ?",
+            ))
+            .bind(queue)
+            .bind(id)
+            .fetch_optional()
+            .await
+            .map_err(failure)?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        if !self.forget(queue, id).await? {
+            return Ok(None);
+        }
+        Ok(Some(FailedJob {
+            id: row.id,
+            name: row.name,
+            payload: row.payload,
+            attempts: unsigned(row.attempts),
+            error: row.error,
+            failed_at: unsigned(row.failed_at),
+        }))
+    }
+
+    /// Deletes a failed job. Returns whether there was one.
+    pub async fn forget(&self, queue: &str, id: &str) -> Result<bool, QueueError> {
+        let result = self
+            .db
+            .sql(self.sql("DELETE FROM {table} WHERE queue = ? AND id = ?"))
+            .bind(queue)
+            .bind(id)
+            .execute()
+            .await
+            .map_err(failure)?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    /// How many failed jobs `queue` holds.
+    pub async fn count(&self, queue: &str) -> Result<u64, QueueError> {
+        let row: (i64,) = self
+            .db
+            .query(self.sql("SELECT COUNT(*) FROM {table} WHERE queue = ?"))
+            .bind(queue)
+            .fetch_one()
+            .await
+            .map_err(failure)?;
+        Ok(unsigned(row.0))
+    }
+
+    fn sql(&self, text: &str) -> String {
+        let text = text.replace("{table}", &self.table);
+        let mut parts = text.split('?');
+        let mut sql = parts.next().unwrap_or_default().to_owned();
+        for (index, part) in parts.enumerate() {
+            sql.push_str(&self.db.dialect().placeholder(index + 1));
+            sql.push_str(part);
+        }
+        sql
+    }
+}
