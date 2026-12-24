@@ -43,6 +43,8 @@ cache = ["dep:rustgeek-cache"]
 jobs = ["dep:rustgeek-jobs"]
 ## Redis cache and job queue, in `rustgeek::redis`.
 redis = ["cache", "jobs", "dep:rustgeek-redis"]
+## Kafka producer and consumer, in `rustgeek::kafka`.
+kafka = ["dep:rustgeek-kafka"]
 ## Server-sent events and WebSockets, in `rustgeek::realtime`.
 realtime = ["dep:rustgeek-realtime"]
 ## Multipart form uploads, in `rustgeek::multipart`.
@@ -64,6 +66,7 @@ rustgeek-di.workspace = true
 rustgeek-error.workspace = true
 rustgeek-http.workspace = true
 rustgeek-jobs = { workspace = true, optional = true }
+rustgeek-kafka = { workspace = true, optional = true }
 rustgeek-macros = { workspace = true, optional = true }
 rustgeek-middleware.workspace = true
 rustgeek-mongodb = { workspace = true, optional = true }

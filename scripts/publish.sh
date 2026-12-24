@@ -77,12 +77,6 @@ PY
 )
 
 echo "publishing ${#order[@]} crates at version $version"
-if $dry_run; then
-  echo "dry run: nothing will be uploaded"
-  cargo publish --workspace --dry-run --locked
-  exit 0
-fi
-
 # 0 when the URL returns 200, 1 when it returns 404, and retries other failures.
 registry_has() {
   local url=$1
@@ -110,6 +104,44 @@ published() {
 crate_exists() {
   registry_has "https://crates.io/api/v1/crates/${1}"
 }
+
+if $dry_run; then
+  echo "dry run: nothing will be uploaded"
+  # `cargo publish --workspace` resolves dependencies on crates.io, so a crate
+  # cannot be packaged while a workspace crate it needs is still unpublished.
+  for name in "${order[@]}"; do
+    blocked=""
+    while IFS= read -r dep; do
+      if ! published "$dep"; then
+        blocked=$dep
+        break
+      fi
+    done < <(python3 - "$name" <<'PY'
+import json, subprocess, sys
+name = sys.argv[1]
+meta = json.loads(subprocess.check_output(
+    ["cargo", "metadata", "--no-deps", "--format-version", "1"], text=True
+))
+packages = {
+    package["name"]
+    for package in meta["packages"]
+    if package["name"] == "rustgeek" or package["name"].startswith("rustgeek-")
+}
+package = next(item for item in meta["packages"] if item["name"] == name)
+for dep in package["dependencies"]:
+    if dep["name"] in packages and dep["kind"] != "dev":
+        print(dep["name"])
+PY
+)
+    if [[ -n $blocked ]]; then
+      echo "skip $name: $blocked $version is not on crates.io yet"
+      continue
+    fi
+    echo "package $name $version"
+    cargo publish -p "$name" --dry-run --locked
+  done
+  exit 0
+fi
 
 # Seconds to wait after a 429. The response names the time to try again.
 retry_after() {

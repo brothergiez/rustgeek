@@ -47,6 +47,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 - [Databases](#databases)
 - [Caching](#caching)
 - [Background jobs](#background-jobs)
+- [Kafka](#kafka)
 - [Server-sent events and WebSockets](#server-sent-events-and-websockets)
 - [Uploads and file storage](#uploads-and-file-storage)
 - [Security](#security)
@@ -102,6 +103,7 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
   caching middleware.
 - **Background jobs**: typed jobs with retries, delays, timeouts and failed job
   storage on memory, database or Redis queues, and interval or cron scheduling.
+- **Kafka**: an optional producer and consumer for events on one topic partition.
 - **Realtime**: server-sent events and WebSockets that end cleanly on shutdown.
 - **Uploads and files**: streaming multipart and a file storage abstraction.
 - **Testable by design**: drive the full application in-process, without a TCP socket.
@@ -1148,6 +1150,39 @@ scheduler.run(rustgeek::lifecycle::shutdown_signal()).await;
 Cron expressions have five fields and are in **UTC**. A task never overlaps with
 itself. For work that must be retried, dispatch a job, as above.
 
+## Kafka
+
+The `kafka` feature adds a producer and a consumer for one topic partition.
+Background jobs stay on the memory, database and Redis queues. Kafka is for
+events that other services read. The feature is in this repository and is not
+part of the published 1.0.1 crates.
+
+```rust
+use rustgeek::kafka::{Kafka, Outgoing, Start};
+
+let kafka = Kafka::connect(["127.0.0.1:9092"]).await?;
+let producer = kafka.producer("orders", 0).await?;
+producer
+    .send(Outgoing::json(&order)?.key(order.id.to_string()))
+    .await?;
+
+let mut consumer = kafka.consumer("orders", 0, Start::Earliest).await?;
+while let Some(record) = consumer.next().await? {
+    let order: Order = record.json()?;
+    handle(order).await?;
+    // Save `consumer.offset()` if a restart must continue after this record.
+}
+```
+
+`Consumer::next` waits up to one second and returns `None` when no record
+arrives. The client does not join consumer groups and does not store offsets in
+Kafka. `Start::Latest` reads records written after the consumer starts, and
+`Start::Offset` continues from an offset you saved. Broker errors become a
+sanitized `500`; the details stay in the logs.
+
+`Kafka::create_topic` creates a topic with replication factor 1, which suits a
+single broker. On a cluster, create topics with the broker's own tools.
+
 ## Server-sent events and WebSockets
 
 With the `realtime` feature:
@@ -1635,6 +1670,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-cache`](crates/rustgeek-cache) | Cache contract, memory store and response caching (`cache` feature) |
 | [`rustgeek-jobs`](crates/rustgeek-jobs) | Jobs, queues, workers and scheduler (`jobs` feature) |
 | [`rustgeek-redis`](crates/rustgeek-redis) | Redis cache and queue (`redis` feature) |
+| [`rustgeek-kafka`](crates/rustgeek-kafka) | Kafka producer and consumer (`kafka` feature) |
 | [`rustgeek-realtime`](crates/rustgeek-realtime) | Server-sent events and WebSockets (`realtime` feature) |
 | [`rustgeek-multipart`](crates/rustgeek-multipart) | Multipart uploads (`multipart` feature) |
 | [`rustgeek-storage`](crates/rustgeek-storage) | File storage (`storage` feature) |
@@ -1664,6 +1700,7 @@ flowchart TD
     Testing --> Core
     CLI[rustgeek-cli] --> Facade
     Facade -. optional .-> Redis[rustgeek-redis]
+    Facade -. optional .-> Kafka[rustgeek-kafka]
     Facade -. optional .-> Jobs[rustgeek-jobs]
     Facade -. optional .-> Cache[rustgeek-cache]
     Facade -. optional .-> Realtime[rustgeek-realtime]
@@ -1779,8 +1816,8 @@ cargo bench -p rustgeek --features auth,postgres              # benchmarks
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --open  # API docs
 ```
 
-The database and Redis integration tests run against real servers when their URLs are set;
-otherwise they are skipped:
+The database, Redis and Kafka integration tests run against real servers when
+their addresses are set; otherwise they are skipped:
 
 ```bash
 docker run -d --name geek-pg -e POSTGRES_PASSWORD=geek -p 55432:5432 postgres:17-alpine
@@ -1789,11 +1826,18 @@ docker run -d --name geek-mysql -e MYSQL_ROOT_PASSWORD=geek -e MYSQL_DATABASE=ge
 docker run -d --name geek-mongo -p 57017:27017 mongo:8 --replSet rs0 --bind_ip_all
 docker exec geek-mongo mongosh --eval 'rs.initiate()'
 docker run -d --name geek-redis -p 56379:6379 redis:8-alpine
+docker run -d --name geek-kafka -p 127.0.0.1:19092:19092 \
+    docker.redpanda.com/redpandadata/redpanda:v24.3.6 \
+    redpanda start --overprovisioned --smp 1 --memory 512M --reserve-memory 0M \
+    --node-id 0 --check=false \
+    --kafka-addr PLAINTEXT://0.0.0.0:19092 \
+    --advertise-kafka-addr PLAINTEXT://127.0.0.1:19092
 
 export RUSTGEEK_TEST_POSTGRES_URL=postgres://postgres:geek@localhost:55432/postgres
 export RUSTGEEK_TEST_MYSQL_URL=mysql://root:geek@localhost:53306/geek_test
 export RUSTGEEK_TEST_MONGODB_URL='mongodb://localhost:57017/geek_test?directConnection=true'
 export RUSTGEEK_TEST_REDIS_URL=redis://127.0.0.1:56379
+export RUSTGEEK_TEST_KAFKA_BROKERS=127.0.0.1:19092
 cargo test --workspace --all-features
 ```
 

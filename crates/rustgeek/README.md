@@ -32,6 +32,7 @@ async fn main() -> GeekResult<()> {
 | `postgres` | no | the PostgreSQL driver (implies `database`) |
 | `mysql` | no | the MySQL driver (implies `database`) |
 | `mongodb` | no | the MongoDB adapter (implies `database`) |
+| `kafka` | no | `rustgeek::kafka`: a Kafka producer and consumer |
 
 See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
 documentation.

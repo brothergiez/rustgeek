@@ -51,6 +51,11 @@ rustgeek = "1"
 The crates are on [crates.io](https://crates.io/crates/rustgeek). `geek new`
 depends on the same crates.io version as the CLI.
 
+### Can Kafka replace the job queue?
+
+No. Jobs, retries and the scheduler use the memory, database or Redis queue.
+The `kafka` feature is a producer and consumer for events. See [Kafka](Kafka.md).
+
 ### Which features should I enable?
 
 Only what you use. The defaults are `logging`, `macros` and `yaml`. Common

@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `rustgeek-kafka` (`kafka` feature): a Kafka producer and consumer for one
+  topic partition. The client does not join consumer groups or store offsets.
+
 ## [1.0.1] - 2026-12-24
 
 ### Fixed

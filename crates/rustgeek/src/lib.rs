@@ -58,6 +58,7 @@
 //! | `cache` | `rustgeek-cache` | caching (`cache` feature) |
 //! | `jobs` | `rustgeek-jobs` | background jobs and scheduling (`jobs` feature) |
 //! | `redis` | `rustgeek-redis` | Redis cache and queue (`redis` feature) |
+//! | `kafka` | `rustgeek-kafka` | Kafka producer and consumer (`kafka` feature) |
 //! | `realtime` | `rustgeek-realtime` | server-sent events and WebSockets (`realtime` feature) |
 //! | `multipart` | `rustgeek-multipart` | form uploads (`multipart` feature) |
 //! | `storage` | `rustgeek-storage` | file storage (`storage` feature) |
@@ -105,6 +106,8 @@ pub use rustgeek_validation as validation;
 pub use rustgeek_cache as cache;
 #[cfg(feature = "jobs")]
 pub use rustgeek_jobs as jobs;
+#[cfg(feature = "kafka")]
+pub use rustgeek_kafka as kafka;
 #[cfg(feature = "multipart")]
 pub use rustgeek_multipart as multipart;
 #[cfg(feature = "realtime")]
