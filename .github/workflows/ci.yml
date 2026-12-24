@@ -63,6 +63,9 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features realtime
       - run: cargo check -p rustgeek --no-default-features --features multipart
       - run: cargo check -p rustgeek --no-default-features --features storage
+      - run: cargo check -p rustgeek --no-default-features --features s3
+      - run: cargo check -p rustgeek --no-default-features --features azure
+      - run: cargo check -p rustgeek --no-default-features --features gcs
 
   test:
     name: Tests (${{ matrix.os }})
@@ -189,6 +192,18 @@ jobs:
           done
           docker exec kafka rpk cluster health | grep -q 'Healthy:.*true'
       - run: cargo test --workspace --all-features
+
+  objects:
+    name: Object storage integration
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Start MinIO, Azurite and a GCS emulator
+        run: scripts/object-test-servers.sh | sed 's/^export //' >> "$GITHUB_ENV"
+      - run: cargo test -p rustgeek-objects --all-features
 
   tls:
     name: TLS to PostgreSQL, MySQL and Redis
