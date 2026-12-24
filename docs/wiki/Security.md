@@ -230,7 +230,7 @@ app.middleware(CrossOriginProtection::new().trust_origin("https://admin.example.
 ```
 
 It rejects state-changing requests and WebSocket handshakes from other sites.
-RustGeek does not provide cookie sessions.
+Cookie sessions are available with the `session` feature. See [Sessions](Sessions.md).
 
 ## Security headers
 

@@ -1535,7 +1535,8 @@ app.middleware(CrossOriginProtection::new().trust_origin("https://admin.example.
 
 It rejects state-changing requests and WebSocket handshakes from other sites,
 using `Sec-Fetch-Site` and `Origin`, without tokens to manage. Cookie sessions
-are not provided.
+are available with the `session` feature: file, cookie, database, Redis,
+Memcached and DynamoDB stores.
 
 See [`authentication`](examples/authentication) for a complete secured API.
 
@@ -1781,6 +1782,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-push`](crates/rustgeek-push) | Firebase Cloud Messaging (`push` feature) |
 | [`rustgeek-pay`](crates/rustgeek-pay) | Stripe and Xendit (`stripe`, `xendit`) |
 | [`rustgeek-telemetry`](crates/rustgeek-telemetry) | OTLP metric export (`telemetry` feature) |
+| [`rustgeek-session`](crates/rustgeek-session) | Cookie sessions (`session` feature) |
 | [`rustgeek-cli`](crates/rustgeek-cli) | The `geek` command line tool |
 
 ```mermaid

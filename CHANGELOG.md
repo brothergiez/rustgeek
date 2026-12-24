@@ -41,6 +41,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   intent or a Xendit invoice, and check the provider callback.
 - `rustgeek-telemetry` (`telemetry` feature): export Prometheus metrics as
   OTLP JSON for Datadog, New Relic and other collectors.
+- `rustgeek-session` (`session` feature): cookie sessions with file, cookie
+  and memory stores. Database and Redis stores turn on with those features.
+  `memcached` and `dynamodb` add those stores. Cookies are `HttpOnly` and
+  signed.
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash

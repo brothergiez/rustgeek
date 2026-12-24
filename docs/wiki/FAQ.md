@@ -229,8 +229,10 @@ a header the proxy sets; see [Rate limiting](Security.md#rate-limiting).
 
 ### Does RustGeek support cookie sessions?
 
-No. Authentication uses the `Authorization` or `x-api-key` header. If you add
-cookie authentication yourself, also add `CrossOriginProtection`.
+Yes. Enable `session` and register `Sessions` middleware. Stores are file,
+cookie, memory, database, Redis, Memcached and DynamoDB. See [Sessions](Sessions.md).
+Browser requests that change state should also use `CrossOriginProtection`.
+Token authentication still uses the `Authorization` or `x-api-key` header.
 
 ## OpenAPI and tooling
 

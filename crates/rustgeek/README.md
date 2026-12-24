@@ -51,6 +51,9 @@ async fn main() -> GeekResult<()> {
 | `stripe` | no | `rustgeek::pay`: Stripe payment intents |
 | `xendit` | no | `rustgeek::pay`: Xendit invoices |
 | `telemetry` | no | `rustgeek::telemetry`: OTLP metric export |
+| `session` | no | `rustgeek::session`: cookie sessions |
+| `memcached` | no | Memcached sessions (implies `session`) |
+| `dynamodb` | no | DynamoDB sessions (implies `session`) |
 
 See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
 documentation.

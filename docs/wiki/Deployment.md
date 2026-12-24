@@ -128,7 +128,8 @@ columns only after no running version reads them.
 - Run several instances behind a load balancer; the application itself keeps no
   request state.
 - Things kept in memory are per instance: the memory cache, the memory job
-  queue, token sessions (unless you implement `TokenStore`) and rate limit
-  counters. Use Redis or the database for anything that must be shared.
+  queue, token sessions (unless you implement `TokenStore`), memory cookie
+  sessions and rate limit counters. Use Redis, the database, Memcached or
+  DynamoDB for anything that must be shared.
 - Scheduled tasks on several instances need `single_instance(..)` with a shared
   cache.
