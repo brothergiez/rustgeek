@@ -15,6 +15,8 @@ mod store;
 
 #[cfg(feature = "database")]
 mod database;
+#[cfg(feature = "memcached")]
+mod memcached;
 #[cfg(feature = "redis")]
 mod redis;
 
@@ -22,6 +24,8 @@ pub use cookie::CookieSessions;
 #[cfg(feature = "database")]
 pub use database::DatabaseSessions;
 pub use error::SessionError;
+#[cfg(feature = "memcached")]
+pub use memcached::MemcachedSessions;
 pub use middleware::Sessions;
 #[cfg(feature = "redis")]
 pub use redis::RedisSessions;
