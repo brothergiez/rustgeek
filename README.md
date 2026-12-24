@@ -25,7 +25,7 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v1.1.0`. The public API is [stable](docs/stability.md): upgrading
+> **Status:** `v1.2.0`. The public API is [stable](docs/stability.md): upgrading
 > within `1.x` does not break your code.
 
 ## Table of contents
