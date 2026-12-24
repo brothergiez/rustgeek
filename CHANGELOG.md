@@ -10,6 +10,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - The minimum supported Rust version is now 1.100.0 (was 1.88).
+- `async-graphql` is 7.2.1, and `object_store` is 0.14.3. Both needed a newer
+  compiler than 1.88.
 - The `pretty` log format writes one line per event. Request logs show the
   method, path, status and latency, without source paths or span dumps.
 

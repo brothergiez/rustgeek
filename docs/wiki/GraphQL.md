@@ -5,10 +5,10 @@ Apollo Client uses this endpoint for queries, mutations and subscriptions.
 ```toml
 [dependencies]
 rustgeek = { version = "1", features = ["graphql"] }
-async-graphql = { version = "=7.0.17", default-features = false }
+async-graphql = { version = "=7.2.1", default-features = false }
 ```
 
-The schema comes from `async-graphql` 7.0.17.
+The schema comes from `async-graphql` 7.2.1.
 
 ```rust
 use std::sync::Arc;

@@ -251,7 +251,7 @@ impl GeekApp {
     /// other page origins.
     ///
     /// Schema macros expand to the `async_graphql` crate. The application
-    /// depends on `async-graphql` 7.0.17 with default features off, and builds
+    /// depends on `async-graphql` 7.2.1 with default features off, and builds
     /// the schema with that crate. `rustgeek::graphql` serves it.
     ///
     /// # Panics

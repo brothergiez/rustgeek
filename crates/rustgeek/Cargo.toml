@@ -145,7 +145,7 @@ tracing-subscriber = { workspace = true, optional = true, features = ["env-filte
 
 [dev-dependencies]
 criterion.workspace = true
-async-graphql = { version = "=7.0.17", default-features = false }
+async-graphql = { version = "=7.2.1", default-features = false }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util"] }
 futures-util.workspace = true
 tokio-tungstenite = { workspace = true, features = ["connect"] }

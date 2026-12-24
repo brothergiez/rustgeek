@@ -28,8 +28,7 @@ rustgeek-core.workspace = true
 rustgeek-storage.workspace = true
 
 futures-util.workspace = true
-# Pinned to 0.14.2. crc-fast stays at 1.9 in Cargo.lock.
-object_store = { version = "=0.14.2", default-features = false, optional = true }
+object_store = { version = "=0.14.3", default-features = false, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

@@ -4,7 +4,7 @@ GraphQL for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 Apollo Client talks to the same endpoint: queries and mutations over HTTP,
 subscriptions over WebSocket.
 
-Schema macros expand to `async-graphql` 7.0.17. Depend on that crate with
+Schema macros expand to `async-graphql` 7.2.1. Depend on that crate with
 default features off.
 
 ```rust,ignore
