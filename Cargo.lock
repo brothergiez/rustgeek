@@ -3763,6 +3763,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustgeek-telemetry"
+version = "1.1.0"
+dependencies = [
+ "chrono",
+ "reqwest 0.12.28",
+ "rustgeek-core",
+ "rustgeek-error",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "rustgeek-testing"
 version = "1.1.0"
 dependencies = [
