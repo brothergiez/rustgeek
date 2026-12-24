@@ -8,8 +8,7 @@ rustgeek = { version = "1", features = ["graphql"] }
 async-graphql = { version = "=7.0.17", default-features = false }
 ```
 
-The schema comes from `async-graphql` 7.0.17. Later 7.2 releases need Rust
-1.89, and RustGeek supports 1.88.
+The schema comes from `async-graphql` 7.0.17.
 
 ```rust
 use std::sync::Arc;

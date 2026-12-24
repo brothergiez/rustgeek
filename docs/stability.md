@@ -21,7 +21,7 @@ releases. CI compares the public API with the previous release using
 - **The `mongodb` feature's driver types.** `rustgeek::database::mongodb`
   re-exports the `mongodb` and `bson` crates; a new major version of either may
   be adopted in a minor release of RustGeek.
-- **The minimum supported Rust version**, currently 1.88.
+- **The minimum supported Rust version**, currently 1.100.0.
 - **Log messages** and their fields, and the text of error messages.
 - **Defaults that protect a server**, such as limits and timeouts, when a safer
   value is needed. The changelog says so.

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **Rust 1.88 or newer**, installed through [rustup](https://rustup.rs). Check
+- **Rust 1.100.0 or newer**, installed through [rustup](https://rustup.rs). Check
   with `rustc --version`.
 - Optionally Docker, to run PostgreSQL, MySQL, MongoDB or Redis locally.
 

@@ -9,7 +9,7 @@
 [![CI](https://github.com/brothergiez/rustgeek/actions/workflows/ci.yml/badge.svg)](https://github.com/brothergiez/rustgeek/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/rustgeek.svg)](https://crates.io/crates/rustgeek)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust 1.100+](https://img.shields.io/badge/rust-1.100%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition 2024](https://img.shields.io/badge/edition-2024-informational.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 
 </div>
@@ -2017,7 +2017,7 @@ cargo test -p rustgeek-postgres -p rustgeek-mysql -p rustgeek-redis --test tls
 scripts/tls-test-servers.sh stop
 ```
 
-The minimum supported Rust version is **1.88** (Rust 2024 edition). `Cargo.lock`
+The minimum supported Rust version is **1.100.0** (Rust 2024 edition). `Cargo.lock`
 tracks the newest dependency releases.
 
 ## Contributing

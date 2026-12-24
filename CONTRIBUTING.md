@@ -5,7 +5,7 @@ Thank you for your interest in RustGeek! This guide explains how to propose chan
 ## Getting started
 
 1. Install Rust through [rustup](https://rustup.rs). The repository pins the stable
-   toolchain in `rust-toolchain.toml`; the minimum supported version is 1.88.
+   toolchain in `rust-toolchain.toml`; the minimum supported version is 1.100.0.
 2. Fork and clone the repository.
 3. Make sure everything builds and passes:
 

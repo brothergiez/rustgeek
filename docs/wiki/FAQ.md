@@ -16,7 +16,7 @@ write middleware as described in [Middleware](Middleware.md).
 
 ### Which Rust version do I need?
 
-Rust 1.88 or newer (edition 2024). The minimum version may rise in a minor
+Rust 1.100.0 or newer (edition 2024). The minimum version may rise in a minor
 release; the changelog says so.
 
 ### Is the API stable?

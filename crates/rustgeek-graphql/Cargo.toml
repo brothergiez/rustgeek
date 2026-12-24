@@ -18,8 +18,7 @@ rustgeek-core.workspace = true
 rustgeek-di.workspace = true
 rustgeek-realtime.workspace = true
 
-# 7.2 requires Rust 1.89; the workspace MSRV is 1.88. The companion crates
-# follow the same pin so Cargo does not pull 7.2 on a newer toolchain.
+# The adapter is pinned to 7.0.17. Companion crates follow the same pin.
 async-graphql = { version = "=7.0.17", default-features = false }
 async-graphql-derive = "=7.0.17"
 async-graphql-parser = "=7.0.17"

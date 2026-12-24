@@ -28,8 +28,7 @@ rustgeek-core.workspace = true
 rustgeek-storage.workspace = true
 
 futures-util.workspace = true
-# 0.14.3 raises the MSRV to 1.95. Stay on 0.14.2 while RustGeek supports 1.88.
-# crc-fast 1.10, pulled in by object_store, needs Rust 1.89; Cargo.lock pins 1.9.
+# Pinned to 0.14.2. crc-fast stays at 1.9 in Cargo.lock.
 object_store = { version = "=0.14.2", default-features = false, optional = true }
 
 [dev-dependencies]

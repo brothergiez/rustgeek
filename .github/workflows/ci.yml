@@ -120,11 +120,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.88
+      - uses: dtolnay/rust-toolchain@1.100.0
       - uses: Swatinem/rust-cache@v2
       # A fresh resolution, as a new project would get, must build.
-      - run: cargo +1.88 update
-      - run: cargo +1.88 check --workspace --all-targets --all-features
+      - run: cargo +1.100.0 update
+      - run: cargo +1.100.0 check --workspace --all-targets --all-features
 
   databases:
     name: Database, Redis, Kafka and RabbitMQ integration
