@@ -19,6 +19,16 @@ rustgeek::logging::init_from_config(&config)?;
   collector parses each line.
 - Without the `logging` feature, install your own `tracing` subscriber.
 
+`pretty` writes one line per event. A request looks like this:
+
+```text
+17:37:35 INFO  GET /docs  200  0.17ms  500c2dec-6e2b-4049-867f-447b4bca9203
+17:37:44 WARN  GET /  404  NOT_FOUND  0.12ms  381799b7-ee2d-48c5-a5b1-181ff2874afc
+```
+
+The time is UTC. `compact` keeps the structured fields on one line, and `json`
+keeps every field for a log collector.
+
 Add `RequestIdMiddleware` and `Logger` to get one event per request:
 
 ```json

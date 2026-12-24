@@ -10,9 +10,17 @@
 //! # }
 //! ```
 
+use std::fmt;
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use rustgeek_config::Config;
 use rustgeek_core::{GeekError, GeekResult};
+use tracing::field::{Field, Visit};
+use tracing::{Event, Subscriber};
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::fmt::format::Writer;
+use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields, FormattedFields};
+use tracing_subscriber::registry::LookupSpan;
 
 use crate::settings::{LogFormat, LoggingSettings};
 
@@ -28,7 +36,7 @@ pub fn init(settings: &LoggingSettings) -> GeekResult<()> {
     };
     let builder = tracing_subscriber::fmt().with_env_filter(filter);
     let result = match settings.format {
-        LogFormat::Pretty => builder.pretty().try_init(),
+        LogFormat::Pretty => builder.event_format(Readable).try_init(),
         LogFormat::Compact => builder.compact().try_init(),
         LogFormat::Json => builder
             .json()
@@ -59,14 +67,289 @@ fn filter(directives: &str) -> GeekResult<EnvFilter> {
     })
 }
 
+/// One line per event, without source paths or span dumps.
+struct Readable;
+
+impl<S, N> FormatEvent<S, N> for Readable
+where
+    S: Subscriber + for<'a> LookupSpan<'a>,
+    N: for<'a> FormatFields<'a> + 'static,
+{
+    fn format_event(
+        &self,
+        ctx: &FmtContext<'_, S, N>,
+        mut writer: Writer<'_>,
+        event: &Event<'_>,
+    ) -> fmt::Result {
+        let mut fields = Fields::default();
+        event.record(&mut fields);
+        let span = request_fields(ctx, event);
+
+        write!(writer, "{} ", clock())?;
+        write_level(&mut writer, event.metadata().level())?;
+
+        if fields.message == "request completed" {
+            write_request(&mut writer, &span, &fields)?;
+        } else {
+            write!(writer, "{}", fields.message)?;
+            for (name, value) in &fields.rest {
+                write!(writer, "  {name}={value}")?;
+            }
+            if let Some(method) = span.get("method") {
+                write!(writer, "  {method}")?;
+                if let Some(path) = span.get("path") {
+                    write!(writer, " {path}")?;
+                }
+            }
+        }
+        if let Some(request_id) = span.get("request_id").filter(|id| *id != "-") {
+            write!(writer, "  {request_id}")?;
+        }
+        writeln!(writer)
+    }
+}
+
+fn write_request(writer: &mut Writer<'_>, span: &Fields, fields: &Fields) -> fmt::Result {
+    let method = span.get("method").unwrap_or("-");
+    let path = span.get("path").unwrap_or("-");
+    write!(writer, "{method} {path}")?;
+    if let Some(status) = fields.get("status") {
+        write!(writer, "  {status}")?;
+    }
+    if let Some(error) = fields.get("error_code").filter(|code| *code != "-") {
+        write!(writer, "  {error}")?;
+    }
+    if let Some(latency) = fields.get("latency_ms") {
+        write!(writer, "  {latency}ms")?;
+    }
+    Ok(())
+}
+
+fn write_level(writer: &mut Writer<'_>, level: &tracing::Level) -> fmt::Result {
+    let label = match *level {
+        tracing::Level::ERROR => "ERROR",
+        tracing::Level::WARN => "WARN ",
+        tracing::Level::INFO => "INFO ",
+        tracing::Level::DEBUG => "DEBUG",
+        tracing::Level::TRACE => "TRACE",
+    };
+    if !writer.has_ansi_escapes() {
+        return write!(writer, "{label}  ");
+    }
+    let color = match *level {
+        tracing::Level::ERROR => "31",
+        tracing::Level::WARN => "33",
+        tracing::Level::INFO => "32",
+        tracing::Level::DEBUG => "34",
+        tracing::Level::TRACE => "35",
+    };
+    write!(writer, "\x1b[{color}m{label}\x1b[0m  ")
+}
+
+fn clock() -> String {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs() % 86_400)
+        .unwrap_or(0);
+    format!(
+        "{:02}:{:02}:{:02}",
+        seconds / 3_600,
+        (seconds % 3_600) / 60,
+        seconds % 60
+    )
+}
+
+fn request_fields<S, N>(ctx: &FmtContext<'_, S, N>, event: &Event<'_>) -> Fields
+where
+    S: Subscriber + for<'a> LookupSpan<'a>,
+    N: for<'a> FormatFields<'a> + 'static,
+{
+    let mut fields = Fields::default();
+    let Some(span) = event
+        .parent()
+        .and_then(|id| ctx.span(id))
+        .or_else(|| ctx.lookup_current())
+    else {
+        return fields;
+    };
+    for span in span.scope() {
+        if span.metadata().name() != "request" {
+            continue;
+        }
+        let extensions = span.extensions();
+        if let Some(formatted) = extensions.get::<FormattedFields<N>>() {
+            fields.absorb(&formatted.fields);
+        }
+    }
+    fields
+}
+
+#[derive(Default)]
+struct Fields {
+    message: String,
+    rest: Vec<(String, String)>,
+}
+
+impl Fields {
+    fn get(&self, name: &str) -> Option<&str> {
+        self.rest
+            .iter()
+            .find(|(field, _)| field == name)
+            .map(|(_, value)| value.as_str())
+    }
+
+    fn insert(&mut self, name: &str, value: String) {
+        let value = unquote(&value);
+        if name == "message" {
+            self.message = value;
+        } else if let Some((_, current)) = self.rest.iter_mut().find(|(field, _)| field == name) {
+            *current = value;
+        } else {
+            self.rest.push((name.to_owned(), value));
+        }
+    }
+
+    /// Reads `name=value` pairs from a formatted span.
+    fn absorb(&mut self, formatted: &str) {
+        let mut rest = formatted.trim();
+        while !rest.is_empty() {
+            let Some((name, after_name)) = rest.split_once('=') else {
+                break;
+            };
+            let name = name.trim();
+            let (value, next) = take_value(after_name.trim_start());
+            self.insert(name, value.to_owned());
+            rest = next.trim_start();
+        }
+    }
+}
+
+impl Visit for Fields {
+    fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
+        self.insert(field.name(), format!("{value:?}"));
+    }
+
+    fn record_str(&mut self, field: &Field, value: &str) {
+        self.insert(field.name(), value.to_owned());
+    }
+
+    fn record_i64(&mut self, field: &Field, value: i64) {
+        self.insert(field.name(), value.to_string());
+    }
+
+    fn record_u64(&mut self, field: &Field, value: u64) {
+        self.insert(field.name(), value.to_string());
+    }
+
+    fn record_f64(&mut self, field: &Field, value: f64) {
+        self.insert(field.name(), format_latency(value));
+    }
+
+    fn record_bool(&mut self, field: &Field, value: bool) {
+        self.insert(field.name(), value.to_string());
+    }
+}
+
+fn format_latency(value: f64) -> String {
+    let mut text = format!("{value:.2}");
+    while text.contains('.') && text.ends_with('0') {
+        text.pop();
+    }
+    if text.ends_with('.') {
+        text.pop();
+    }
+    text
+}
+
+fn unquote(value: &str) -> String {
+    value
+        .strip_prefix('"')
+        .and_then(|value| value.strip_suffix('"'))
+        .unwrap_or(value)
+        .to_owned()
+}
+
+fn take_value(input: &str) -> (&str, &str) {
+    if let Some(quoted) = input.strip_prefix('"')
+        && let Some(end) = quoted.find('"')
+    {
+        return (&input[..=end + 1], &quoted[end + 1..]);
+    }
+    match input.find(' ') {
+        Some(end) => (&input[..end], &input[end..]),
+        None => (input, ""),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct Capture(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Capture {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Capture {
+        type Writer = Capture;
+
+        fn make_writer(&'a self) -> Self::Writer {
+            self.clone()
+        }
+    }
 
     #[test]
     fn parses_filters() {
         assert!(filter("info,rustgeek=debug").is_ok());
         assert!(filter("info,[unterminated").is_err());
+    }
+
+    #[test]
+    fn pretty_request_logs_fit_on_one_line() {
+        let capture = Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .event_format(Readable)
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let span = tracing::info_span!(
+            "request",
+            method = "GET",
+            path = "/docs",
+            request_id = "req-1"
+        );
+        span.in_scope(|| {
+            tracing::info!(
+                status = 200,
+                route = "/docs",
+                latency_ms = 0.167127,
+                remote_addr = "127.0.0.1:52364",
+                error_code = "-",
+                "request completed"
+            );
+        });
+
+        let output = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+        assert_eq!(output.lines().count(), 1, "{output}");
+        assert!(output.contains("INFO"), "{output}");
+        assert!(output.contains("GET /docs"), "{output}");
+        assert!(output.contains("200"), "{output}");
+        assert!(output.contains("0.17ms"), "{output}");
+        assert!(output.contains("req-1"), "{output}");
+        assert!(!output.contains("latency_ms"), "{output}");
+        assert!(!output.contains(" at "), "{output}");
     }
 
     #[test]

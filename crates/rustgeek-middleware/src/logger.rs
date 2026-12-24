@@ -85,7 +85,7 @@ impl Middleware for Logger {
         Box::pin(async move {
             let response = next.run(ctx).instrument(span.clone()).await;
 
-            let latency_ms = started.elapsed().as_secs_f64() * 1000.0;
+            let latency_ms = (started.elapsed().as_secs_f64() * 100.0).round() / 100.0;
             let status = response.status().as_u16();
             let route = response
                 .extensions()

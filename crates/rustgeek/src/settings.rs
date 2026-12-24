@@ -144,7 +144,7 @@ impl Default for LoggingSettings {
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
 pub enum LogFormat {
-    /// Multi-line, human-friendly output for development.
+    /// One line per event, for development.
     #[default]
     Pretty,
     /// Single-line, human-readable output.

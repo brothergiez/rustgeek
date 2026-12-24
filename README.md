@@ -1566,8 +1566,10 @@ RustGeek logs through [`tracing`](https://docs.rs/tracing).
 `rustgeek::logging::init_from_config` installs a subscriber configured by the
 `[logging]` section: `level` accepts any `tracing` filter such as
 `info,my_app=debug`, `RUST_LOG` takes precedence, and `format` is `pretty`, `compact`
-or `json`. Combined with `Logger` and `RequestIdMiddleware`, every log line emitted
-while handling a request carries its request ID. A request with a W3C
+or `json`. `pretty` writes one line per event, such as
+`17:37:35 INFO  GET /health  200  0.74ms`. Combined with `Logger` and
+`RequestIdMiddleware`, every log line emitted while handling a request carries its
+request ID. A request with a W3C
 `traceparent` header also carries its `trace_id`:
 
 ```json

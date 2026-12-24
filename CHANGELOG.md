@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- The `pretty` log format writes one line per event. Request logs show the
+  method, path, status and latency, without source paths or span dumps.
+
 ### Added
 
 - Registering a controller also registers missing concrete `Injectable`
