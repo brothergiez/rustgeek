@@ -7,6 +7,7 @@
 *Build fast. Build safe. Build with Rust.*
 
 [![CI](https://github.com/brothergiez/rustgeek/actions/workflows/ci.yml/badge.svg)](https://github.com/brothergiez/rustgeek/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rustgeek.svg)](https://crates.io/crates/rustgeek)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition 2024](https://img.shields.io/badge/edition-2024-informational.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/)
@@ -108,11 +109,11 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 
 ## Quick start
 
-RustGeek is not yet published on crates.io. Add it as a Git dependency:
+Add RustGeek from crates.io:
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek" }
+rustgeek = { version = "1" }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
@@ -162,7 +163,7 @@ The server stops gracefully on `Ctrl+C` or `SIGTERM`, draining in-flight request
 `geek` creates projects and works on them:
 
 ```bash
-cargo install --git https://github.com/brothergiez/rustgeek rustgeek-cli
+cargo install rustgeek-cli
 
 geek new my-api
 cd my-api
@@ -756,7 +757,7 @@ Repository  ─ data access behind a trait, swappable implementations
 Enable the `openapi` feature and describe the API once:
 
 ```toml
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["openapi"] }
+rustgeek = { version = "1", features = ["openapi"] }
 ```
 
 ```rust
@@ -819,7 +820,7 @@ never depends on them. Enable what you need:
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["postgres"] }
+rustgeek = { version = "1", features = ["postgres"] }
 # or "mysql", or "mongodb" for the MongoDB adapter
 ```
 
@@ -1233,7 +1234,7 @@ come with the `auth` feature:
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["auth"] }
+rustgeek = { version = "1", features = ["auth"] }
 ```
 
 ### Passwords
@@ -1584,7 +1585,7 @@ routing, middleware, extractors and dependency injection, without a TCP listener
 
 ```toml
 [dev-dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["testing"] }
+rustgeek = { version = "1", features = ["testing"] }
 ```
 
 ```rust

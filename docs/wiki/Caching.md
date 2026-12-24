@@ -2,7 +2,7 @@
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["cache"] }
+rustgeek = { version = "1", features = ["cache"] }
 # add "redis" to share the cache between instances
 ```
 

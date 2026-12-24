@@ -4,14 +4,12 @@
 
 - **Rust 1.88 or newer**, installed through [rustup](https://rustup.rs). Check
   with `rustc --version`.
-- **Git.** RustGeek is not yet published on crates.io, so Cargo fetches it from
-  GitHub.
 - Optionally Docker, to run PostgreSQL, MySQL, MongoDB or Redis locally.
 
 ## Install the command line tool
 
 ```bash
-cargo install --git https://github.com/brothergiez/rustgeek rustgeek-cli
+cargo install rustgeek-cli
 ```
 
 This installs the `geek` command. To update it later, run the same command with
@@ -37,12 +35,17 @@ it finishes requests in progress before exiting.
 If you work on RustGeek itself, `geek new my-api --path /path/to/rustgeek` makes
 the project depend on your local checkout.
 
+`geek` 1.0.0 still writes a Git dependency on this repository. That works,
+because the repository is public. To use the crates.io release instead, replace
+the `rustgeek` lines in `Cargo.toml` with `rustgeek = "1"` and
+`rustgeek = { version = "1", features = ["testing"] }`.
+
 ## What a new project contains
 
 ```text
 my-api/
 ├── Cargo.toml           dependencies; rustgeek with the openapi feature
-├── .cargo/config.toml   makes Cargo fetch the Git dependency with your git credentials
+├── .cargo/config.toml   present when the project depends on RustGeek through Git
 ├── geek.toml            configuration
 ├── .env.example         copy to .env for local secrets
 ├── migrations/          SQL migrations
@@ -71,13 +74,9 @@ The smallest possible application, without the project layout:
 ```toml
 # Cargo.toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek" }
+rustgeek = { version = "1" }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-
-# .cargo/config.toml
-[net]
-git-fetch-with-cli = true
 ```
 
 ```rust

@@ -4,7 +4,7 @@ With the `openapi` feature, RustGeek generates an OpenAPI 3.1 document from your
 types and serves it with Swagger UI.
 
 ```toml
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["openapi"] }
+rustgeek = { version = "1", features = ["openapi"] }
 ```
 
 Projects made with `geek new` already enable it.

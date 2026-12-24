@@ -2,7 +2,7 @@
 //!
 //! ```toml
 //! [dev-dependencies]
-//! rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["testing"] }
+//! rustgeek = { version = "1", features = ["testing"] }
 //! ```
 //!
 //! ```

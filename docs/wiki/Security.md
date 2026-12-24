@@ -2,7 +2,7 @@
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["auth"] }
+rustgeek = { version = "1", features = ["auth"] }
 ```
 
 Always serve a public API over HTTPS, either with the [`tls` feature](Deployment.md#tls)

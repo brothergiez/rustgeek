@@ -2,7 +2,7 @@
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["multipart", "storage"] }
+rustgeek = { version = "1", features = ["multipart", "storage"] }
 ```
 
 ## Receiving an upload

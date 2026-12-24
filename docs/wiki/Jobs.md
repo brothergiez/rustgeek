@@ -2,7 +2,7 @@
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["jobs"] }
+rustgeek = { version = "1", features = ["jobs"] }
 ```
 
 Use a job for work that should not hold up a response: sending mail, resizing

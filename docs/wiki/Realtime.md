@@ -2,7 +2,7 @@
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["realtime"] }
+rustgeek = { version = "1", features = ["realtime"] }
 ```
 
 ## Server-sent events

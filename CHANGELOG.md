@@ -9,6 +9,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [1.0.0] - 2026-12-23
 
+Published on [crates.io](https://crates.io/crates/rustgeek).
+
 The *Production release* milestone. The public API is now stable; see
 [stability](docs/stability.md).
 

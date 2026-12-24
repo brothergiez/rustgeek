@@ -3,7 +3,7 @@
 The `geek` command line tool of [RustGeek](https://github.com/brothergiez/rustgeek).
 
 ```bash
-cargo install --git https://github.com/brothergiez/rustgeek.git rustgeek-cli
+cargo install rustgeek-cli
 geek new my-api
 cd my-api
 geek serve

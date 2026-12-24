@@ -41,26 +41,16 @@ migrations table before the first start.
 
 ## Installation
 
-### Why is it not on crates.io?
-
-It has not been published yet. Depend on it through Git:
+### How do I add RustGeek to a project?
 
 ```toml
-rustgeek = { git = "https://github.com/brothergiez/rustgeek" }
+[dependencies]
+rustgeek = "1"
 ```
 
-### Cargo fails to fetch the dependency
-
-Cargo's built-in Git client does not use your SSH keys or credential helpers.
-Tell Cargo to use the `git` command, in `.cargo/config.toml` of your project:
-
-```toml
-[net]
-git-fetch-with-cli = true
-```
-
-Projects made with `geek new` already contain this file. Then check that
-`git ls-remote https://github.com/brothergiez/rustgeek` works in your terminal.
+The crates are on [crates.io](https://crates.io/crates/rustgeek). `geek` 1.0.0
+still creates projects that depend on the Git repository, which is public. Change
+those lines to `rustgeek = "1"` if you want the crates.io release.
 
 ### Which features should I enable?
 

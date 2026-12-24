@@ -8,7 +8,7 @@ RustGeek's own pool and transactions; MongoDB has an adapter.
 
 ```toml
 [dependencies]
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["postgres"] }
+rustgeek = { version = "1", features = ["postgres"] }
 # or features = ["mysql"], or features = ["mongodb"]
 ```
 
@@ -245,7 +245,7 @@ With the `jobs` feature, `DatabaseQueue` stores jobs in PostgreSQL or MySQL. See
 ## MongoDB
 
 ```toml
-rustgeek = { git = "https://github.com/brothergiez/rustgeek", features = ["mongodb"] }
+rustgeek = { version = "1", features = ["mongodb"] }
 ```
 
 ```rust
