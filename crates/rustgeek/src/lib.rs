@@ -62,7 +62,7 @@
 //! | `rabbitmq` | `rustgeek-rabbitmq` | RabbitMQ publisher and consumer (`rabbitmq` feature) |
 //! | `realtime` | `rustgeek-realtime` | server-sent events and WebSockets (`realtime` feature) |
 //! | `multipart` | `rustgeek-multipart` | form uploads (`multipart` feature) |
-//! | `storage` | `rustgeek-storage` | file storage (`storage` feature) |
+//! | `storage` | `rustgeek-storage`, `rustgeek-objects` | file storage (`storage` feature; `s3`, `azure` and `gcs` add object stores) |
 //!
 //! [`GeekApp`] is the application kernel: it owns the route table, the shared
 //! state, the service container and the configuration, and turns into a
@@ -118,7 +118,7 @@ pub use rustgeek_realtime as realtime;
 #[cfg(feature = "redis")]
 pub use rustgeek_redis as redis;
 #[cfg(feature = "storage")]
-pub use rustgeek_storage as storage;
+pub mod storage;
 
 pub use rustgeek_core::{
     AppState, Body, BoxError, BoxFuture, Bytes, ErrorInfo, Extensions, GeekError, GeekResult,

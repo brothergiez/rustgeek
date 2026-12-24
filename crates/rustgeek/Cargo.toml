@@ -55,6 +55,12 @@ realtime = ["dep:rustgeek-realtime"]
 multipart = ["dep:rustgeek-multipart"]
 ## File storage, in `rustgeek::storage`.
 storage = ["dep:rustgeek-storage"]
+## Amazon S3, MinIO, DigitalOcean Spaces and Aliyun OSS, in `rustgeek::storage`.
+s3 = ["storage", "dep:rustgeek-objects", "rustgeek-objects/s3"]
+## Azure Blob Storage, in `rustgeek::storage`.
+azure = ["storage", "dep:rustgeek-objects", "rustgeek-objects/azure"]
+## Google Cloud Storage, in `rustgeek::storage`.
+gcs = ["storage", "dep:rustgeek-objects", "rustgeek-objects/gcs"]
 ## Serving HTTPS.
 tls = ["rustgeek-http/tls"]
 
@@ -77,6 +83,7 @@ rustgeek-mongodb = { workspace = true, optional = true }
 rustgeek-multipart = { workspace = true, optional = true }
 rustgeek-mssql = { workspace = true, optional = true }
 rustgeek-mysql = { workspace = true, optional = true }
+rustgeek-objects = { workspace = true, optional = true }
 rustgeek-rabbitmq = { workspace = true, optional = true }
 rustgeek-openapi = { workspace = true, optional = true }
 rustgeek-postgres = { workspace = true, optional = true }
