@@ -1,0 +1,39 @@
+[package]
+name = "rustgeek-objects"
+description = "S3, Azure Blob and Google Cloud Storage for the RustGeek framework"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = []
+## Amazon S3 and S3-compatible stores: MinIO, DigitalOcean Spaces, Aliyun OSS.
+s3 = ["dep:object_store", "object_store/aws"]
+## Azure Blob Storage.
+azure = ["dep:object_store", "object_store/azure"]
+## Google Cloud Storage.
+gcs = ["dep:object_store", "object_store/gcp"]
+
+[dependencies]
+rustgeek-core.workspace = true
+rustgeek-storage.workspace = true
+
+futures-util.workspace = true
+# 0.14.3 raises the MSRV to 1.95. Stay on 0.14.2 while RustGeek supports 1.88.
+# crc-fast 1.10, pulled in by object_store, needs Rust 1.89; Cargo.lock pins 1.9.
+object_store = { version = "=0.14.2", default-features = false, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

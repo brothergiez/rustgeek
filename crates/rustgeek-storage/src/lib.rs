@@ -1,7 +1,8 @@
 //! File storage for RustGeek.
 //!
 //! [`Storage`] is where an application keeps files: [`LocalStorage`] on disk,
-//! [`MemoryStorage`] in tests, or your own implementation for an object store.
+//! [`MemoryStorage`] in tests. Object stores such as S3 live in
+//! `rustgeek-objects`.
 //! Content is streamed in both directions.
 //!
 //! ```
