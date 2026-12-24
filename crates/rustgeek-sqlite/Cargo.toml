@@ -1,0 +1,25 @@
+[package]
+name = "rustgeek-sqlite"
+description = "SQLite driver for the RustGeek database layer"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+rustgeek-database.workspace = true
+
+rusqlite = { version = "0.37", default-features = false, features = ["bundled"] }
+tokio = { workspace = true, features = ["rt"] }
+
+[dev-dependencies]
+serde = { workspace = true, features = ["derive"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
