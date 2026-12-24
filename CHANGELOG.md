@@ -17,6 +17,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `rustgeek-mssql` (`mssql` feature): a SQL Server driver. Statements use
   `@P1` placeholders, and `returning` renders `OUTPUT`. The database job
   queue stays on PostgreSQL and MySQL.
+- `rustgeek-rabbitmq` (`rabbitmq` feature): declare a queue, publish, and
+  consume with acknowledgement. Background jobs stay on the memory,
+  database and Redis queues.
 - Registering a controller also registers missing concrete `Injectable`
   services that the controller depends on.
 - `geek new` writes `.geek/manifest.toml`, with the template version and a hash
