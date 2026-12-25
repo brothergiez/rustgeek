@@ -14,10 +14,10 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 
 [workspace.dependencies]
 # Internal crates
-rustgeek = { path = "crates/rustgeek", version = "=1.2.1" }
+rustgeek = { path = "crates/rustgeek", version = "=1.2.2" }
 rustgeek-auth = { path = "crates/rustgeek-auth", version = "=1.2.1" }
 rustgeek-cache = { path = "crates/rustgeek-cache", version = "=1.2.1" }
-rustgeek-cloud = { path = "crates/rustgeek-cloud", version = "=1.2.1", default-features = false }
+rustgeek-cloud = { path = "crates/rustgeek-cloud", version = "=1.2.2", default-features = false }
 rustgeek-core = { path = "crates/rustgeek-core", version = "=1.2.0" }
 rustgeek-config = { path = "crates/rustgeek-config", version = "=1.2.0", default-features = false }
 rustgeek-context = { path = "crates/rustgeek-context", version = "=1.2.0" }
@@ -37,17 +37,17 @@ rustgeek-mssql = { path = "crates/rustgeek-mssql", version = "=1.2.0" }
 rustgeek-mysql = { path = "crates/rustgeek-mysql", version = "=1.2.0" }
 rustgeek-multipart = { path = "crates/rustgeek-multipart", version = "=1.2.1" }
 rustgeek-oauth = { path = "crates/rustgeek-oauth", version = "=1.2.0" }
-rustgeek-objects = { path = "crates/rustgeek-objects", version = "=1.2.0", default-features = false }
+rustgeek-objects = { path = "crates/rustgeek-objects", version = "=1.2.1", default-features = false }
 rustgeek-openapi = { path = "crates/rustgeek-openapi", version = "=1.2.1" }
-rustgeek-pay = { path = "crates/rustgeek-pay", version = "=1.2.0", default-features = false }
+rustgeek-pay = { path = "crates/rustgeek-pay", version = "=1.2.1", default-features = false }
 rustgeek-postgres = { path = "crates/rustgeek-postgres", version = "=1.2.0" }
 rustgeek-push = { path = "crates/rustgeek-push", version = "=1.2.0" }
 rustgeek-rabbitmq = { path = "crates/rustgeek-rabbitmq", version = "=1.2.0" }
-rustgeek-search = { path = "crates/rustgeek-search", version = "=1.2.0", default-features = false }
+rustgeek-search = { path = "crates/rustgeek-search", version = "=1.2.1", default-features = false }
 rustgeek-telemetry = { path = "crates/rustgeek-telemetry", version = "=1.2.0" }
 rustgeek-realtime = { path = "crates/rustgeek-realtime", version = "=1.2.1" }
 rustgeek-redis = { path = "crates/rustgeek-redis", version = "=1.2.1" }
-rustgeek-sqlite = { path = "crates/rustgeek-sqlite", version = "=1.2.0" }
+rustgeek-sqlite = { path = "crates/rustgeek-sqlite", version = "=1.2.1" }
 rustgeek-router = { path = "crates/rustgeek-router", version = "=1.2.0" }
 rustgeek-serializer = { path = "crates/rustgeek-serializer", version = "=1.2.0" }
 rustgeek-session = { path = "crates/rustgeek-session", version = "=1.2.1", default-features = false }

@@ -2,7 +2,7 @@
 name = "rustgeek"
 description = "A native, modular, async-first REST API framework for Rust"
 readme = "README.md"
-version = "1.2.1"
+version = "1.2.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

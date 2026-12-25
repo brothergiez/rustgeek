@@ -2,7 +2,7 @@
 name = "rustgeek-sqlite"
 description = "SQLite driver for the RustGeek database layer"
 readme = "README.md"
-version.workspace = true
+version = "1.2.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
