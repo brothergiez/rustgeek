@@ -7,6 +7,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `rustgeek-http-client` (`http-client` feature): send outbound HTTP requests,
+  including JSON and form `POST`, with a timeout. A status outside `2xx` is an
+  error unless the caller asks to keep that response.
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed

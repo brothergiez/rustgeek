@@ -60,6 +60,12 @@ The `rabbitmq` feature publishes to a queue and consumes with acknowledgement.
 See [RabbitMQ](RabbitMQ.md). SQS can carry jobs when `[queue] connection` is
 `sqs`.
 
+### How do I call another HTTP server?
+
+Enable the `http-client` feature and use `rustgeek::http_client::HttpClient`.
+See [Adapters](Adapters.md#http-client). `rustgeek-http` is the server
+transport, not the client.
+
 ### Can I send email, search documents or take payments?
 
 Yes. Enable `mail`, `meilisearch` or `elasticsearch`, `oauth`, `sqs`,
