@@ -46,6 +46,7 @@ pub enum CloudError {
     Invalid(String),
 }
 
+#[cfg(any(feature = "sqs", feature = "pubsub", feature = "servicebus"))]
 impl CloudError {
     pub(crate) fn backend(error: impl Into<BoxError>) -> Self {
         Self::Backend(error.into())
@@ -85,6 +86,7 @@ impl From<CloudError> for GeekError {
     }
 }
 
+#[cfg(any(feature = "sqs", feature = "pubsub", feature = "servicebus"))]
 pub(crate) fn required(name: &str, value: &str) -> Result<(), CloudError> {
     if value.trim().is_empty() {
         Err(CloudError::invalid(format!("{name} must not be empty")))
@@ -93,6 +95,7 @@ pub(crate) fn required(name: &str, value: &str) -> Result<(), CloudError> {
     }
 }
 
+#[cfg(any(feature = "sqs", feature = "pubsub", feature = "servicebus"))]
 pub(crate) fn client() -> Result<reqwest::Client, CloudError> {
     reqwest::Client::builder()
         .build()

@@ -14,6 +14,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `rustgeek-sqlite` bundles a patched SQLite, closing CVE-2026-119375.
 - `geek make:seed` and `geek make:migration` print generated paths with
   forward slashes on Windows.
+- `rustgeek-cloud` builds with warnings denied when no queue feature is enabled.
 
 ## [1.2.1] - 2026-12-25
 
