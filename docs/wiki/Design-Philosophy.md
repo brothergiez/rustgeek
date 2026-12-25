@@ -293,3 +293,7 @@ at startup.
 - The test client calls the kernel in process. It does not open a TCP socket.
 
 Enabling `mysql` does not pull in mail, search or a job queue.
+
+[rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample) is a
+standalone application that follows this split: controllers, services and
+repositories, with MySQL, authentication and OpenAPI enabled as features.

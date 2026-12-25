@@ -35,7 +35,7 @@ documentation.
 ## Reference
 
 - [Command line tool](CLI.md): every `geek` command.
-- [Examples](Examples.md): the applications in `examples/`.
+- [Examples](Examples.md): the applications in `examples/`, and the standalone [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample).
 - [FAQ](FAQ.md): short answers to common questions.
 - [Deployment](../deployment.md), [stability](../stability.md) and the
   [security policy](../../SECURITY.md) in the repository.

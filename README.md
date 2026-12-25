@@ -2103,6 +2103,8 @@ numbers, the hardware they come from and how to reproduce them are in
 - [Wiki](docs/wiki/Home.md): step-by-step guides to every feature, and a FAQ.
 - [Design philosophy](docs/wiki/Design-Philosophy.md): principles, layers and the
   request, error, startup and dependency flows.
+- [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample): a
+  standalone application built with the framework.
 - [Deployment](docs/deployment.md): containers, configuration, proxies, health
   checks, shutdown and migrations.
 - [Stability](docs/stability.md): what Semantic Versioning covers.
@@ -2122,6 +2124,21 @@ numbers, the hardware they come from and how to reproduce them are in
 | [`media-api`](examples/media-api) | Uploads stored on disk and processed by a background job, a scheduled cleanup, response caching, server-sent events and a WebSocket; Redis optional | `cargo run -p media-api` |
 | [`authentication`](examples/authentication) | A secured API: registration, login, refresh token rotation, role and permission guards, ownership checks, API keys, CORS and rate limiting | `ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-me-please cargo run -p authentication` |
 
+The examples above live in this repository. A standalone application that uses
+the published framework is
+[rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample):
+a layered API with MySQL, migrations, seeds, registration, login, refresh
+tokens, health checks, OpenAPI and in-process tests.
+
+```bash
+git clone https://github.com/brothergiez/rustgeek-api-sample.git
+cd rustgeek-api-sample
+# set DATABASE_URL and JWT_SECRET in .env
+geek migrate
+geek seed
+geek serve
+```
+
 ## Roadmap
 
 | Version | Milestone | Highlights | Status |
@@ -2134,6 +2151,11 @@ numbers, the hardware they come from and how to reproduce them are in
 | `v0.6.0` | Developer tooling | `geek` CLI, scaffolding, procedural macros, OpenAPI, testing utilities | ✅ Done |
 | `v0.7.0` | Advanced features | Redis, caching, background jobs, scheduler, SSE, WebSocket, multipart, file storage | ✅ Done |
 | `v1.0.0` | Production release | Security review, TLS, observability, benchmarks, documentation, API stability | ✅ Done |
+| `v1.1.0` | Messaging | Kafka producer and consumer | ✅ Done |
+| `v1.2.0` | Integrations | GraphQL, SQLite, SQL Server, RabbitMQ, sessions, mail, search, OAuth, cloud queues, push, payments, object storage, seeds and `geek upgrade` | ✅ Done |
+
+Patch releases after `v1.2.0`, including `v1.2.2`, are listed in the
+[changelog](CHANGELOG.md).
 
 ## Development
 

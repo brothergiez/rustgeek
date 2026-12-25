@@ -11,6 +11,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The README and wiki describe the design philosophy and the request, error,
   startup and dependency flows with Mermaid diagrams.
+- The README and wiki link to
+  [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample), a
+  standalone application built with the framework.
+- The README roadmap includes `v1.1.0` and `v1.2.0`.
 
 ## [1.2.2] - 2026-12-26
 
