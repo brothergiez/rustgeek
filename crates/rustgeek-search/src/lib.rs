@@ -28,6 +28,7 @@ pub enum SearchError {
     Invalid(String),
 }
 
+#[cfg(any(feature = "meilisearch", feature = "elasticsearch"))]
 impl SearchError {
     pub(crate) fn backend(error: impl Into<BoxError>) -> Self {
         Self::Backend(error.into())
@@ -67,6 +68,7 @@ impl From<SearchError> for GeekError {
     }
 }
 
+#[cfg(any(feature = "meilisearch", feature = "elasticsearch"))]
 pub(crate) fn required(name: &str, value: &str) -> Result<(), SearchError> {
     if value.trim().is_empty() {
         Err(SearchError::invalid(format!("{name} must not be empty")))
@@ -75,6 +77,7 @@ pub(crate) fn required(name: &str, value: &str) -> Result<(), SearchError> {
     }
 }
 
+#[cfg(any(feature = "meilisearch", feature = "elasticsearch"))]
 pub(crate) fn client() -> Result<reqwest::Client, SearchError> {
     reqwest::Client::builder()
         .build()
@@ -83,13 +86,11 @@ pub(crate) fn client() -> Result<reqwest::Client, SearchError> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn rejects_an_empty_url() {
         #[cfg(feature = "meilisearch")]
-        assert!(Meilisearch::new("", "key").is_err());
+        assert!(super::Meilisearch::new("", "key").is_err());
         #[cfg(feature = "elasticsearch")]
-        assert!(Elasticsearch::new("", None).is_err());
+        assert!(super::Elasticsearch::new("", None).is_err());
     }
 }

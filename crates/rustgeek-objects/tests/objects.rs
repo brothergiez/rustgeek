@@ -3,11 +3,15 @@
 //! Each backend runs when its variables are set; otherwise that test is skipped.
 #![allow(missing_docs)]
 
+#[cfg(any(feature = "s3", feature = "azure", feature = "gcs"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(any(feature = "s3", feature = "azure", feature = "gcs"))]
 use rustgeek_core::Body;
+#[cfg(any(feature = "s3", feature = "azure", feature = "gcs"))]
 use rustgeek_storage::Storage;
 
+#[cfg(any(feature = "s3", feature = "azure", feature = "gcs"))]
 fn unique(prefix: &str) -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -16,6 +20,7 @@ fn unique(prefix: &str) -> String {
     format!("{prefix}/{nanos}.txt")
 }
 
+#[cfg(any(feature = "s3", feature = "azure", feature = "gcs"))]
 async fn round_trip(storage: &dyn Storage) {
     let key = unique("geek");
     assert!(!storage.exists(&key).await.unwrap());

@@ -39,6 +39,7 @@ pub enum PayError {
     Invalid(String),
 }
 
+#[cfg(any(feature = "stripe", feature = "xendit"))]
 impl PayError {
     pub(crate) fn backend(error: impl Into<BoxError>) -> Self {
         Self::Backend(error.into())
@@ -78,6 +79,7 @@ impl From<PayError> for GeekError {
     }
 }
 
+#[cfg(any(feature = "stripe", feature = "xendit"))]
 pub(crate) fn required(name: &str, value: &str) -> Result<(), PayError> {
     if value.trim().is_empty() {
         Err(PayError::invalid(format!("{name} must not be empty")))
@@ -86,12 +88,14 @@ pub(crate) fn required(name: &str, value: &str) -> Result<(), PayError> {
     }
 }
 
+#[cfg(any(feature = "stripe", feature = "xendit"))]
 pub(crate) fn client() -> Result<reqwest::Client, PayError> {
     reqwest::Client::builder()
         .build()
         .map_err(PayError::backend)
 }
 
+#[cfg(any(feature = "stripe", feature = "xendit"))]
 pub(crate) fn same_secret(left: &str, right: &str) -> bool {
     use subtle::ConstantTimeEq;
     left.as_bytes().ct_eq(right.as_bytes()).into()

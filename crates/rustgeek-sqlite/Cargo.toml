@@ -14,7 +14,7 @@ categories.workspace = true
 [dependencies]
 rustgeek-database.workspace = true
 
-rusqlite = { version = "0.37", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 tokio = { workspace = true, features = ["rt"] }
 
 [dev-dependencies]

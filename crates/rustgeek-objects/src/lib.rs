@@ -29,6 +29,7 @@ pub use s3::{S3Config, S3Storage};
 
 #[cfg(test)]
 mod tests {
+    #[cfg(any(feature = "s3", feature = "azure", feature = "gcs"))]
     use rustgeek_storage::StorageError;
 
     #[cfg(feature = "s3")]

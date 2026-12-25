@@ -84,6 +84,7 @@ impl Sqs {
     }
 
     /// Receives one message without waiting, hidden for `visibility_seconds`.
+    #[cfg(feature = "jobs")]
     pub(crate) async fn receive_job(
         &self,
         visibility_seconds: u32,
@@ -126,6 +127,7 @@ impl Sqs {
         if receipt.is_empty() {
             return Ok(None);
         }
+        #[cfg(feature = "jobs")]
         let receives = message
             .pointer("/Attributes/ApproximateReceiveCount")
             .and_then(|value| value.as_str())
@@ -134,11 +136,13 @@ impl Sqs {
         Ok(Some(Received {
             body: text,
             receipt,
+            #[cfg(feature = "jobs")]
             receives,
         }))
     }
 
     /// Hides a received message for `seconds`, or makes it visible again with `0`.
+    #[cfg(feature = "jobs")]
     pub(crate) async fn change_visibility(
         &self,
         receipt: &str,
@@ -158,6 +162,7 @@ impl Sqs {
     }
 
     /// Approximate visible and in-flight message counts.
+    #[cfg(feature = "jobs")]
     pub(crate) async fn approximate_counts(&self) -> Result<(u64, u64), CloudError> {
         let body = self
             .call(
@@ -246,6 +251,7 @@ impl Sqs {
 pub(crate) struct Received {
     pub(crate) body: String,
     pub(crate) receipt: String,
+    #[cfg(feature = "jobs")]
     pub(crate) receives: u32,
 }
 

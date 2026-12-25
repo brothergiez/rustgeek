@@ -196,7 +196,8 @@ fn map_error(error: rusqlite::Error) -> DbError {
         return DbError::Driver(Box::new(error));
     };
     let message = message.clone().unwrap_or_else(|| error.to_string());
-    let kind = match failure.extended_code {
+    let extended_code = failure.extended_code.get();
+    let kind = match extended_code {
         rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE | rusqlite::ffi::SQLITE_CONSTRAINT_PRIMARYKEY => {
             ConstraintKind::Unique
         }
@@ -204,9 +205,9 @@ fn map_error(error: rusqlite::Error) -> DbError {
         rusqlite::ffi::SQLITE_CONSTRAINT_NOTNULL => ConstraintKind::NotNull,
         rusqlite::ffi::SQLITE_CONSTRAINT_CHECK => ConstraintKind::Check,
         _ if failure.code == ErrorCode::ConstraintViolation => {
-            return DbError::query(Some(failure.extended_code.to_string()), message);
+            return DbError::query(Some(extended_code.to_string()), message);
         }
-        _ => return DbError::query(Some(failure.extended_code.to_string()), message),
+        _ => return DbError::query(Some(extended_code.to_string()), message),
     };
     DbError::constraint(kind, constraint_name(kind, &message), message)
 }
@@ -240,7 +241,6 @@ impl Connection for SqliteConnection {
                 let mut stmt = conn.prepare(&sql).map_err(map_error)?;
                 let columns: Arc<[String]> = stmt
                     .column_names()
-                    .into_iter()
                     .map(str::to_owned)
                     .collect::<Vec<_>>()
                     .into();
