@@ -12,8 +12,8 @@ const DIRECTORY: &str = "seeds";
 pub(crate) fn create(project: &Project, name: &str) -> Result<()> {
     let path = Seeder::create(project.root.join(DIRECTORY), name)?;
     let path = path.strip_prefix(&project.root).unwrap_or(&path);
-    println!("created {}", path.display());
     let recorded = path.to_string_lossy().replace('\\', "/");
+    println!("created {recorded}");
     crate::manifest::record_created(&project.root, &[recorded.as_str()], "make:seed")?;
     Ok(())
 }
