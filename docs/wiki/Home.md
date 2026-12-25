@@ -20,7 +20,7 @@ documentation.
 11. [Sessions](Sessions.md): cookie sessions in a file, cookie, database, Redis, Memcached or DynamoDB.
 12. [OpenAPI](OpenAPI.md): documenting the API and Swagger UI.
 13. [Caching](Caching.md): memory and Redis, response caching.
-14. [Background jobs and scheduling](Jobs.md): queues, workers, retries, cron.
+14. [Background jobs and scheduling](Jobs.md): queues, workers, retries, cron, and the production worker.
 15. [Kafka](Kafka.md): produce and consume events on one topic partition.
 16. [RabbitMQ](RabbitMQ.md): publish to a queue and consume with acknowledgement.
 17. [Adapters](Adapters.md): email, search, third-party login, cloud queues, push, payments and OTLP export.
@@ -29,7 +29,7 @@ documentation.
 20. [Uploads and file storage](Uploads.md): multipart forms, local disks, S3, Azure Blob and Google Cloud Storage.
 21. [Testing](Testing.md): the in-process test client.
 22. [Logging and observability](Observability.md): logs, metrics, health checks.
-23. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.
+23. [Deployment](Deployment.md): containers, proxies, TLS, shutdown, and the queue worker.
 
 ## Reference
 

@@ -109,6 +109,32 @@ left. Give the orchestrator more time than that:
 terminationGracePeriodSeconds: 40
 ```
 
+## Queue worker
+
+`geek queue:work` runs `cargo run` and is the command for development. In
+production, build the release binary and start that binary as a second process
+with `RUSTGEEK_QUEUE_WORK=1`. The generated `main` then runs the worker instead
+of the HTTP server.
+
+The queue connection must be `database`, `redis` or `sqs`. `sync` runs jobs
+during the request, and `memory` keeps jobs inside the process that dispatched
+them. The API and the worker load the same `[queue]` settings from the working
+directory.
+
+```bash
+geek build --release
+GEEK_PROFILE=production ./target/release/my-api
+GEEK_PROFILE=production RUSTGEEK_QUEUE_WORK=1 ./target/release/my-api
+```
+
+Run the worker under its own service manager or container. On `SIGTERM` it
+stops taking jobs and waits up to 30 seconds for jobs already running. Set the
+stop timeout above that, for example `TimeoutStopSec=40` in systemd or
+`terminationGracePeriodSeconds: 40` in Kubernetes.
+
+The unit files, the queue settings and the development command are in
+[Background jobs and scheduling](Jobs.md#running-the-worker-in-production).
+
 ## Migrations
 
 Run migrations once per release, before the new version serves traffic:

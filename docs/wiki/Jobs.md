@@ -121,6 +121,137 @@ geek queue:forget <id>
 `geek queue:work` does nothing while the connection is `sync`, because those
 jobs already ran during dispatch.
 
+## Running the worker in production
+
+`geek queue:work` is the development command. It loads `[queue]`, then runs
+`cargo run` with `RUSTGEEK_QUEUE_WORK=1`. A generated `src/main.rs` checks that
+variable:
+
+```rust
+if std::env::var_os("RUSTGEEK_QUEUE_WORK").is_some() {
+    return my_api::jobs::work(config, queue).await;
+}
+my_api::app::build(config, queue)?.run().await?;
+```
+
+Without the variable, the same binary serves HTTP. With it, `jobs::work` builds
+the application, registers the jobs, and runs the worker until `Ctrl+C` or
+`SIGTERM`. On shutdown the worker stops reserving jobs and waits up to 30
+seconds for jobs already running. Jobs that do not finish in that time stay
+unacknowledged and run again.
+
+A separate worker process needs a queue that other processes can see:
+
+| Connection | Separate worker |
+|---|---|
+| `database` | Yes. PostgreSQL or MySQL, same URL as the API. `connect` creates `geek_jobs`. |
+| `redis` | Yes. `queue.url` or `REDIS_URL`. |
+| `sqs` | Yes. The SQS settings, plus `DATABASE_URL` so failed jobs can be listed. |
+| `memory` | No. The jobs live in the process that dispatched them. |
+| `sync` | No worker. The job already ran during dispatch. |
+
+Build the release binary, and put `geek.toml`, the profile overlay and the
+environment next to the directory the process starts in. `Config::load()` reads
+them from the working directory.
+
+```bash
+cargo build --release --locked
+```
+
+```toml
+# geek.production.toml
+[queue]
+connection = "database"
+name = "default"
+
+[logging]
+level = "info"
+format = "json"
+```
+
+Start the worker with the release binary:
+
+```bash
+GEEK_PROFILE=production RUSTGEEK_QUEUE_WORK=1 ./target/release/my-api
+```
+
+The HTTP server is the same binary without `RUSTGEEK_QUEUE_WORK`. Both
+processes must load the same `[queue]` name and connection. Several worker
+processes may share one queue.
+
+### systemd
+
+Install the binary and configuration under `/opt/my-api`, owned by the service
+user. The HTTP unit and the worker unit differ only by
+`RUSTGEEK_QUEUE_WORK`.
+
+`/etc/systemd/system/my-api.service`:
+
+```ini
+[Unit]
+Description=My API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=my-api
+Group=my-api
+WorkingDirectory=/opt/my-api
+Environment=GEEK_PROFILE=production
+EnvironmentFile=-/opt/my-api/.env
+ExecStart=/opt/my-api/my-api
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/systemd/system/my-api-worker.service`:
+
+```ini
+[Unit]
+Description=My API queue worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=my-api
+Group=my-api
+WorkingDirectory=/opt/my-api
+Environment=GEEK_PROFILE=production
+Environment=RUSTGEEK_QUEUE_WORK=1
+EnvironmentFile=-/opt/my-api/.env
+ExecStart=/opt/my-api/my-api
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now my-api my-api-worker
+sudo journalctl -u my-api-worker -f
+```
+
+`TimeoutStopSec=40` is longer than the worker drain, which defaults to 30
+seconds. systemd sends `SIGTERM`, and the worker finishes the jobs already in
+progress. The production server does not need `geek` or `cargo`.
+
+A container runs the worker the same way: the same image, the same
+configuration, and `RUSTGEEK_QUEUE_WORK=1` on the worker container. Give the
+worker a stop grace period longer than 30 seconds.
+
+The deployment checklist is in [Deployment](Deployment.md#queue-worker).
+
 - A job that fails, panics or times out is retried with exponential backoff, up
   to `MAX_ATTEMPTS`.
 - Return `Permanent::new(error)` to give up without retrying, for example when

@@ -113,6 +113,10 @@ migrations. `redis` uses `queue.url` or `REDIS_URL`. `sqs` uses `queue.region`,
 `queue.queue_url`, `queue.access_key` and `queue.secret_key`. Failed SQS jobs
 are listed from the database, so set `DATABASE_URL` as well.
 
+`geek queue:work` runs `cargo run` with `RUSTGEEK_QUEUE_WORK=1`. Use it while
+developing. In production, start the release binary with that variable instead.
+See [Running the worker in production](Jobs.md#running-the-worker-in-production).
+
 ## Inspection
 
 ### `geek routes`

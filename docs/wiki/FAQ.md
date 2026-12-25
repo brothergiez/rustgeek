@@ -171,6 +171,13 @@ in the environment win. `geek migrate` reads it too.
 Set `GEEK_PROFILE=production`; `geek.production.toml` is then merged over
 `geek.toml`.
 
+### How do I run the queue worker in production?
+
+Build the release binary and start it with `RUSTGEEK_QUEUE_WORK=1`. That is the
+same process `geek queue:work` starts during development. The queue connection
+must be `database`, `redis` or `sqs`. Unit files and shutdown timing are in
+[Running the worker in production](Jobs.md#running-the-worker-in-production).
+
 ### Startup fails with a configuration error
 
 The message names the file, line, key or variable at fault. Often a required

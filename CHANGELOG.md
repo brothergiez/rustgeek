@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Documentation
+
+- The wiki describes how to run the queue worker in production, including
+  systemd units and `RUSTGEEK_QUEUE_WORK`.
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed
