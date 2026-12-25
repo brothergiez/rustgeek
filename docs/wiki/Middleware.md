@@ -2,6 +2,8 @@
 
 Middleware wraps request handling. It can run code before the handler, answer
 early with its own response, and inspect or change the response on the way out.
+The place of middleware in the full request is in
+[Design philosophy](Design-Philosophy.md).
 
 ## Writing middleware
 
@@ -50,9 +52,15 @@ middleware also runs for requests that match no route, so it sees `404` and
 `405` responses. Register `Metrics` first so that it measures everything,
 including the time other middleware takes.
 
-```text
-Request → Metrics → RequestId → Logger → group middleware → route middleware → handler
-Response ← ──────────────────────────────────────────────────────────────────────────
+```mermaid
+flowchart LR
+    Request --> Metrics --> RequestId --> Logger --> Group[Group middleware] --> Route[Route middleware] --> Handler
+    Handler --> Route
+    Route --> Group
+    Group --> Logger
+    Logger --> RequestId
+    RequestId --> Metrics
+    Metrics --> Response
 ```
 
 ## Passing data to handlers

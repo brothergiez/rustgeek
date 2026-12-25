@@ -28,8 +28,175 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 > **Status:** `v1.2.2`. The public API is [stable](docs/stability.md): upgrading
 > within `1.x` does not break your code.
 
+## Design philosophy
+
+RustGeek is a full-featured REST framework whose core stays small, explicit and
+independent of optional services. The same rules shape the public API and the
+request path.
+
+| Principle | What it means in RustGeek |
+|---|---|
+| Native | Routing, request context, handlers, middleware and the kernel are RustGeek's own. Tokio, Hyper and Serde are the low-level infrastructure. |
+| Async first | Request handling is non-blocking. Handlers are `async fn`s, and the server drains in-flight requests on shutdown. |
+| Type safety | Extractors, validation and dependency injection fail from types, before or as the handler runs. |
+| Modular | Databases, auth, jobs and adapters are optional features. The core crates do not depend on them. |
+| Secure by default | Server errors hide internals. Passwords, tokens, CORS and rate limits have safe defaults. |
+| Observable | Each request can carry a request id, structured logs and metrics. |
+| Explicit ownership | Shared state and services are registered with a lifetime: instance, singleton, request scope or transient. |
+| Stable surface | The public API follows Semantic Versioning from `1.0.0`. |
+
+```mermaid
+flowchart TB
+    Client[HTTP client]
+
+    subgraph Core["Core"]
+        Transport[rustgeek-http]
+        Kernel[GeekApp kernel]
+        Router[Router]
+        Middleware[Middleware]
+        Handler[Handler and extractors]
+    end
+
+    subgraph App["Application layer"]
+        Controller[Controllers]
+        DI[Dependency injection]
+        Validation[Validation]
+        Service[Your services]
+    end
+
+    subgraph Optional["Optional features"]
+        Auth[Auth and sessions]
+        Database[Database]
+        Jobs[Jobs and cache]
+        Adapters[Mail, search, cloud and others]
+    end
+
+    Client --> Transport --> Kernel --> Middleware --> Router --> Handler
+    Handler --> Controller
+    Controller --> DI
+    Controller --> Validation
+    Controller --> Service
+    Service --> Database
+    Service --> Jobs
+    Service --> Adapters
+    Middleware --> Auth
+```
+
+The same split appears in a generated project:
+
+```mermaid
+flowchart TD
+    Controller["Controller: HTTP, extraction, validation, status codes"]
+    Service["Service: business rules and domain errors"]
+    Repository["Repository: data access behind a trait"]
+
+    Controller --> Service --> Repository
+```
+
+### Technical flow
+
+`GeekApp::listen` binds the address, finalizes the application, and then
+accepts connections. Finalizing builds the dependency container. A missing
+dependency or a cycle fails startup. Singletons are created at that point.
+
+```mermaid
+flowchart TD
+    Start[GeekApp::new] --> Register[Register state, services, middleware and routes]
+    Register --> Bind[Bind the listen address]
+    Bind --> Finalize[Build and validate the container]
+    Finalize --> Graph{Dependency graph valid?}
+    Graph -->|No| Fail[Startup error]
+    Graph -->|Yes| Serve[Accept connections]
+    Serve --> Shutdown[Shutdown signal]
+    Shutdown --> Drain[Finish in-flight requests]
+```
+
+A request then moves through the transport and the kernel:
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Transport as rustgeek-http
+    participant Kernel as GeekService
+    participant Global as Global middleware
+    participant Router
+    participant Route as Group and route middleware
+    participant Handler
+
+    Client->>Transport: HTTP request
+    Transport->>Kernel: Request and RemoteAddr
+    Kernel->>Kernel: Canonicalize the path
+    alt Path contains ., .. or bad encoding
+        Kernel->>Kernel: 400 INVALID_PATH, no global middleware
+    else Path is usable
+        Kernel->>Kernel: RequestContext, body limit and deadline
+        Kernel->>Global: Outer pipeline with timeout and panic isolation
+        Global->>Router: lookup(method, path)
+        alt No route
+            Router-->>Global: 404, or the fallback handler
+        else Path matches, method does not
+            Router-->>Global: 405 and Allow, or automatic OPTIONS
+        else Route matches
+            Router->>Route: Path params and matched route
+            Route->>Handler: RequestContext
+            Handler->>Handler: Extractors in argument order
+            Handler->>Handler: Inject creates the request scope on first use
+            Handler->>Handler: Valid runs validation rules
+            Handler-->>Route: IntoResponse
+            Route-->>Global: Response
+        end
+        Global-->>Kernel: Response
+    end
+    Kernel->>Kernel: Error handler, if the response carries ErrorInfo
+    Kernel-->>Transport: Response
+    Transport-->>Client: HTTP response
+```
+
+1. The transport accepts the connection and calls the kernel. It does not route.
+2. The kernel rewrites the path into one spelling. `.`, `..` and broken
+   encoding become `400 INVALID_PATH` before global middleware runs.
+3. Global middleware wraps every request with a usable path, including `404`
+   and `405`. The default request timeout is 30 seconds. The route is held to
+   that deadline, and global middleware gets one extra second so it still sees
+   the timeout response.
+4. A matched route runs group middleware, then route middleware, then the
+   handler. Extractors run in argument order. The first `Inject` creates the
+   request scope.
+5. After middleware returns, every error response passes through the error
+   handler once. A `5xx` body shows only the generic status text.
+
+```mermaid
+flowchart TD
+    Failure[Framework, extractor, database or handler failure] --> GeekError[GeekError]
+    GeekError --> Kind{Status}
+    Kind -->|4xx| ClientError[JSON with status, code and message]
+    Kind -->|5xx| Sanitize[Generic message only, details stay in the logs]
+    ClientError --> HandlerHook{Error handler registered?}
+    Sanitize --> HandlerHook
+    HandlerHook -->|Yes| Custom[Application shapes the response]
+    HandlerHook -->|No| Response[Default JSON error response]
+    Custom --> Response
+```
+
+```mermaid
+flowchart TD
+    Controller[Controller or handler] --> Inject[Inject service]
+    Inject --> Scope[Request scope, created on first use]
+    Scope --> Lifetime{Lifetime}
+    Lifetime -->|Instance or singleton| App[Shared for the process]
+    Lifetime -->|Scoped| Request[Created once for this request]
+    Lifetime -->|Transient| Fresh[Created on every resolve]
+    App --> Ready[Service ready for the handler]
+    Request --> Ready
+    Fresh --> Ready
+```
+
+The longer walkthrough, including the error-code table and what the core
+refuses to own, is in [Design philosophy](docs/wiki/Design-Philosophy.md).
+
 ## Table of contents
 
+- [Design philosophy](#design-philosophy)
 - [Features](#features)
 - [Quick start](#quick-start)
 - [Command line tool](#command-line-tool)
@@ -760,12 +927,13 @@ app.controller::<UserController>();
 Together with services and repositories this gives the layered architecture of the
 [`layered-api`](examples/layered-api) example:
 
-```text
-Controller  ─ HTTP: routing, extraction, validation, status codes
-    │
-Service     ─ business rules, domain errors
-    │
-Repository  ─ data access behind a trait, swappable implementations
+```mermaid
+flowchart TD
+    Controller["Controller: HTTP, extraction, validation, status codes"]
+    Service["Service: business rules and domain errors"]
+    Repository["Repository: data access behind a trait"]
+
+    Controller --> Service --> Repository
 ```
 
 ## OpenAPI
@@ -1920,7 +2088,8 @@ sequenceDiagram
 ```
 
 The core crates never depend on optional modules, the dependency graph is acyclic, and
-each crate is tested independently.
+each crate is tested independently. The principles behind that split, and the
+full request flow, are in [Design philosophy](docs/wiki/Design-Philosophy.md).
 
 ## Performance
 
@@ -1932,6 +2101,8 @@ numbers, the hardware they come from and how to reproduce them are in
 ## Deployment and documentation
 
 - [Wiki](docs/wiki/Home.md): step-by-step guides to every feature, and a FAQ.
+- [Design philosophy](docs/wiki/Design-Philosophy.md): principles, layers and the
+  request, error, startup and dependency flows.
 - [Deployment](docs/deployment.md): containers, configuration, proxies, health
   checks, shutdown and migrations.
 - [Stability](docs/stability.md): what Semantic Versioning covers.

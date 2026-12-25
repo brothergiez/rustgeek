@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Documentation
+
+- The README and wiki describe the design philosophy and the request, error,
+  startup and dependency flows with Mermaid diagrams.
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed
