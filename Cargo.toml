@@ -14,7 +14,7 @@ categories = ["web-programming::http-server", "network-programming", "asynchrono
 
 [workspace.dependencies]
 # Internal crates
-rustgeek = { path = "crates/rustgeek", version = "=1.2.3" }
+rustgeek = { path = "crates/rustgeek", version = "=1.2.4" }
 rustgeek-auth = { path = "crates/rustgeek-auth", version = "=1.2.1" }
 rustgeek-cache = { path = "crates/rustgeek-cache", version = "=1.2.1" }
 rustgeek-cloud = { path = "crates/rustgeek-cloud", version = "=1.2.2", default-features = false }
@@ -25,7 +25,7 @@ rustgeek-controller = { path = "crates/rustgeek-controller", version = "=1.2.1" 
 rustgeek-database = { path = "crates/rustgeek-database", version = "=1.2.0" }
 rustgeek-di = { path = "crates/rustgeek-di", version = "=1.2.0" }
 rustgeek-error = { path = "crates/rustgeek-error", version = "=1.2.0" }
-rustgeek-graphql = { path = "crates/rustgeek-graphql", version = "=1.2.1" }
+rustgeek-graphql = { path = "crates/rustgeek-graphql", version = "=1.2.2" }
 rustgeek-http = { path = "crates/rustgeek-http", version = "=1.2.0" }
 rustgeek-http-client = { path = "crates/rustgeek-http-client", version = "=1.2.3" }
 rustgeek-jobs = { path = "crates/rustgeek-jobs", version = "=1.2.1" }
