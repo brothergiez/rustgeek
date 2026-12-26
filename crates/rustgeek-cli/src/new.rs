@@ -78,15 +78,15 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
 
     let dependency = match framework {
         Some(path) => local_dependency(path)?,
-        // The CLI and the framework are released together.
-        None => format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
+        // The application manifest pins the framework version this CLI was built with.
+        None => format!("version = \"={}\"", env!("RUSTGEEK_VERSION")),
     };
     for (file, _) in FILES {
         let path = directory.join(file);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(path, render(file, name, &dependency)?)?;
+        fs::write(path, render(file, name, &dependency, framework)?)?;
     }
     let files: Vec<&str> = FILES.iter().map(|(file, _)| *file).collect();
     crate::manifest::write_new(directory, &files)?;
@@ -97,7 +97,12 @@ pub(crate) fn create(directory: &Path, framework: Option<&Path>) -> Result<()> {
 }
 
 /// The contents `geek new` writes for `file`.
-pub(crate) fn render(file: &str, name: &str, dependency: &str) -> Result<String> {
+pub(crate) fn render(
+    file: &str,
+    name: &str,
+    dependency: &str,
+    framework: Option<&Path>,
+) -> Result<String> {
     let template = FILES
         .iter()
         .find(|(path, _)| *path == file)
@@ -106,7 +111,63 @@ pub(crate) fn render(file: &str, name: &str, dependency: &str) -> Result<String>
     Ok(template
         .replace("{{name}}", name)
         .replace("{{crate}}", &name.replace('-', "_"))
-        .replace("{{dependency}}", dependency))
+        .replace("{{dependency}}", dependency)
+        .replace(
+            "{{feature_crates}}",
+            &crate_lines(framework, &["rustgeek-openapi", "rustgeek-jobs"])?,
+        )
+        .replace(
+            "{{dev_crates}}",
+            &crate_lines(framework, &["rustgeek-testing"])?,
+        ))
+}
+
+/// Version pins, or path dependencies, for the crates behind enabled features.
+pub(crate) fn crate_lines(framework: Option<&Path>, crates: &[&str]) -> Result<String> {
+    let mut lines = Vec::new();
+    for name in crates {
+        lines.push(crate_line(framework, name)?);
+    }
+    Ok(lines.join("\n"))
+}
+
+/// One dependency line for a framework crate.
+pub(crate) fn crate_line(framework: Option<&Path>, name: &str) -> Result<String> {
+    if let Some(checkout) = framework {
+        let path = crate_path(checkout, name)?;
+        return Ok(format!("{name} = {{ path = {path:?} }}"));
+    }
+    let version = crate_version(name)?;
+    Ok(format!("{name} = \"={version}\""))
+}
+
+/// The version `geek new` pins for `name`.
+pub(crate) fn crate_version(name: &str) -> Result<&'static str> {
+    include_str!("../crate-versions.txt")
+        .lines()
+        .find_map(|line| {
+            let (crate_name, version) = line.split_once('=')?;
+            (crate_name == name).then_some(version)
+        })
+        .ok_or_else(|| format!("{name} has no pinned version").into())
+}
+
+fn crate_path(checkout: &Path, name: &str) -> Result<String> {
+    let root = fs::canonicalize(checkout)
+        .map_err(|error| format!("cannot open {}: {error}", checkout.display()))?;
+    let package = root.join("crates").join(name);
+    let package = if package.join("Cargo.toml").is_file() {
+        package
+    } else {
+        root.join(name)
+    };
+    let package = fs::canonicalize(&package)
+        .map_err(|_| format!("{} is not a RustGeek checkout", checkout.display()))?;
+    let package = package
+        .to_str()
+        .ok_or("the path to RustGeek is not valid UTF-8")?;
+    let package = package.strip_prefix(r"\\?\").unwrap_or(package);
+    Ok(package.to_owned())
 }
 
 /// A path dependency on the `rustgeek` crate of a checkout.

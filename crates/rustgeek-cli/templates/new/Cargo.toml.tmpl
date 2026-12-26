@@ -5,10 +5,14 @@ edition = "2024"
 rust-version = "1.100.0"
 publish = false
 
+# This file is the source of truth for crate versions and features.
+# Each enabled feature lists the crate it uses and that crate's version.
 [dependencies]
 rustgeek = { {{dependency}}, features = ["openapi", "jobs"] }
+{{feature_crates}}
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [dev-dependencies]
 rustgeek = { {{dependency}}, features = ["testing"] }
+{{dev_crates}}

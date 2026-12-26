@@ -83,9 +83,12 @@ and Aliyun OSS. See [Uploads](Uploads.md).
 
 ### Which features should I enable?
 
-Only what you use. The defaults are `logging`, `macros` and `yaml`. Common
-choices: `postgres`, `mysql`, `mssql` or `sqlite` for SQL, `auth` for accounts, `openapi` for
-documentation, `testing` in dev-dependencies. See the feature list in
+Only what you use. Enable the feature on `rustgeek`, and pin the crate behind
+that feature in the same `Cargo.toml`. Those crate versions can differ, for
+example `rustgeek-mysql = "=1.2.0"` and `rustgeek-graphql = "=1.2.2"`. The
+defaults are `logging`, `macros` and `yaml`. Common choices: `postgres`,
+`mysql`, `mssql` or `sqlite` for SQL, `auth` for accounts, `openapi` for
+documentation, `testing` in dev-dependencies. The feature list is in
 [`crates/rustgeek/Cargo.toml`](../../crates/rustgeek/Cargo.toml).
 
 ## Routing and handlers

@@ -142,9 +142,25 @@ fn depends_on_the_crates_io_release_by_default() {
 
     let project = temp.0.join("api");
     let manifest = read(project.join("Cargo.toml"));
-    let version = env!("CARGO_PKG_VERSION");
+    let version = env!("RUSTGEEK_VERSION");
     assert!(
-        manifest.contains(&format!("rustgeek = {{ version = \"{version}\"")),
+        manifest.contains(&format!("rustgeek = {{ version = \"={version}\"")),
+        "{manifest}"
+    );
+    assert!(
+        manifest.contains("This file is the source of truth for crate versions and features."),
+        "{manifest}"
+    );
+    assert!(
+        manifest.contains("rustgeek-openapi = \"=1.2.1\""),
+        "{manifest}"
+    );
+    assert!(
+        manifest.contains("rustgeek-jobs = \"=1.2.1\""),
+        "{manifest}"
+    );
+    assert!(
+        manifest.contains("rustgeek-testing = \"=1.2.0\""),
         "{manifest}"
     );
     assert!(!project.join(".cargo/config.toml").exists());

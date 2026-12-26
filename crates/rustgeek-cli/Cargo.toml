@@ -2,7 +2,7 @@
 name = "rustgeek-cli"
 description = "The `geek` command line tool of the RustGeek framework"
 readme = "README.md"
-version = "1.2.4"
+version = "1.2.5"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
