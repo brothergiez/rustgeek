@@ -3507,6 +3507,7 @@ dependencies = [
  "rustgeek-error",
  "rustgeek-graphql",
  "rustgeek-http",
+ "rustgeek-http-client",
  "rustgeek-jobs",
  "rustgeek-kafka",
  "rustgeek-macros",
@@ -3717,6 +3718,18 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tracing",
+]
+
+[[package]]
+name = "rustgeek-http-client"
+version = "1.2.0"
+dependencies = [
+ "reqwest 0.12.28",
+ "rustgeek-core",
+ "rustgeek-error",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

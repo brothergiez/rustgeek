@@ -108,9 +108,9 @@ async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
   storage on memory, database or Redis queues, and interval or cron scheduling.
 - **Kafka**: an optional producer and consumer for events on one topic partition.
 - **RabbitMQ**: an optional publisher and consumer for one queue.
-- **Services**: SMTP mail, Meilisearch and Elasticsearch, Google and GitHub
-  login, SQS, Pub/Sub and Service Bus, Firebase push, Stripe, Xendit, and OTLP
-  export for Datadog, New Relic and similar collectors.
+- **Services**: outbound HTTP, SMTP mail, Meilisearch and Elasticsearch, Google
+  and GitHub login, SQS, Pub/Sub and Service Bus, Firebase push, Stripe, Xendit,
+  and OTLP export for Datadog, New Relic and similar collectors.
 - **Realtime**: server-sent events and WebSockets that end cleanly on shutdown.
 - **GraphQL**: queries, mutations and subscriptions that Apollo Client can call.
 - **Uploads and files**: streaming multipart and file storage on disk, S3,
@@ -1262,6 +1262,7 @@ service and returns a sanitized error when the call fails.
 | Feature | Module | What it does |
 |---|---|---|
 | `graphql` | `rustgeek::graphql` | Serve GraphQL queries, mutations and subscriptions |
+| `http-client` | `rustgeek::http_client` | Send outbound HTTP requests to another server |
 | `mail` | `rustgeek::mail` | Send email over SMTP, or keep it in `MemoryMailer` |
 | `meilisearch` | `rustgeek::search` | Index and search documents in Meilisearch |
 | `elasticsearch` | `rustgeek::search` | Index and search documents in Elasticsearch or OpenSearch |
@@ -1275,6 +1276,15 @@ service and returns a sanitized error when the call fails.
 | `telemetry` | `rustgeek::telemetry` | Export metrics as OTLP JSON |
 
 ```rust,ignore
+let http = rustgeek::http_client::HttpClient::new()?;
+let response = http
+    .post("https://api.example.com/v1/charges")
+    .bearer_auth("secret")
+    .json(&serde_json::json!({ "amount": 15000 }))?
+    .send()
+    .await?;
+let created: serde_json::Value = response.json()?;
+
 let mailer = rustgeek::mail::SmtpMailer::starttls("smtp.example.com", 587, "apikey", "secret")?;
 mailer.send(rustgeek::mail::Message::new(
     "noreply@example.com",
@@ -1791,6 +1801,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 | [`rustgeek-config`](crates/rustgeek-config) | Layered configuration management |
 | [`rustgeek-serializer`](crates/rustgeek-serializer) | JSON serialization |
 | [`rustgeek-http`](crates/rustgeek-http) | Hyper-based HTTP transport |
+| [`rustgeek-http-client`](crates/rustgeek-http-client) | Outbound HTTP client (`http-client` feature) |
 | [`rustgeek-database`](crates/rustgeek-database) | SQL layer: pool, queries, query builder, transactions, migrations |
 | [`rustgeek-postgres`](crates/rustgeek-postgres) | PostgreSQL driver (`postgres` feature) |
 | [`rustgeek-mysql`](crates/rustgeek-mysql) | MySQL driver (`mysql` feature) |
@@ -1824,6 +1835,7 @@ RustGeek is a Cargo workspace. Every concern is an independent crate, and the
 ```mermaid
 flowchart TD
     Facade[rustgeek] --> HTTP[rustgeek-http]
+    Facade -. optional .-> HttpClient[rustgeek-http-client]
     Facade --> Router[rustgeek-router]
     Facade --> Controller[rustgeek-controller]
     Facade --> Middleware[rustgeek-middleware]

@@ -69,6 +69,7 @@ jobs:
       - run: cargo check -p rustgeek --no-default-features --features s3
       - run: cargo check -p rustgeek --no-default-features --features azure
       - run: cargo check -p rustgeek --no-default-features --features gcs
+      - run: cargo check -p rustgeek --no-default-features --features http-client
       - run: cargo check -p rustgeek --no-default-features --features mail
       - run: cargo check -p rustgeek --no-default-features --features meilisearch
       - run: cargo check -p rustgeek --no-default-features --features elasticsearch
