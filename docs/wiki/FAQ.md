@@ -47,11 +47,12 @@ migrations table before the first start.
 
 ```toml
 [dependencies]
-rustgeek = "1"
+rustgeek = "=1.2.4"
 ```
 
 The crates are on [crates.io](https://crates.io/crates/rustgeek). `geek new`
-depends on the same crates.io version as the CLI.
+writes an exact pin for `rustgeek` and for each feature crate it enables.
+Those crate versions can differ. See [Install each crate](Install.md).
 
 ### Can Kafka or RabbitMQ replace the job queue?
 
@@ -181,6 +182,13 @@ in the environment win. `geek migrate` reads it too.
 
 Set `GEEK_PROFILE=production`; `geek.production.toml` is then merged over
 `geek.toml`.
+
+### How do I run the queue worker in production?
+
+Build the release binary and start it with `RUSTGEEK_QUEUE_WORK=1`. That is the
+same process `geek queue:work` starts during development. The queue connection
+must be `database`, `redis` or `sqs`. Unit files and shutdown timing are in
+[Running the worker in production](Jobs.md#running-the-worker-in-production).
 
 ### Startup fails with a configuration error
 

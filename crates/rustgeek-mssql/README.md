@@ -1,5 +1,18 @@
 # rustgeek-mssql
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["mssql"] }
+rustgeek-database = "=1.2.0"
+rustgeek-mssql = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 The SQL Server driver of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework, built on [`tiberius`](https://crates.io/crates/tiberius). Pooling,
 transactions, the query builder and migrations come from

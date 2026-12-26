@@ -9,11 +9,12 @@
 ## Install the command line tool
 
 ```bash
-cargo install rustgeek-cli
+cargo install rustgeek-cli --version 1.2.5
 ```
 
 This installs the `geek` command. To update it later, run the same command with
-`--force`.
+`--force`. Each framework crate has its own version pin in the application
+`Cargo.toml`. See [Install each crate](Install.md).
 
 ## Create a project
 
@@ -39,7 +40,7 @@ the project depend on your local checkout.
 
 ```text
 my-api/
-├── Cargo.toml           RustGeek version, features, and companion crate versions
+├── Cargo.toml           exact pins for rustgeek, features, and each enabled crate
 ├── .geek/manifest.toml  template version and hashes of generated files
 ├── geek.toml            configuration
 ├── .env.example         copy to .env for local secrets

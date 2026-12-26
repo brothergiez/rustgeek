@@ -1,5 +1,18 @@
 # rustgeek-graphql
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["graphql"] }
+rustgeek-graphql = "=1.2.2"
+async-graphql = { version = "=7.2.1", default-features = false }
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 GraphQL for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 Apollo Client talks to the same endpoint: queries and mutations over HTTP,
 subscriptions over WebSocket.

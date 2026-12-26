@@ -21,7 +21,7 @@ documentation.
 12. [Sessions](Sessions.md): cookie sessions in a file, cookie, database, Redis, Memcached or DynamoDB.
 13. [OpenAPI](OpenAPI.md): documenting the API and Swagger UI.
 14. [Caching](Caching.md): memory and Redis, response caching.
-15. [Background jobs and scheduling](Jobs.md): queues, workers, retries, cron.
+15. [Background jobs and scheduling](Jobs.md): queues, workers, retries, cron, and the production worker.
 16. [Kafka](Kafka.md): produce and consume events on one topic partition.
 17. [RabbitMQ](RabbitMQ.md): publish to a queue and consume with acknowledgement.
 18. [Adapters](Adapters.md): outbound HTTP, email, search, third-party login, cloud queues, push, payments and OTLP export.
@@ -30,10 +30,11 @@ documentation.
 21. [Uploads and file storage](Uploads.md): multipart forms, local disks, S3, Azure Blob and Google Cloud Storage.
 22. [Testing](Testing.md): the in-process test client.
 23. [Logging and observability](Observability.md): logs, metrics, health checks.
-24. [Deployment](Deployment.md): containers, proxies, TLS, shutdown.
+24. [Deployment](Deployment.md): containers, proxies, TLS, shutdown, and the queue worker.
 
 ## Reference
 
+- [Install each crate](Install.md): the `Cargo.toml` pin for every crate.
 - [Command line tool](CLI.md): every `geek` command.
 - [Examples](Examples.md): the applications in `examples/`, and the standalone [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample).
 - [FAQ](FAQ.md): short answers to common questions.

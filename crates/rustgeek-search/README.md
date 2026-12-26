@@ -1,5 +1,19 @@
 # rustgeek-search
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["meilisearch"] }
+rustgeek-search = "=1.2.1"
+```
+
+Use feature `elasticsearch` for Elasticsearch and OpenSearch. The crate pin stays the same.
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Search for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 | Feature | Type | Server |

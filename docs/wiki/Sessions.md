@@ -4,7 +4,8 @@ Enable the `session` feature for cookie sessions. Token login stays in
 [Authentication](Security.md).
 
 ```toml
-rustgeek = { version = "1", features = ["session"] }
+rustgeek = { version = "=1.2.4", features = ["session"] }
+rustgeek-session = "=1.2.1"
 ```
 
 ```rust
@@ -32,6 +33,8 @@ async fn cart(session: Session) -> String {
 | Redis | `RedisSessions::connect(url)` after enabling `session` and `redis` |
 | Memcached | `MemcachedSessions::connect("127.0.0.1:11211")` with `memcached` |
 | DynamoDB | `DynamoSessions::new(region, table, key, secret)` with `dynamodb` |
+
+`memcached` and `dynamodb` pin `rustgeek-session = "=1.2.1"` as well.
 
 `DatabaseSessions::install` creates the `geek_sessions` table. The DynamoDB
 table needs a string partition key `id`.

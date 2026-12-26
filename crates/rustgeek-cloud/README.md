@@ -1,5 +1,19 @@
 # rustgeek-cloud
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["sqs"] }
+rustgeek-cloud = "=1.2.2"
+```
+
+Use feature `pubsub` or `servicebus` for those queues. The crate pin stays the same.
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Cloud queues for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. SQS can also be the background job queue. Pub/Sub and Service Bus
 are message queues.

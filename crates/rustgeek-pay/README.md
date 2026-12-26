@@ -1,5 +1,19 @@
 # rustgeek-pay
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["stripe"] }
+rustgeek-pay = "=1.2.1"
+```
+
+Use feature `xendit` for Xendit. The crate pin stays the same.
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Payments for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 
 | Feature | Type | Service |

@@ -1,5 +1,19 @@
 # rustgeek-session
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["session"] }
+rustgeek-session = "=1.2.1"
+```
+
+Feature `memcached` or `dynamodb` uses the same crate pin.
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Cookie sessions for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework.
 

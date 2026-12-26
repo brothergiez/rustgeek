@@ -1,5 +1,18 @@
 # rustgeek-mysql
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["mysql"] }
+rustgeek-database = "=1.2.0"
+rustgeek-mysql = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 The MySQL driver of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework, built on [`mysql_async`](https://crates.io/crates/mysql_async).
 Pooling, transactions, the query builder and migrations come from

@@ -1,5 +1,17 @@
 # rustgeek-rabbitmq
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["rabbitmq"] }
+rustgeek-rabbitmq = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 RabbitMQ for the [RustGeek](https://github.com/brothergiez/rustgeek) framework:
 declare a queue, publish a message, and consume it with an acknowledgement.
 Use it through the facade's `rabbitmq` feature.

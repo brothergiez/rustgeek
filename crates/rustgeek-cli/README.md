@@ -2,8 +2,16 @@
 
 The `geek` command line tool of [RustGeek](https://github.com/brothergiez/rustgeek).
 
+## Install
+
 ```bash
-cargo install rustgeek-cli
+cargo install rustgeek-cli --version 1.2.5
+```
+
+`rustgeek-cli` is the command line tool. An application depends on `rustgeek`
+and the feature crates. See [Install each crate](../../docs/wiki/Install.md).
+
+```bash
 geek new my-api
 cd my-api
 geek serve

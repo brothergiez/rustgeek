@@ -2,7 +2,9 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["multipart", "storage"] }
+rustgeek = { version = "=1.2.4", features = ["multipart", "storage"] }
+rustgeek-multipart = "=1.2.1"
+rustgeek-storage = "=1.2.0"
 ```
 
 ## Receiving an upload
@@ -78,7 +80,10 @@ async fn download(State(storage): State<LocalStorage>, Path(key): Path<String>) 
 | Your own `Storage` implementation | Any other store |
 
 ```toml
-rustgeek = { version = "1", features = ["multipart", "s3"] }
+rustgeek = { version = "=1.2.4", features = ["multipart", "s3"] }
+rustgeek-multipart = "=1.2.1"
+rustgeek-storage = "=1.2.0"
+rustgeek-objects = "=1.2.1"
 ```
 
 ```rust

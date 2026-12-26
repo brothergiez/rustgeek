@@ -1,5 +1,17 @@
 # rustgeek-oauth
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["oauth"] }
+rustgeek-oauth = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Third-party login for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. Google and GitHub use the authorization-code flow.
 

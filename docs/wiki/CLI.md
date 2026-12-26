@@ -1,7 +1,7 @@
 # Command line tool
 
 `geek` creates projects and works on them. Install it with
-`cargo install rustgeek-cli`.
+`cargo install rustgeek-cli --version 1.2.5`.
 
 Run commands from the project directory, where `Cargo.toml` is.
 
@@ -112,6 +112,10 @@ dispatch, so `queue:work` exits at once. `database` uses the same URL as
 migrations. `redis` uses `queue.url` or `REDIS_URL`. `sqs` uses `queue.region`,
 `queue.queue_url`, `queue.access_key` and `queue.secret_key`. Failed SQS jobs
 are listed from the database, so set `DATABASE_URL` as well.
+
+`geek queue:work` runs `cargo run` with `RUSTGEEK_QUEUE_WORK=1`. Use it while
+developing. In production, start the release binary with that variable instead.
+See [Running the worker in production](Jobs.md#running-the-worker-in-production).
 
 ## Inspection
 

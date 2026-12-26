@@ -1,5 +1,20 @@
 # rustgeek-objects
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["s3"] }
+rustgeek-storage = "=1.2.0"
+rustgeek-objects = "=1.2.1"
+```
+
+Use feature `azure` or `gcs` instead of `s3` for those stores. The crate pins stay the same.
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Object storage for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. Each backend implements [`Storage`](https://docs.rs/rustgeek-storage):
 

@@ -8,10 +8,10 @@ native drivers with RustGeek's own pool and transactions; MongoDB has an adapter
 
 ```toml
 [dependencies]
-rustgeek = { version = "=1.2.4", features = ["mysql"] }
+rustgeek = { version = "=1.2.4", features = ["postgres"] }
 rustgeek-database = "=1.2.0"
-rustgeek-mysql = "=1.2.0"
-# postgres, mssql, sqlite, and mongodb use their own crate pins the same way.
+rustgeek-postgres = "=1.2.0"
+# mysql, mssql, sqlite, and mongodb pin their own driver crate the same way.
 ```
 
 Start local servers with Docker, as in the
@@ -268,7 +268,9 @@ With the `jobs` feature, `DatabaseQueue` stores jobs in PostgreSQL or MySQL. See
 ## MongoDB
 
 ```toml
-rustgeek = { version = "1", features = ["mongodb"] }
+rustgeek = { version = "=1.2.4", features = ["mongodb"] }
+rustgeek-database = "=1.2.0"
+rustgeek-mongodb = "=1.2.0"
 ```
 
 ```rust

@@ -2,7 +2,8 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["realtime"] }
+rustgeek = { version = "=1.2.4", features = ["realtime"] }
+rustgeek-realtime = "=1.2.1"
 ```
 
 ## Server-sent events

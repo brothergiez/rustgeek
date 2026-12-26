@@ -1,5 +1,17 @@
 # rustgeek-telemetry
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["telemetry"] }
+rustgeek-telemetry = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 OTLP metric export for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. Datadog, New Relic, Grafana and other collectors accept this format.
 

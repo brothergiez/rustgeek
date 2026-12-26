@@ -1,5 +1,17 @@
 # rustgeek-http-client
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["http-client"] }
+rustgeek-http-client = "=1.2.3"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Outbound HTTP for the [RustGeek](https://github.com/brothergiez/rustgeek) framework.
 Send `GET`, `POST` and other requests to another server, with JSON, form bodies,
 bearer tokens and a request timeout.

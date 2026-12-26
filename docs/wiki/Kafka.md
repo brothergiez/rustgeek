@@ -2,7 +2,8 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["kafka"] }
+rustgeek = { version = "=1.2.4", features = ["kafka"] }
+rustgeek-kafka = "=1.2.0"
 ```
 
 Use Kafka when another service should read the same events. Background jobs

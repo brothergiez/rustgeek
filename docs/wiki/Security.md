@@ -2,7 +2,8 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["auth"] }
+rustgeek = { version = "=1.2.4", features = ["auth"] }
+rustgeek-auth = "=1.2.1"
 ```
 
 Always serve a public API over HTTPS, either with the [`tls` feature](Deployment.md#tls)
