@@ -41,6 +41,7 @@ async fn main() -> GeekResult<()> {
 | `azure` | no | Azure Blob Storage (implies `storage`) |
 | `gcs` | no | Google Cloud Storage (implies `storage`) |
 | `graphql` | no | `rustgeek::graphql`: GraphQL queries, mutations and subscriptions |
+| `http-client` | no | `rustgeek::http_client`: outbound HTTP requests |
 | `mail` | no | `rustgeek::mail`: SMTP email |
 | `meilisearch` | no | `rustgeek::search`: Meilisearch |
 | `elasticsearch` | no | `rustgeek::search`: Elasticsearch and OpenSearch |

@@ -2,7 +2,7 @@
 name = "rustgeek"
 description = "A native, modular, async-first REST API framework for Rust"
 readme = "README.md"
-version = "1.2.2"
+version = "1.2.3"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -95,6 +95,8 @@ memcached = ["session", "rustgeek-session/memcached"]
 dynamodb = ["session", "rustgeek-session/dynamodb"]
 ## Serving HTTPS.
 tls = ["rustgeek-http/tls"]
+## Outbound HTTP requests, in `rustgeek::http_client`.
+http-client = ["dep:rustgeek-http-client"]
 
 [dependencies]
 rustgeek-auth = { workspace = true, optional = true }
@@ -109,6 +111,7 @@ rustgeek-di.workspace = true
 rustgeek-error.workspace = true
 rustgeek-graphql = { workspace = true, optional = true }
 rustgeek-http.workspace = true
+rustgeek-http-client = { workspace = true, optional = true }
 rustgeek-jobs = { workspace = true, optional = true }
 rustgeek-kafka = { workspace = true, optional = true }
 rustgeek-macros = { workspace = true, optional = true }

@@ -24,7 +24,7 @@ documentation.
 15. [Background jobs and scheduling](Jobs.md): queues, workers, retries, cron.
 16. [Kafka](Kafka.md): produce and consume events on one topic partition.
 17. [RabbitMQ](RabbitMQ.md): publish to a queue and consume with acknowledgement.
-18. [Adapters](Adapters.md): email, search, third-party login, cloud queues, push, payments and OTLP export.
+18. [Adapters](Adapters.md): outbound HTTP, email, search, third-party login, cloud queues, push, payments and OTLP export.
 19. [Realtime](Realtime.md): server-sent events and WebSockets.
 20. [GraphQL](GraphQL.md): queries, mutations and subscriptions for Apollo Client.
 21. [Uploads and file storage](Uploads.md): multipart forms, local disks, S3, Azure Blob and Google Cloud Storage.

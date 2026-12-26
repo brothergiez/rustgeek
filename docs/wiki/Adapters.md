@@ -6,6 +6,32 @@ These adapters are optional facade features. Enable only the ones the
 application uses. Background jobs stay on the memory, database and Redis
 queues.
 
+## HTTP client
+
+`rustgeek-http` accepts incoming requests. To call another server, enable
+`http-client`.
+
+```toml
+rustgeek = { version = "1", features = ["http-client"] }
+```
+
+```rust
+use rustgeek::http_client::HttpClient;
+
+let http = HttpClient::new()?;
+let response = http
+    .post("https://api.example.com/v1/charges")
+    .bearer_auth("secret")
+    .json(&serde_json::json!({ "amount": 15000 }))?
+    .send()
+    .await?;
+let created: serde_json::Value = response.json()?;
+```
+
+The default timeout is 30 seconds. A status outside `2xx` is an error. Call
+`allow_error_status` to read that response yourself. Converted into
+`GeekError`, a failed call becomes a sanitized `500`.
+
 ## Email
 
 ```toml

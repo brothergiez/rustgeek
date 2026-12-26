@@ -51,6 +51,7 @@
 //! | root items | `rustgeek-macros` | derive and attribute macros (`macros` feature) |
 //! | [`serializer`] | `rustgeek-serializer` | JSON |
 //! | [`server`] | `rustgeek-http` | HTTP transport |
+//! | `http_client` | `rustgeek-http-client` | outbound HTTP requests (`http-client` feature) |
 //! | `auth` | `rustgeek-auth` | authentication and authorization (`auth` feature) |
 //! | `database` | `rustgeek-database`, `-postgres`, `-mysql`, `-mssql`, `-sqlite`, `-mongodb` | databases (opt-in features) |
 //! | `openapi` | `rustgeek-openapi` | OpenAPI documents and Swagger UI (`openapi` feature) |
@@ -92,6 +93,8 @@ mod introspect;
 mod kernel;
 #[cfg(feature = "logging")]
 pub mod logging;
+#[cfg(feature = "http-client")]
+pub use rustgeek_http_client as http_client;
 #[cfg(feature = "mail")]
 pub use rustgeek_mail as mail;
 #[cfg(feature = "oauth")]
