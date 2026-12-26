@@ -26,7 +26,8 @@ let endpoint = GraphQl::new(schema);
 
 `POST` accepts a JSON body, including a batch. `GET` accepts `query`,
 `variables` and `operationName`. `GET ?sdl` returns the schema. A browser that
-asks for HTML gets a small playground.
+asks for HTML gets a small playground. That page sets its own content security
+policy.
 
 Subscriptions speak `graphql-transport-ws` and the legacy `graphql-ws`
 protocol. Resolvers read services from the request scope and headers from the

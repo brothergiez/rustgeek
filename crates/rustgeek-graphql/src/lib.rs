@@ -37,7 +37,8 @@ use futures_util::StreamExt;
 use rustgeek_context::RequestContext;
 use rustgeek_controller::{FromContext, request_scope};
 use rustgeek_core::{
-    Body, HeaderMap, HeaderValue, Html, IntoResponse, Method, Response, StatusCode, header,
+    Body, HeaderMap, HeaderName, HeaderValue, Html, IntoResponse, Method, Response, StatusCode,
+    header,
 };
 use rustgeek_di::Scope;
 use rustgeek_realtime::{Message, WebSocket, WebSocketUpgrade};
@@ -180,7 +181,7 @@ where
                 return sdl_response(&self.schema);
             }
             if self.playground && wants_html(ctx.headers()) {
-                return Html(PLAYGROUND).into_response();
+                return playground_response();
             }
             return graphql_error(StatusCode::BAD_REQUEST, "Missing GraphQL query");
         }
@@ -244,6 +245,15 @@ where
     }
 }
 
+/// Allows the playground's own style and script, and the query it posts back.
+///
+/// `SecurityHeaders` leaves a policy that is already set, the same way the
+/// documentation page keeps the policy it needs.
+const PLAYGROUND_CSP: &str = "default-src 'none'; \
+script-src 'sha256-i0rVNQZOIpCUt9an3f9F/cnnEZJYmdf3QzVnPVPdPE8='; \
+style-src 'sha256-ZBgd6xbC2DUKzjuv64owrdpB5xQj/QxDc4nZ5OYMm88='; \
+connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
 /// A browser playground that posts queries to the same path.
 const PLAYGROUND: &str = r#"<!DOCTYPE html>
 <html lang="en">
@@ -275,6 +285,15 @@ document.getElementById("run").onclick = async () => {
 </body>
 </html>
 "#;
+
+fn playground_response() -> Response {
+    let mut response = Html(PLAYGROUND).into_response();
+    response.headers_mut().insert(
+        HeaderName::from_static("content-security-policy"),
+        HeaderValue::from_static(PLAYGROUND_CSP),
+    );
+    response
+}
 
 #[derive(Debug, Default, Deserialize)]
 struct GetParams {

@@ -65,6 +65,8 @@ Cross-site posts need `content-type: application/json`, or the header
 `apollo-require-preflight` or `x-apollo-operation-name`.
 
 A browser that opens the path and asks for HTML gets a small playground.
+The page sets a content security policy for its own style, script, and
+same-origin request, so `SecurityHeaders` leaves that page usable.
 Turn it off on a public server:
 
 ```rust

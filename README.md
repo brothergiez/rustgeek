@@ -25,7 +25,7 @@ Tower. It relies only on mature low-level infrastructure: [Tokio](https://tokio.
 async I/O, [Hyper](https://hyper.rs) for the HTTP protocol and
 [Serde](https://serde.rs) for serialization.
 
-> **Status:** `v1.2.3`. The public API is [stable](docs/stability.md): upgrading
+> **Status:** `v1.2.4`. The public API is [stable](docs/stability.md): upgrading
 > within `1.x` does not break your code.
 
 ## Design philosophy
@@ -2166,7 +2166,7 @@ geek serve
 | `v1.1.0` | Messaging | Kafka producer and consumer | ✅ Done |
 | `v1.2.0` | Integrations | GraphQL, SQLite, SQL Server, RabbitMQ, sessions, mail, search, OAuth, cloud queues, push, payments, object storage, seeds and `geek upgrade` | ✅ Done |
 
-Patch releases after `v1.2.0`, including `v1.2.3`, are listed in the
+Patch releases after `v1.2.0`, including `v1.2.4`, are listed in the
 [changelog](CHANGELOG.md).
 
 ## Development

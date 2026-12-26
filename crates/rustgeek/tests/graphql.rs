@@ -170,6 +170,12 @@ async fn serves_the_schema_the_playground_and_a_service() {
         .await;
     playground.assert_status(200);
     assert!(playground.text().contains("GraphQL"));
+    assert_eq!(
+        playground.header("content-security-policy"),
+        Some(
+            "default-src 'none'; script-src 'sha256-i0rVNQZOIpCUt9an3f9F/cnnEZJYmdf3QzVnPVPdPE8='; style-src 'sha256-ZBgd6xbC2DUKzjuv64owrdpB5xQj/QxDc4nZ5OYMm88='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        )
+    );
 
     let greeting = client
         .post("/graphql")
@@ -191,6 +197,39 @@ async fn serves_the_schema_the_playground_and_a_service() {
         .send()
         .await;
     hidden.assert_status(400);
+}
+
+#[tokio::test]
+async fn playground_policy_survives_security_headers() {
+    let mut app = app();
+    app.middleware(rustgeek::middleware::SecurityHeaders::new());
+    let client = app.into_test_client();
+
+    let playground = client
+        .get("/graphql")
+        .header("accept", "text/html")
+        .send()
+        .await;
+    playground.assert_status(200);
+    let policy = playground
+        .header("content-security-policy")
+        .expect("playground policy");
+    assert!(policy.contains("connect-src 'self'"), "{policy}");
+    assert!(
+        !policy.contains("default-src 'none'; frame-ancestors 'none'"),
+        "{policy}"
+    );
+
+    let query = client
+        .post("/graphql")
+        .json(&json!({ "query": "{ hello }" }))
+        .send()
+        .await;
+    query.assert_status(200);
+    assert_eq!(
+        query.header("content-security-policy"),
+        Some("default-src 'none'; frame-ancestors 'none'")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
