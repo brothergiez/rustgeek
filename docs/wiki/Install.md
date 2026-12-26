@@ -24,6 +24,13 @@ cargo add rustgeek --features mail
 cargo add rustgeek-mail@=1.2.0
 ```
 
+The same shape adds the HTTP client:
+
+```bash
+cargo add rustgeek --features http-client
+cargo add rustgeek-http-client@=1.2.3
+```
+
 The first command adds `mail` to the `rustgeek` features and keeps the existing
 pin. The second command writes `rustgeek-mail = "=1.2.0"`. Enabling the feature
 alone leaves that crate version out of `Cargo.toml`.
@@ -102,6 +109,7 @@ Default features are `logging`, `macros` and `yaml`. They pull
 | `rustgeek-pay` | `1.2.1` | `stripe`, `xendit` | |
 | `rustgeek-telemetry` | `1.2.0` | `telemetry` | |
 | `rustgeek-session` | `1.2.1` | `session`, `memcached`, `dynamodb` | |
+| `rustgeek-http-client` | `1.2.3` | `http-client` | |
 | `rustgeek-http` | `1.2.0` | `tls` | already pulled in by `rustgeek` |
 
 ### MySQL
@@ -171,6 +179,14 @@ rustgeek-objects = "=1.2.1"
 
 Use `azure` or `gcs` instead of `s3` for those stores. The crate pins stay the
 same.
+
+### HTTP client
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["http-client"] }
+rustgeek-http-client = "=1.2.3"
+```
 
 ## Crates pulled in by the facade
 

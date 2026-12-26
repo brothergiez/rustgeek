@@ -40,7 +40,7 @@ the project depend on your local checkout.
 
 ```text
 my-api/
-├── Cargo.toml           exact pins for rustgeek and each enabled crate
+├── Cargo.toml           exact pins for rustgeek, features, and each enabled crate
 ├── .geek/manifest.toml  template version and hashes of generated files
 ├── geek.toml            configuration
 ├── .env.example         copy to .env for local secrets
@@ -63,6 +63,26 @@ my-api/
 The layers are described in
 [Dependency injection and controllers](Controllers.md).
 
+## Cargo.toml
+
+The application `Cargo.toml` declares each crate version. Those versions can
+differ: `rustgeek` can be `=1.2.4` while `rustgeek-mysql` is `=1.2.0` and
+`rustgeek-graphql` is `=1.2.2`. The feature on `rustgeek` turns the module on.
+The crate line pins the version of that feature.
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["mysql", "graphql"] }
+rustgeek-database = "=1.2.0"
+rustgeek-mysql = "=1.2.0"
+rustgeek-graphql = "=1.2.2"
+async-graphql = { version = "=7.2.1", default-features = false }
+```
+
+`geek new` writes the pins for the features it enables. Change a pin in this
+file to choose another version. A version that does not match the `rustgeek`
+release fails when Cargo resolves dependencies.
+
 ## Add a route by hand
 
 The smallest possible application, without the project layout:
@@ -70,7 +90,7 @@ The smallest possible application, without the project layout:
 ```toml
 # Cargo.toml
 [dependencies]
-rustgeek = "=1.2.4"
+rustgeek = { version = "=1.2.4" }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
@@ -135,7 +155,9 @@ All commands are listed in [Command line tool](CLI.md).
 
 ## Where to go next
 
+- [Design philosophy](Design-Philosophy.md) for the principles and the request flow.
 - [Routing](Routing.md) to add endpoints.
 - [Databases](Databases.md) to store data.
 - [Authentication and security](Security.md) to protect endpoints.
+- [Examples](Examples.md), including the standalone [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample).
 - [FAQ](FAQ.md) when something does not work.

@@ -220,7 +220,7 @@ fn apply(
                 }
                 match ready(root, manifest, path)? {
                     Ready::Yes => {
-                        let contents = crate::new::render(path, name, "")?;
+                        let contents = crate::new::render(path, name, "", None)?;
                         println!("update {path}");
                         if !dry_run {
                             write_file(root, path, &contents)?;
@@ -253,7 +253,7 @@ fn apply(
                     blocked.push(format!("{path} already exists"));
                     continue;
                 }
-                let contents = crate::new::render(path, name, "")?;
+                let contents = crate::new::render(path, name, "", None)?;
                 println!("create {path}");
                 if !dry_run {
                     write_file(root, path, &contents)?;
@@ -308,7 +308,7 @@ fn scaffold_state(root: &Path, name: &str, path: &str) -> Result<State> {
         return Ok(State::Missing);
     }
     let current = fs::read_to_string(&file)?;
-    let expected = crate::new::render(path, name, "")?;
+    let expected = crate::new::render(path, name, "", None)?;
     if current == expected {
         return Ok(State::Current);
     }
@@ -333,7 +333,7 @@ fn baseline_hash(root: &Path, name: &str, path: &str) -> Result<String> {
     match scaffold_state(root, name, path)? {
         State::Current => manifest::hash_path(root, path),
         State::Diverged | State::Missing => {
-            let expected = crate::new::render(path, name, "")?;
+            let expected = crate::new::render(path, name, "", None)?;
             Ok(manifest::hash_bytes(expected.as_bytes()))
         }
     }
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn replaces_a_file_that_still_matches_the_manifest() {
         let temp = Temp::new("replace");
-        let original = crate::new::render("src/main.rs", "demo-api", "").unwrap();
+        let original = crate::new::render("src/main.rs", "demo-api", "", None).unwrap();
         write_manifest(&temp.0, "src/main.rs", &original);
         let mut loaded = manifest::load(&temp.0).unwrap().unwrap();
         let migration = Migration {

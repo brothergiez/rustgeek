@@ -144,12 +144,13 @@ the [README](../../README.md#controllers) shows the same controller both ways.
 
 A generated project separates responsibilities:
 
-```text
-Controller  ─ HTTP: routing, extraction, validation, status codes
-    │
-Service     ─ business rules, domain errors
-    │
-Repository  ─ data access behind a trait, swappable implementations
+```mermaid
+flowchart TD
+    Controller["Controller: HTTP, extraction, validation, status codes"]
+    Service["Service: business rules and domain errors"]
+    Repository["Repository: data access behind a trait"]
+
+    Controller --> Service --> Repository
 ```
 
 Controllers stay thin: they validate, call one service method and choose the

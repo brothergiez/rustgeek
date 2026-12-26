@@ -6,7 +6,9 @@
 
 A REST API framework for Rust with routing, middleware, validation, dependency
 injection, databases, authentication, jobs and more, implemented natively. It
-uses Tokio for async I/O, Hyper for HTTP and Serde for serialization.
+uses Tokio for async I/O, Hyper for HTTP and Serde for serialization. The
+design rules and the request flow are in
+[Design philosophy](Design-Philosophy.md).
 
 ### Is it built on Axum, Actix Web or Tower?
 
@@ -61,6 +63,12 @@ The `rabbitmq` feature publishes to a queue and consumes with acknowledgement.
 See [RabbitMQ](RabbitMQ.md). SQS can carry jobs when `[queue] connection` is
 `sqs`.
 
+### How do I call another HTTP server?
+
+Enable the `http-client` feature and use `rustgeek::http_client::HttpClient`.
+See [Adapters](Adapters.md#http-client). `rustgeek-http` is the server
+transport, not the client.
+
 ### Can I send email, search documents or take payments?
 
 Yes. Enable `mail`, `meilisearch` or `elasticsearch`, `oauth`, `sqs`,
@@ -76,9 +84,12 @@ and Aliyun OSS. See [Uploads](Uploads.md).
 
 ### Which features should I enable?
 
-Only what you use. The defaults are `logging`, `macros` and `yaml`. Common
-choices: `postgres`, `mysql`, `mssql` or `sqlite` for SQL, `auth` for accounts, `openapi` for
-documentation, `testing` in dev-dependencies. See the feature list in
+Only what you use. Enable the feature on `rustgeek`, and pin the crate behind
+that feature in the same `Cargo.toml`. Those crate versions can differ, for
+example `rustgeek-mysql = "=1.2.0"` and `rustgeek-graphql = "=1.2.2"`. The
+defaults are `logging`, `macros` and `yaml`. Common choices: `postgres`,
+`mysql`, `mssql` or `sqlite` for SQL, `auth` for accounts, `openapi` for
+documentation, `testing` in dev-dependencies. The feature list is in
 [`crates/rustgeek/Cargo.toml`](../../crates/rustgeek/Cargo.toml).
 
 ## Routing and handlers

@@ -9,7 +9,8 @@ rustgeek-graphql = "=1.2.2"
 async-graphql = { version = "=7.2.1", default-features = false }
 ```
 
-The schema comes from `async-graphql` 7.2.1.
+The application `Cargo.toml` declares each of those versions. The schema comes
+from `async-graphql` 7.2.1.
 
 ```rust
 use std::sync::Arc;
@@ -66,6 +67,8 @@ Cross-site posts need `content-type: application/json`, or the header
 `apollo-require-preflight` or `x-apollo-operation-name`.
 
 A browser that opens the path and asks for HTML gets a small playground.
+The page sets a content security policy for its own style, script, and
+same-origin request, so `SecurityHeaders` leaves that page usable.
 Turn it off on a public server:
 
 ```rust
