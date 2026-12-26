@@ -172,7 +172,7 @@ fn enable_jobs_feature(project: &Project) -> Result<()> {
     if source.contains("\"jobs\"") {
         return Ok(());
     }
-    let updated = source.replacen(
+    let mut updated = source.replacen(
         "features = [\"openapi\"]",
         "features = [\"openapi\", \"jobs\"]",
         1,
@@ -180,6 +180,14 @@ fn enable_jobs_feature(project: &Project) -> Result<()> {
     if updated == source {
         println!("add the `jobs` feature to the rustgeek dependency in Cargo.toml");
         return Ok(());
+    }
+    if !updated.contains("rustgeek-jobs") {
+        let line = crate::new::crate_line(None, "rustgeek-jobs")?;
+        updated = updated.replacen(
+            "features = [\"openapi\", \"jobs\"] }\n",
+            &format!("features = [\"openapi\", \"jobs\"] }}\n{line}\n"),
+            1,
+        );
     }
     fs::write(path, updated)?;
     println!("updated Cargo.toml");

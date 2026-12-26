@@ -4,11 +4,13 @@ Apollo Client uses this endpoint for queries, mutations and subscriptions.
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["graphql"] }
+rustgeek = { version = "=1.2.4", features = ["graphql"] }
+rustgeek-graphql = "=1.2.2"
 async-graphql = { version = "=7.2.1", default-features = false }
 ```
 
-The schema comes from `async-graphql` 7.2.1.
+The application `Cargo.toml` declares each of those versions. The schema comes
+from `async-graphql` 7.2.1.
 
 ```rust
 use std::sync::Arc;

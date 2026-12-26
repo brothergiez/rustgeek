@@ -15,6 +15,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample), a
   standalone application built with the framework.
 - The README roadmap includes `v1.1.0` and `v1.2.0`.
+- The wiki says the application `Cargo.toml` pins each framework crate version.
+
+## [1.2.5] - 2026-12-26
+
+### Changed
+
+- `geek new` pins each enabled framework crate in the application `Cargo.toml`,
+  such as `rustgeek-mysql = "=1.2.0"` and `rustgeek-graphql = "=1.2.2"`. Those
+  crate versions can differ from the `rustgeek` version.
 
 ## [1.2.4] - 2026-12-26
 
@@ -462,7 +471,8 @@ The *Foundation* milestone.
 - GitHub Actions CI: formatting, clippy, cross-platform tests, MSRV, security audit
   and documentation.
 
-[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/brothergiez/rustgeek/compare/v1.2.5...HEAD
+[1.2.5]: https://github.com/brothergiez/rustgeek/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/brothergiez/rustgeek/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/brothergiez/rustgeek/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/brothergiez/rustgeek/compare/v1.2.1...v1.2.2
