@@ -1,5 +1,15 @@
 # rustgeek
 
+## Install
+
+```toml
+[dependencies]
+rustgeek = "=1.2.4"
+```
+
+Enable a feature on this dependency, and pin the crate behind that feature.
+See [Install each crate](../../docs/wiki/Install.md).
+
 The public facade of the [RustGeek](https://github.com/brothergiez/rustgeek) framework:
 a native, modular, async-first REST API framework for Rust.
 
@@ -55,6 +65,9 @@ async fn main() -> GeekResult<()> {
 | `session` | no | `rustgeek::session`: cookie sessions |
 | `memcached` | no | Memcached sessions (implies `session`) |
 | `dynamodb` | no | DynamoDB sessions (implies `session`) |
+
+Each enabled feature also has its own crate pin in the application `Cargo.toml`.
+See [Install each crate](../../docs/wiki/Install.md).
 
 See the [repository README](https://github.com/brothergiez/rustgeek#readme) for the full
 documentation.

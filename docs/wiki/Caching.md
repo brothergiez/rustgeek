@@ -2,8 +2,9 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["cache"] }
-# add "redis" to share the cache between instances
+rustgeek = { version = "=1.2.4", features = ["cache"] }
+rustgeek-cache = "=1.2.1"
+# add feature "redis" and rustgeek-redis = "=1.2.1" to share the cache
 ```
 
 ## A cache

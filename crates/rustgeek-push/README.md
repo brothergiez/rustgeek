@@ -1,5 +1,17 @@
 # rustgeek-push
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["push"] }
+rustgeek-push = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Push notifications for the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. Sends one notification to a device token through Firebase Cloud
 Messaging HTTP v1.

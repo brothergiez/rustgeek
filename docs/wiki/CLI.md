@@ -1,7 +1,7 @@
 # Command line tool
 
 `geek` creates projects and works on them. Install it with
-`cargo install rustgeek-cli`.
+`cargo install rustgeek-cli --version 1.2.5`.
 
 Run commands from the project directory, where `Cargo.toml` is.
 

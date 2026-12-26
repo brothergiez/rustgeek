@@ -124,7 +124,7 @@ Add RustGeek from crates.io:
 
 ```toml
 [dependencies]
-rustgeek = { version = "1" }
+rustgeek = "=1.2.4"
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
@@ -174,7 +174,7 @@ The server stops gracefully on `Ctrl+C` or `SIGTERM`, draining in-flight request
 `geek` creates projects and works on them:
 
 ```bash
-cargo install rustgeek-cli
+cargo install rustgeek-cli --version 1.2.5
 
 geek new my-api
 cd my-api
@@ -773,7 +773,8 @@ Repository  ─ data access behind a trait, swappable implementations
 Enable the `openapi` feature and describe the API once:
 
 ```toml
-rustgeek = { version = "1", features = ["openapi"] }
+rustgeek = { version = "=1.2.4", features = ["openapi"] }
+rustgeek-openapi = "=1.2.1"
 ```
 
 ```rust
@@ -837,8 +838,10 @@ need:
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["postgres"] }
-# or "mysql", "mssql", "sqlite", or "mongodb" for the MongoDB adapter
+rustgeek = { version = "=1.2.4", features = ["postgres"] }
+rustgeek-database = "=1.2.0"
+rustgeek-postgres = "=1.2.0"
+# mysql, mssql, sqlite, and mongodb pin their own driver crate the same way.
 ```
 
 ### Connecting
@@ -1398,7 +1401,8 @@ come with the `auth` feature:
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["auth"] }
+rustgeek = { version = "=1.2.4", features = ["auth"] }
+rustgeek-auth = "=1.2.1"
 ```
 
 ### Passwords
@@ -1752,7 +1756,8 @@ routing, middleware, extractors and dependency injection, without a TCP listener
 
 ```toml
 [dev-dependencies]
-rustgeek = { version = "1", features = ["testing"] }
+rustgeek = { version = "=1.2.4", features = ["testing"] }
+rustgeek-testing = "=1.2.0"
 ```
 
 ```rust
@@ -1932,6 +1937,7 @@ numbers, the hardware they come from and how to reproduce them are in
 ## Deployment and documentation
 
 - [Wiki](docs/wiki/Home.md): step-by-step guides to every feature, and a FAQ.
+- [Install each crate](docs/wiki/Install.md): the `Cargo.toml` pin for every crate.
 - [Deployment](docs/deployment.md): containers, configuration, proxies, health
   checks, shutdown and migrations.
 - [Stability](docs/stability.md): what Semantic Versioning covers.

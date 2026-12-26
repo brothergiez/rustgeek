@@ -2,7 +2,8 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["jobs"] }
+rustgeek = { version = "=1.2.4", features = ["jobs"] }
+rustgeek-jobs = "=1.2.1"
 ```
 
 Use a job for work that should not hold up a response: sending mail, resizing

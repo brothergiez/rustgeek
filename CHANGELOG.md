@@ -11,6 +11,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The wiki describes how to run the queue worker in production, including
   systemd units and `RUSTGEEK_QUEUE_WORK`.
+- The wiki and each crate README show how to install that crate, including its
+  version pin.
 
 ## [1.2.2] - 2026-12-26
 

@@ -33,6 +33,7 @@ documentation.
 
 ## Reference
 
+- [Install each crate](Install.md): the `Cargo.toml` pin for every crate.
 - [Command line tool](CLI.md): every `geek` command.
 - [Examples](Examples.md): the applications in `examples/`.
 - [FAQ](FAQ.md): short answers to common questions.

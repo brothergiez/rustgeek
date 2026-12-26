@@ -2,7 +2,8 @@
 
 ```toml
 [dependencies]
-rustgeek = { version = "1", features = ["rabbitmq"] }
+rustgeek = { version = "=1.2.4", features = ["rabbitmq"] }
+rustgeek-rabbitmq = "=1.2.0"
 ```
 
 Use RabbitMQ when another process should read messages from a queue.

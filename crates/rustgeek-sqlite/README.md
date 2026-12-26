@@ -1,5 +1,18 @@
 # rustgeek-sqlite
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["sqlite"] }
+rustgeek-database = "=1.2.0"
+rustgeek-sqlite = "=1.2.1"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 The SQLite driver of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework, built on [`rusqlite`](https://crates.io/crates/rusqlite). Pooling,
 transactions, the query builder and migrations come from

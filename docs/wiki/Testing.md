@@ -2,7 +2,8 @@
 
 ```toml
 [dev-dependencies]
-rustgeek = { version = "1", features = ["testing"] }
+rustgeek = { version = "=1.2.4", features = ["testing"] }
+rustgeek-testing = "=1.2.0"
 ```
 
 ## The test client

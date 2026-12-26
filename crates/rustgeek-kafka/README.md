@@ -1,5 +1,17 @@
 # rustgeek-kafka
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["kafka"] }
+rustgeek-kafka = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 Kafka for the [RustGeek](https://github.com/brothergiez/rustgeek) framework: a
 producer and a consumer for one topic partition. Use it through the facade's
 `kafka` feature.

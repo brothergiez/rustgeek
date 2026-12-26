@@ -1,5 +1,18 @@
 # rustgeek-mongodb
 
+## Install
+
+Most applications enable the facade feature and pin this crate:
+
+```toml
+[dependencies]
+rustgeek = { version = "=1.2.4", features = ["mongodb"] }
+rustgeek-database = "=1.2.0"
+rustgeek-mongodb = "=1.2.0"
+```
+
+The crate versions can differ from `rustgeek`. See [Install each crate](../../docs/wiki/Install.md).
+
 The MongoDB adapter of the [RustGeek](https://github.com/brothergiez/rustgeek)
 framework. It wraps the official [`mongodb`](https://crates.io/crates/mongodb)
 driver with the conventions of RustGeek's SQL layer:

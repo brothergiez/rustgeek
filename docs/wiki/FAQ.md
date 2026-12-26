@@ -45,11 +45,12 @@ migrations table before the first start.
 
 ```toml
 [dependencies]
-rustgeek = "1"
+rustgeek = "=1.2.4"
 ```
 
 The crates are on [crates.io](https://crates.io/crates/rustgeek). `geek new`
-depends on the same crates.io version as the CLI.
+writes an exact pin for `rustgeek` and for each feature crate it enables.
+Those crate versions can differ. See [Install each crate](Install.md).
 
 ### Can Kafka or RabbitMQ replace the job queue?
 

@@ -9,7 +9,8 @@ queues.
 ## Email
 
 ```toml
-rustgeek = { version = "1", features = ["mail"] }
+rustgeek = { version = "=1.2.4", features = ["mail"] }
+rustgeek-mail = "=1.2.0"
 ```
 
 ```rust
@@ -30,7 +31,12 @@ mailer
 
 ## Search
 
-Enable `meilisearch` or `elasticsearch`. OpenSearch uses the Elasticsearch
+```toml
+rustgeek = { version = "=1.2.4", features = ["meilisearch"] }
+rustgeek-search = "=1.2.1"
+```
+
+`elasticsearch` uses the same crate pin. OpenSearch uses the Elasticsearch
 client.
 
 ```rust
@@ -48,6 +54,11 @@ is set.
 
 ## Third-party login
 
+```toml
+rustgeek = { version = "=1.2.4", features = ["oauth"] }
+rustgeek-oauth = "=1.2.0"
+```
+
 ```rust
 use rustgeek::oauth::OAuthClient;
 
@@ -62,12 +73,22 @@ profile: subject, email and name. Create your own session after that.
 
 ## Cloud queues
 
-Enable `sqs`, `pubsub` or `servicebus`. Each client can send a message,
+```toml
+rustgeek = { version = "=1.2.4", features = ["sqs"] }
+rustgeek-cloud = "=1.2.2"
+```
+
+`pubsub` and `servicebus` use the same crate pin. Each client can send a message,
 receive one and delete or acknowledge it. With the `jobs` feature, `[queue]
 connection = "sqs"` uses SQS as the background job queue. Pub/Sub and Service
 Bus stay message clients.
 
 ## Push notifications
+
+```toml
+rustgeek = { version = "=1.2.4", features = ["push"] }
+rustgeek-push = "=1.2.0"
+```
 
 ```rust
 use rustgeek::push::{Fcm, Notification};
@@ -82,11 +103,21 @@ push.send(&Notification::new(device_token, "Shipped", "Your order is on the way.
 
 ## Payments
 
-`stripe` creates a payment intent. `verify_webhook` checks the
+```toml
+rustgeek = { version = "=1.2.4", features = ["stripe"] }
+rustgeek-pay = "=1.2.1"
+```
+
+`xendit` uses the same crate pin. `stripe` creates a payment intent. `verify_webhook` checks the
 `Stripe-Signature` header against the raw body. `xendit` creates an invoice.
 `verify_callback` checks `x-callback-token`.
 
 ## Metrics export
+
+```toml
+rustgeek = { version = "=1.2.4", features = ["telemetry"] }
+rustgeek-telemetry = "=1.2.0"
+```
 
 ```rust
 use rustgeek::telemetry::OtlpExporter;

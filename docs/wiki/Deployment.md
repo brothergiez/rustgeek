@@ -62,7 +62,7 @@ application at startup, which is what you want.
 With the `tls` feature the server speaks HTTPS itself (TLS 1.2 and 1.3, HTTP/2):
 
 ```toml
-rustgeek = { version = "1", features = ["tls"] }
+rustgeek = { version = "=1.2.4", features = ["tls"] }
 ```
 
 ```toml
