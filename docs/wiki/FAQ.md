@@ -6,7 +6,9 @@
 
 A REST API framework for Rust with routing, middleware, validation, dependency
 injection, databases, authentication, jobs and more, implemented natively. It
-uses Tokio for async I/O, Hyper for HTTP and Serde for serialization.
+uses Tokio for async I/O, Hyper for HTTP and Serde for serialization. The
+design rules and the request flow are in
+[Design philosophy](Design-Philosophy.md).
 
 ### Is it built on Axum, Actix Web or Tower?
 

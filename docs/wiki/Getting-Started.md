@@ -134,7 +134,9 @@ All commands are listed in [Command line tool](CLI.md).
 
 ## Where to go next
 
+- [Design philosophy](Design-Philosophy.md) for the principles and the request flow.
 - [Routing](Routing.md) to add endpoints.
 - [Databases](Databases.md) to store data.
 - [Authentication and security](Security.md) to protect endpoints.
+- [Examples](Examples.md), including the standalone [rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample).
 - [FAQ](FAQ.md) when something does not work.

@@ -22,3 +22,23 @@ lists the `curl` commands to try.
 - Adding a database: `tasks-api`.
 - Adding accounts: `authentication`.
 - Uploads, jobs or realtime: `media-api`.
+
+## Standalone application
+
+[rustgeek-api-sample](https://github.com/brothergiez/rustgeek-api-sample) is a
+separate project that depends on the published `rustgeek` crate. It follows the
+layout written by `geek new`: controllers, services, repositories, requests and
+models. It uses MySQL, migrations, seeds, registration, login, refresh tokens,
+`/health`, `/health/live`, `/health/ready`, OpenAPI and in-process tests.
+
+```bash
+git clone https://github.com/brothergiez/rustgeek-api-sample.git
+cd rustgeek-api-sample
+# set DATABASE_URL and JWT_SECRET in .env
+geek migrate
+geek seed
+geek serve
+```
+
+The sample README lists the `curl` commands for register, login, the current
+user and the admin user list.

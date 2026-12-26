@@ -4,7 +4,8 @@
 
 Every failure, whether it comes from the framework, an extractor, a database or
 your code, is a `GeekError`. Handlers return `GeekResult<T>`, which is
-`Result<T, GeekError>`, so `?` works everywhere.
+`Result<T, GeekError>`, so `?` works everywhere. How an error moves from the
+handler to the client is in [Design philosophy](Design-Philosophy.md).
 
 ```rust
 GeekError::bad_request("The amount must be positive");
